@@ -3,11 +3,18 @@ from flask_login import login_required                                          
 
 import server.handlers.student as student_funcs
 import server.handlers.teacher as teacher_funcs
+from server.handlers.teacher.furigana_handlers import get_furigana_reading
 from server.handlers.common import (ALLOWED_AUDIO_EXTENSIONS, ALLOWED_IMG_EXTENSIONS, UPLOAD_AUDIO_FOLDER,
                                     UPLOAD_FOLDER, UPLOAD_IMG_FOLDER, save_audio, save_img, upload_file)
 from server.routes.routes_utils import user_selector_function
 
 routes_bp = Blueprint("routes", __name__)
+
+
+@routes_bp.route("/furigana/reading", methods=["POST"])
+@login_required
+def furigana_reading():
+    return user_selector_function(get_furigana_reading, None)
 
 
 #########################################################################################################################

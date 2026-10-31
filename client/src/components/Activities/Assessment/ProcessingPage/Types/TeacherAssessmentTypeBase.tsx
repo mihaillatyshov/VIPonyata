@@ -6,6 +6,8 @@ import {
     TAssessmentTaskName,
 } from "models/Activity/Items/TAssessmentItems";
 
+import { FuriganaEditorScope } from "../FuriganaEditorScope";
+
 export interface TeacherAssessmentTypeProps<T extends TAssessmentItemBase> {
     data: T;
     onChangeTask: (data: T) => void;
@@ -74,7 +76,9 @@ const TeacherAssessmentTypeBase = ({
                     />
                 </div>
             </div>
-            <div className="my-card-body">{children}</div>
+            <div className="my-card-body">
+                {isBlockBoundaryTask ? children : <FuriganaEditorScope>{children}</FuriganaEditorScope>}
+            </div>
         </div>
     );
 };

@@ -95,9 +95,9 @@ export const AssessmentTaskPreviewContent = ({ task }: { task: TTeacherAssessmen
             return (
                 <div className="tasks-preview-chips">
                     {(task.meta_parts.length > 0 ? task.meta_parts : ["Части не заполнены"]).map((part, index) => (
-                        <span key={`${task.name}-${index}`} className="tasks-preview-chip">
-                            {part || "Пустая часть"}
-                        </span>
+                        <div key={`${task.name}-${index}`} className="tasks-preview-chip md-last-no-margin">
+                            <ReactMarkdownWithHtml>{part || "Пустая часть"}</ReactMarkdownWithHtml>
+                        </div>
                     ))}
                 </div>
             );

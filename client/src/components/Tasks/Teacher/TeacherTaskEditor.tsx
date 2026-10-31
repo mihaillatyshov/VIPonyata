@@ -4,6 +4,7 @@ import {
     processingAliases,
     TAliasProp,
 } from "components/Activities/Assessment/ProcessingPage/AssessmentProcessingUtils";
+import { FuriganaEditorScope } from "components/Activities/Assessment/ProcessingPage/FuriganaEditorScope";
 import { TeacherAssessmentTypeProps } from "components/Activities/Assessment/ProcessingPage/Types/TeacherAssessmentTypeBase";
 import {
     TAssessmentItemBase,
@@ -29,7 +30,11 @@ interface TeacherTaskEditorProps {
 /** Редактор задания assessment нужного типа (тот же, что в редакторе активности). */
 const TeacherTaskEditor = ({ task, onChangeTask, taskUUID = "task-bank-editor" }: TeacherTaskEditorProps) => {
     const component = teacherAliases[task.name] as TAliasProp<TTeacherAssessmentAnyItem>;
-    return React.createElement(component, { data: task, onChangeTask, taskUUID });
+    return (
+        <FuriganaEditorScope>
+            {React.createElement(component, { data: task, onChangeTask, taskUUID })}
+        </FuriganaEditorScope>
+    );
 };
 
 export default TeacherTaskEditor;

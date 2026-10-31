@@ -2,6 +2,13 @@
 
 React 19 + TypeScript (strict) + Vite 8. UI: react-bootstrap / Bootstrap 5 (SCSS) + bootstrap-icons. Серверные данные и сессия пользователя: TanStack Query 5; UI-состояние: локальный state, `useReducer`, React-контекст страницы. Роутинг: react-router-dom 7 (`BrowserRouter`). DnD: `@dnd-kit`. Markdown в заданиях: `react-markdown` + `rehype-raw`.
 
+В редакторах тестов и заданий Tasks `FuriganaEditorScope` обрабатывает Ctrl+U в текстовых полях:
+выделенное японское слово с окуриганой получает обычный `<ruby>`, повторное сочетание внутри ruby удаляет
+подсказку и сохраняет текст слова. Чтение запрашивается через teacher-only `POST /api/furigana/reading`
+(`api/furigana.ts`), сервер использует локальный словарь pykakasi. Чтение можно исправить в поле рядом с редактором.
+Ручные ruby не преобразуются автоматически; предпросмотр, прохождение и просмотр попыток используют существующий
+`ReactMarkdownWithHtml` и розовую подсказку при наведении. В Tasks применяется тот же редактор, формат JSON не меняется.
+
 ## Структура `src/`
 
 ```

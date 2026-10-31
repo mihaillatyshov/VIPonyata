@@ -51,6 +51,7 @@ npm start           # http://localhost:3000, прокси /api и /uploads -> 12
 npm run lint
 npm run build       # dist/
 npm run typecheck   # проверка типов tsc --noEmit (vite build её не делает; есть в CI)
+node --test scripts/furigana.test.cjs  # выделение, ручной ruby, добавление/удаление фуриганы
 ```
 
 Шрифты: исходные TTF лежат в `client/fonts-src`, в бандл идут WOFF2 из `src/assets/fonts`. После замены TTF — `python -m pip install fonttools brotli && python scripts/build_fonts.py` (из `client/`); диапазоны в скрипте и `unicode-range` в `src/App.css` должны совпадать.

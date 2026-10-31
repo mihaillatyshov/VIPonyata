@@ -7,6 +7,7 @@ from server.models.assessment import (AssessmentTaskName, AudioTaskCheck, AudioT
                                       ImgTaskCheck, ImgTaskRes, IOrderTaskCheck, MultiTestTaskCheck, MultiTestTaskRes,
                                       OpenQuestionTaskCheck, OpenQuestionTaskRes, SentenceOrderTaskRes,
                                       SingleTestTaskCheck, SingleTestTaskRes, TextTaskCheck, TextTaskRes)
+from server.ruby_text import ruby_base_text
 
 
 def text_task_check(_: TextTaskRes) -> TextTaskCheck:
@@ -81,7 +82,9 @@ def fill_spaces_exists_task_check(data: FillSpacesExistsTaskRes) -> IFillSpacesT
 
 
 def fill_spaces_by_hand_task_check(data: FillSpacesByHandTaskRes) -> IFillSpacesTaskCheck:
-    return fill_spaces_task_check(data)
+    mistakes = [i for i, (answer, expected) in enumerate(zip(data.answers, data.meta_answers))
+                if answer != ruby_base_text(expected)]
+    return IFillSpacesTaskCheck(mistakes_count=len(mistakes), mistake_answers=mistakes)
 
 
 def classification_task_check(data: ClassificationTaskRes) -> ClassificationTaskCheck:
@@ -98,8 +101,8 @@ def classification_task_check(data: ClassificationTaskRes) -> ClassificationTask
 
 
 def open_question_task_check(data: OpenQuestionTaskRes) -> OpenQuestionTaskCheck:
-    if data.meta_answer != None and data.meta_answer != "":
-        return OpenQuestionTaskCheck(mistakes_count=1 if data.meta_answer != data.answer else 0, cheked=True)
+    if data.meta_answer is not None and data.meta_answer != "":
+        return OpenQuestionTaskCheck(mistakes_count=1 if ruby_base_text(data.meta_answer) != data.answer else 0, cheked=True)
 
     return OpenQuestionTaskCheck()
 
