@@ -44,6 +44,17 @@ class TestFurigana(unittest.TestCase):
         open_task.answer = "飲む"
         self.assertEqual(open_question_task_check(open_task).mistakes_count, 1)
 
+    def test_typed_answers_ignore_bold_without_breaking_literal_legacy_answers(self):
+        for expected in ["<strong>食べる</strong>", "<b>食べる</b>", "<strong><ruby>食<rt>た</rt></ruby>べる</strong>"]:
+            task = FillSpacesByHandTaskRes(name="fill_spaces_by_hand", separates=["", ""], meta_answers=[expected], answers=["食べる"])
+            self.assertEqual(fill_spaces_by_hand_task_check(task).mistakes_count, 0)
+            task.answers = [expected]
+            self.assertEqual(fill_spaces_by_hand_task_check(task).mistakes_count, 0)
+            open_task = OpenQuestionTaskRes(name="open_question", question="?", meta_answer=expected, answer="食べる")
+            self.assertEqual(open_question_task_check(open_task).mistakes_count, 0)
+            open_task.answer = "飲む"
+            self.assertEqual(open_question_task_check(open_task).mistakes_count, 1)
+
 
 class _User(UserMixin):
     def __init__(self, role):

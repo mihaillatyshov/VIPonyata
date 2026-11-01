@@ -32,3 +32,8 @@ def ruby_base_text(value: str) -> str:
         return "".join(parser.parts)
 
     return _RUBY.sub(base, value)
+
+
+def formatted_answer_text(value: str) -> str:
+    """Ctrl+B formatting must not become part of a typed expected answer."""
+    return re.sub(r"</?(?:strong|b)\b[^>]*>", "", ruby_base_text(value), flags=re.IGNORECASE)

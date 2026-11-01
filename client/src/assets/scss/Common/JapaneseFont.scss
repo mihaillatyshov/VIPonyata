@@ -1,0 +1,43 @@
+// Separate text and Japanese subsets so Russian-only pages do not load the larger Japanese files.
+@font-face {
+    font-family: "Zen Maru Gothic";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../../fonts/zen-maru-text-regular.woff2") format("woff2");
+    unicode-range: U+0-A4, U+A6-2E7F, U+3100-31EF, U+A000-F8FF, U+FB00-FE2F, U+FE50-FEFF, U+FFF0-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+    font-family: "Zen Maru Gothic";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../../fonts/zen-maru-text-bold.woff2") format("woff2");
+    unicode-range: U+0-A4, U+A6-2E7F, U+3100-31EF, U+A000-F8FF, U+FB00-FE2F, U+FE50-FEFF, U+FFF0-1FFFF, U+323B0-10FFFF;
+}
+
+@font-face {
+    font-family: "Zen Maru Gothic";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../../fonts/zen-maru-japanese-regular.woff2") format("woff2");
+    unicode-range: U+A5, U+2E80-30FF, U+31F0-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-323AF;
+}
+
+@font-face {
+    font-family: "Zen Maru Gothic";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../../fonts/zen-maru-japanese-bold.woff2") format("woff2");
+    unicode-range: U+A5, U+2E80-30FF, U+31F0-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-323AF;
+}
+
+:root {
+    --bs-body-font-family: "Zen Maru Gothic", "CenturyGothicPaneuropean", Arial, Helvetica, sans-serif;
+    --bs-font-sans-serif: "Zen Maru Gothic", "CenturyGothicPaneuropean", Arial, Helvetica, sans-serif;
+    --bs-font-monospace:
+        "Zen Maru Gothic", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
