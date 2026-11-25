@@ -28,6 +28,38 @@ def format_model_error(pydantic_errors: list[ErrorDetails]) -> dict:
     return {"message": error["msg"], "type": error["type"]}
 
 
+def get_assessment_assignments() -> dict:
+    rows, tries = DBQT.get_assessment_assignment_rows()
+    latest_tries = {}
+    for attempt in tries:
+        latest_tries.setdefault((attempt.base_id, attempt.user_id), attempt)
+
+    assignments = {}
+    for assessment, lesson, student, assigned_at in rows:
+        item = assignments.setdefault(assessment.id, {
+            "id": assessment.id,
+            "lesson": {"id": lesson.id, "name": lesson.name, "number": lesson.number},
+            "task_types": list(dict.fromkeys(task["name"] for task in json.loads(assessment.tasks))),
+            "targets": [],
+        })
+        attempt = latest_tries.get((assessment.id, student.id))
+        checks = json.loads(attempt.checked_tasks or "[]") if attempt else []
+        item["targets"].append({
+            "student": {"id": student.id, "name": student.name, "nickname": student.nickname},
+            "assigned_at": assigned_at,
+            "status": "pending" if attempt is None else "completed" if attempt.end_datetime else "in_progress",
+            "latest_try": None if attempt is None else {
+                "id": attempt.id,
+                "try_number": attempt.try_number,
+                "started_at": attempt.start_datetime,
+                "completed_at": attempt.end_datetime,
+                "is_checked": bool(checks) and all(check.get("cheked", False) for check in checks),
+                "mistakes_count": sum(check.get("mistakes_count", 0) for check in checks),
+            },
+        })
+    return {"assignments": list(assignments.values())}
+
+
 def parse_task(task: dict) -> BaseModelTask:
     if handler := Aliases.get(task["name"]):
         return handler["create"](**task)

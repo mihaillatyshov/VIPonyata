@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { cancelHomeworkAssignmentTarget, tasksKeys, THomeworkAssignmentListItem, TTasksLessonOption } from "api/tasks";
+import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -12,41 +13,7 @@ import {
     getHomeworkTargetStatusLabel,
 } from "./tasksUtils";
 
-const HISTORY_PAGE_SIZE = 10;
-
-const AssignmentStatus = ({ stats }: { stats: THomeworkAssignmentListItem["stats"] }) => {
-    const isDone = stats.pending === 0 && stats.cancelled === 0;
-    const isPending = stats.pending > 0 && stats.cancelled === 0;
-
-    return (
-        <div
-            className={`quizlet-assignment-card__status ${isDone || isPending ? "quizlet-assignment-card__status--emoji" : ""}`}
-            title={
-                stats.pending === 0
-                    ? stats.cancelled > 0
-                        ? "Есть отмененные назначения"
-                        : "Задание выполнено"
-                    : "Задание ожидает выполнения"
-            }
-        >
-            {isDone ? (
-                <span className="quizlet-assignment-card__status-emoji" role="img" aria-label="Задание выполнено">
-                    🎋
-                </span>
-            ) : stats.cancelled > 0 ? (
-                <i className="bi bi-dash-circle-fill fs-4 text-secondary" aria-hidden="true" />
-            ) : (
-                <span
-                    className="quizlet-assignment-card__status-emoji quizlet-assignment-card__status-emoji--pending"
-                    role="img"
-                    aria-label="Задание ожидает выполнения"
-                >
-                    🍵
-                </span>
-            )}
-        </div>
-    );
-};
+const HISTORY_PAGE_SIZE = 15;
 
 interface TasksHistoryListProps {
     assignments: THomeworkAssignmentListItem[];
@@ -54,7 +21,7 @@ interface TasksHistoryListProps {
     onError: (message: string | null) => void;
 }
 
-/** Вкладка «Назначенное»: домашки с учениками, результатами и отменой. Показывается по 10. */
+/** Назначенные таски с учениками, результатами и отменой. Показывается по 15, как квизлеты. */
 const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListProps) => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -64,6 +31,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
     const visibleAssignments = assignments.slice(0, visibleCount);
 
     const cancelTarget = async (targetId: number) => {
+        onError(null);
         setCancellingTargetIds((prev) => [...prev, targetId]);
         try {
             await cancelHomeworkAssignmentTarget(targetId);
@@ -78,7 +46,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
     return (
         <div className="d-flex flex-column gap-3">
             {assignments.length === 0 ? <div className="text-muted">Пока нет назначенных заданий</div> : null}
-            <div className="quizlet-assignment-list tasks-history-list">
+            <div className="quizlet-assignment-list quizlet-assignment-list--teacher tasks-history-list">
                 {visibleAssignments.map((item) => {
                     const taskTypeLabels = getHomeworkAssignmentTypeLabels(item.tasks);
                     const lessonLabels = getHomeworkAssignmentLessonLabels(item.tasks, lessons);
@@ -92,7 +60,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                                             {item.assignment.title}
                                         </div>
                                         <div className="quizlet-assignment-card__meta small text-muted">
-                                            <span>{formatDateTime(item.assignment.created_at)}</span>
+                                            <span>Назначено: {formatDateTime(item.assignment.created_at)}</span>
                                         </div>
                                     </div>
                                     <AssignmentStatus stats={item.stats} />
@@ -163,11 +131,25 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                                                         {target.status === "pending" ? (
                                                             <button
                                                                 type="button"
-                                                                className="btn btn-sm quizlet-assignment-cancel-btn"
+                                                                className="btn btn-sm quizlet-assignment-cancel-btn quizlet-assignment-cancel-btn--icon"
                                                                 onClick={() => cancelTarget(target.id)}
                                                                 disabled={cancellingTargetIds.includes(target.id)}
+                                                                aria-label={`Отменить задание для ${target.student?.nickname ?? "ученика"}`}
+                                                                title={
+                                                                    cancellingTargetIds.includes(target.id)
+                                                                        ? "Отмена..."
+                                                                        : "Отменить задание"
+                                                                }
+                                                                aria-busy={cancellingTargetIds.includes(target.id)}
                                                             >
-                                                                Отменить
+                                                                {cancellingTargetIds.includes(target.id) ? (
+                                                                    <span
+                                                                        className="spinner-border spinner-border-sm"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                ) : (
+                                                                    <i className="bi bi-x-lg" aria-hidden="true" />
+                                                                )}
                                                             </button>
                                                         ) : null}
                                                     </div>
@@ -188,7 +170,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                         className="btn btn-outline-secondary"
                         onClick={() => setVisibleCount((prev) => prev + HISTORY_PAGE_SIZE)}
                     >
-                        Показать еще 10
+                        Еще
                     </button>
                 </div>
             ) : null}

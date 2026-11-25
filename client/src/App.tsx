@@ -64,6 +64,8 @@ const TeacherQuizletManager = lazy(() => import("components/Quizlet/TeacherQuizl
 const TeacherReview = lazy(() => import("components/Review/TeacherReview"));
 const StudentTasksPage = lazy(() => import("components/Tasks/StudentTasksPage"));
 const TeacherTasksManager = lazy(() => import("components/Tasks/TeacherTasksManager"));
+const TeacherAssignedTasksPage = lazy(() => import("components/Tasks/Teacher/TeacherAssignedTasksPage"));
+const TeacherAssignedTestsPage = lazy(() => import("components/Activities/Assessment/TeacherAssignedTestsPage"));
 const WheelTrainerPage = lazy(() => import("components/WheelTrainer/WheelTrainerPage"));
 
 const ScrollToTopOnRouteChange = () => {
@@ -196,6 +198,14 @@ const App = () => {
 
                         <Route path="/dictionary" element={getLoggedRoute(<DictionaryPage />)} />
                         <Route path="/teacher/history" element={getTeacherRoute(<TeacherHistoryPage />)} />
+                        <Route
+                            path="/teacher/assignments/tests"
+                            element={getTeacherRoute(<TeacherAssignedTestsPage />)}
+                        />
+                        <Route
+                            path="/teacher/assignments/tasks"
+                            element={getTeacherRoute(<TeacherAssignedTasksPage />)}
+                        />
                         <Route
                             path="/teacher/history/students/:studentId"
                             element={getTeacherRoute(<TeacherHistoryPage />)}

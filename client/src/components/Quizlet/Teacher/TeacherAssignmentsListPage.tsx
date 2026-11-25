@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries, TQuizletAssignmentListItem } from "api/quizlet";
+import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries } from "api/quizlet";
 import Loading from "components/Common/Loading";
+import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
+import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -10,40 +12,6 @@ import { getAssignmentModeLabel, getAssignmentTargetStatusLabel } from "./teache
 import { teacherQuizletPaths } from "./useTeacherQuizletView";
 
 const ASSIGNMENTS_PAGE_SIZE = 15;
-
-const AssignmentStatus = ({ stats }: { stats: TQuizletAssignmentListItem["stats"] }) => {
-    const isDone = stats.pending === 0 && stats.cancelled === 0;
-    const isPending = stats.pending > 0 && stats.cancelled === 0;
-
-    return (
-        <div
-            className={`quizlet-assignment-card__status ${isDone || isPending ? "quizlet-assignment-card__status--emoji" : ""}`}
-            title={
-                stats.pending === 0
-                    ? stats.cancelled > 0
-                        ? "Есть отмененные назначения"
-                        : "Задание выполнено"
-                    : "Задание не выполнено"
-            }
-        >
-            {isDone ? (
-                <span className="quizlet-assignment-card__status-emoji" role="img" aria-label="Задание выполнено">
-                    🗾
-                </span>
-            ) : stats.cancelled > 0 ? (
-                <i className="bi bi-dash-circle-fill fs-4 text-secondary" aria-hidden="true" />
-            ) : (
-                <span
-                    className="quizlet-assignment-card__status-emoji quizlet-assignment-card__status-emoji--pending"
-                    role="img"
-                    aria-label="Задание не выполнено"
-                >
-                    🎐
-                </span>
-            )}
-        </div>
-    );
-};
 
 const TeacherAssignmentsListPage = () => {
     const queryClient = useQueryClient();
@@ -100,6 +68,9 @@ const TeacherAssignmentsListPage = () => {
                                         <span className="quizlet-assignment-pill small">
                                             {getAssignmentModeLabel(item.assignment)}
                                         </span>
+                                    </div>
+                                    <div className="quizlet-assignment-card__meta small text-muted mt-1">
+                                        Назначено: {formatDateTime(item.assignment.created_at)}
                                     </div>
                                 </div>
                                 <div className="quizlet-assignment-card__actions">

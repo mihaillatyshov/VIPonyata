@@ -81,7 +81,14 @@ export const getHomeworkTargetStatusLabel = (status: THomeworkTargetStatus) => {
 };
 
 export const getHomeworkAssignmentTypeLabels = (tasks: THomeworkAssignmentTask[]) => [
-    ...new Set(tasks.map((task) => assessmentTaskRusNameAliases[task.task.name])),
+    ...new Set(
+        tasks
+            .filter(
+                ({ task }) =>
+                    task.name !== TAssessmentTaskName.BLOCK_BEGIN && task.name !== TAssessmentTaskName.BLOCK_END,
+            )
+            .map(({ task }) => assessmentTaskRusNameAliases[task.name]),
+    ),
 ];
 
 export const getHomeworkAssignmentLessonLabels = (tasks: THomeworkAssignmentTask[], lessons: TTasksLessonOption[]) => [

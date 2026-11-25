@@ -1,3 +1,113 @@
+.teacherAssignments {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 0.75rem;
+    max-width: 700px;
+    margin: 0 auto 2rem;
+}
+
+.teacherAssignmentLink {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--assignment-border);
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fff 0%, var(--assignment-tint) 100%);
+    color: var(--assignment-ink);
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(35, 49, 59, 0.045);
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.teacherTestsLink {
+    --assignment-tint: #edf5e5;
+    --assignment-border: #d8e6cc;
+    --assignment-ink: #47663c;
+    --assignment-icon-bg: #dcebcf;
+}
+
+.teacherTasksLink {
+    --assignment-tint: #fff7d6;
+    --assignment-border: #eee3b8;
+    --assignment-ink: #80621d;
+    --assignment-icon-bg: #faedb8;
+}
+
+.teacherQuizletsLink {
+    --assignment-tint: #e6f3fc;
+    --assignment-border: #cde2ef;
+    --assignment-ink: #356681;
+    --assignment-icon-bg: #d3e9f7;
+}
+
+.teacherAssignmentIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--assignment-icon-bg);
+    font-size: 1.3rem;
+}
+
+.teacherAssignmentText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.teacherAssignmentLabel {
+    font-size: 0.72rem;
+    opacity: 0.8;
+}
+
+.teacherAssignmentTitle {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #293940;
+}
+
+.teacherAssignmentArrow {
+    margin-left: auto;
+    font-size: 0.85rem;
+    opacity: 0.55;
+}
+
+.teacherAssignmentLink:hover {
+    color: var(--assignment-ink);
+    border-color: var(--assignment-ink);
+    box-shadow: 0 8px 20px rgba(35, 49, 59, 0.09);
+    transform: translateY(-2px);
+}
+
+.teacherAssignmentLink:active {
+    transform: translateY(0);
+}
+
+.teacherAssignmentLink:focus-visible {
+    outline: 2px solid var(--assignment-ink);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .teacherAssignmentLink {
+        transition: none;
+    }
+
+    .teacherAssignmentLink:hover {
+        transform: none;
+    }
+}
+
 .assignmentsSection {
     margin: 2.5rem 0 2rem;
 }

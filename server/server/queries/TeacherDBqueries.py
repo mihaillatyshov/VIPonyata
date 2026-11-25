@@ -2,7 +2,7 @@ from datetime import datetime
 import json
 from typing import Any, Generic, Type, TypedDict
 
-from sqlalchemy import Delete, Select, delete, select, update
+from sqlalchemy import Delete, Select, delete, func, select, update
 from sqlalchemy.orm import selectinload
 
 from server.common import DBsession
@@ -369,6 +369,30 @@ HieroglyphQueries = LexisQueries(Hieroglyph, HieroglyphTry, HieroglyphCard)
 #########################################################################################################################
 ################ Assessment #############################################################################################
 #########################################################################################################################
+def get_assessment_assignment_rows():
+    """Тесты назначены через доступ к уроку; попытки грузятся одной пачкой."""
+    with DBsession.begin() as session:
+        assignment_dates = select(
+            NotificationTeacherToStudent.lesson_id,
+            NotificationTeacherToStudent.student_id,
+            func.max(NotificationTeacherToStudent.creation_datetime).label("assigned_at"),
+        ).where(NotificationTeacherToStudent.lesson_id != None).group_by(
+            NotificationTeacherToStudent.lesson_id, NotificationTeacherToStudent.student_id).subquery()
+        rows = session.execute(
+            select(Assessment, Lesson, User, assignment_dates.c.assigned_at).join(Lesson, Assessment.lesson_id == Lesson.id).join(
+                a_users_lessons, a_users_lessons.c.lesson_id == Lesson.id).join(
+                    User, User.id == a_users_lessons.c.user_id).outerjoin(
+                        assignment_dates, (assignment_dates.c.lesson_id == Lesson.id) &
+                        (assignment_dates.c.student_id == User.id)).where(User.level == User.Level.STUDENT).order_by(
+                        Assessment.id.desc(), User.nickname, User.id)).all()
+        tries = session.scalars(
+            select(AssessmentTry).join(Assessment, Assessment.id == AssessmentTry.base_id).join(
+                a_users_lessons, (a_users_lessons.c.lesson_id == Assessment.lesson_id) &
+                (a_users_lessons.c.user_id == AssessmentTry.user_id)).order_by(
+                    AssessmentTry.start_datetime.desc(), AssessmentTry.id.desc())).all()
+        return rows, tries
+
+
 class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
     assessment_type: type[AssessmentType]
     assessment_try_type: type[AssessmentTryType]

@@ -247,6 +247,12 @@ def create_hieroglyph(lesson_id):
 #########################################################################################################################
 ################ Assessment #############################################################################################
 #########################################################################################################################
+@routes_bp.route("/assessment/assignments", methods=["GET"])
+@login_required
+def get_assessment_assignments():
+    return user_selector_function(teacher_funcs.get_assessment_assignments, None)
+
+
 @routes_bp.route("/assessment/<int:activity_id>/donetries", methods=["GET"])
 @login_required
 def get_assessment_done_tries(activity_id):
