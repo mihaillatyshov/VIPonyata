@@ -16,6 +16,8 @@ export interface TStudentQuizletAssignmentRecord {
     subgroups?: Array<{
         id: number;
         title: string;
+        group_id?: number;
+        lesson_id?: number;
     }>;
     result: TQuizletAssignmentResult | null;
     active_session_id: number | null;

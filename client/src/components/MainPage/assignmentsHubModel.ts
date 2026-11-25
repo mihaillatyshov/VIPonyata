@@ -1,4 +1,5 @@
-import { TStudentHub } from "api/notifications";
+import { TStudentHub, TStudentQuizletAssignmentRecord } from "api/notifications";
+import { studentQuizletPaths } from "components/Quizlet/Student/studentQuizletRoutes";
 import { TStudentNotificationActivity } from "models/TNotification";
 import { TQuizletAssignment } from "models/TQuizlet";
 
@@ -17,7 +18,7 @@ export interface THubAssignmentItem {
     startedAt?: string | null;
     quizType?: TQuizletAssignment["quiz_type"];
     translationDirection?: TQuizletAssignment["translation_direction"];
-    dictionaryTitles?: string[];
+    dictionaries?: Array<{ title: string; path: string }>;
     totalWords?: number | null;
     tasksCount?: number | null;
     elapsedSeconds?: number | null;
@@ -76,6 +77,15 @@ const dedupeAssignmentItems = (items: THubAssignmentItem[]) => {
 
     return [...itemsById.values()].sort(sortByDateDesc);
 };
+
+const getAssignmentDictionaries = (item: TStudentQuizletAssignmentRecord) =>
+    (item.subgroups ?? []).map((subgroup) => ({
+        title: subgroup.title,
+        path:
+            subgroup.group_id !== undefined
+                ? studentQuizletPaths.viewTopic(subgroup.group_id, subgroup.id)
+                : studentQuizletPaths.personalTopic(subgroup.id),
+    }));
 
 export const buildAssignmentsHubViewModel = ({
     notifications,
@@ -145,7 +155,7 @@ export const buildAssignmentsHubViewModel = ({
             .map<THubAssignmentItem>((item) => ({
                 id: `quizlet_${item.assignment.id}`,
                 title: item.assignment.title,
-                typeLabel: "Повторение слов",
+                typeLabel: "Слова",
                 buttonLabel: item.active_session_id !== null ? "Продолжить" : "Начать",
                 status: "pending",
                 kind: "quizlet_assignment",
@@ -154,7 +164,7 @@ export const buildAssignmentsHubViewModel = ({
                 assignedAt: item.target.assigned_at,
                 quizType: item.assignment.quiz_type,
                 translationDirection: item.assignment.translation_direction,
-                dictionaryTitles: [...new Set((item.subgroups ?? []).map((subgroup) => subgroup.title))],
+                dictionaries: getAssignmentDictionaries(item),
                 totalWords: item.assignment.max_words,
             })),
     );
@@ -165,8 +175,11 @@ export const buildAssignmentsHubViewModel = ({
             .map<THubAssignmentItem>((item) => ({
                 id: `quizlet_${item.assignment.id}`,
                 title: item.assignment.title,
-                typeLabel: "Повторение слов",
+                typeLabel: "Слова",
                 buttonLabel: "Повторить",
+                quizType: item.assignment.quiz_type,
+                totalWords: item.assignment.max_words,
+                dictionaries: getAssignmentDictionaries(item),
                 status: "completed",
                 kind: "quizlet_assignment",
                 assignmentId: item.assignment.id,
@@ -185,7 +198,7 @@ export const buildAssignmentsHubViewModel = ({
             .map<THubAssignmentItem>((item) => ({
                 id: `homework_${item.assignment.id}`,
                 title: item.assignment.title,
-                typeLabel: "Задание",
+                typeLabel: "Мини-тест",
                 buttonLabel: item.active_try_id !== null ? "Продолжить" : "Начать",
                 status: "pending",
                 kind: "homework_assignment",
@@ -202,7 +215,7 @@ export const buildAssignmentsHubViewModel = ({
             .map<THubAssignmentItem>((item) => ({
                 id: `homework_${item.assignment.id}`,
                 title: item.assignment.title,
-                typeLabel: "Задание",
+                typeLabel: "Мини-тест",
                 buttonLabel: "Открыть результат",
                 status: "completed",
                 kind: "homework_assignment",

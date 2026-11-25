@@ -242,22 +242,51 @@
     flex: 1 1 auto;
 }
 
+.assignmentHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+}
+
 .assignmentTitle {
     font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.7rem);
     line-height: 1.1;
     font-weight: 700;
     color: #222222;
     word-break: break-word;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
 }
 
-.assignmentType {
-    margin-top: 0.5rem;
-    color: #666666;
-    font-size: 0.95rem;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+.assignmentType,
+.assignmentMode {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid #d8e6cc;
+    border-radius: 999px;
+    background: #edf5e5;
+    color: #47663c;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.assignmentTypeTask {
+    border-color: #eee3b8;
+    background: #fff7d6;
+    color: #80621d;
+}
+
+.assignmentTypeQuizlet {
+    border-color: #efd1dc;
+    background: #fcebf1;
+    color: #8a4962;
+}
+
+.assignmentMode {
+    border-color: #efcfad;
+    background: #fff0df;
+    color: #94551e;
 }
 
 .assignmentMeta {
@@ -299,6 +328,50 @@
 
 .assignmentPendingMetaItem span {
     word-break: break-word;
+}
+
+.assignmentDictionaryRow {
+    margin-top: 0.55rem;
+    padding: 0 0.75rem;
+}
+
+.assignmentDictionaryTags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.assignmentWordCount {
+    white-space: nowrap;
+    margin-right: 0.15rem;
+}
+
+.assignmentDictionaryTag {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid #efd1dc;
+    border-radius: 999px;
+    background: #fcebf1;
+    color: #8a4962;
+    font-size: 0.85rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.assignmentDictionaryTag:hover,
+.assignmentDictionaryTag:focus-visible {
+    border-color: #ce91a8;
+    background: #f7dce7;
+    color: #71394f;
+}
+
+.assignmentDictionaryTag:focus-visible {
+    outline: 2px solid #8a4962;
+    outline-offset: 2px;
 }
 
 .assignmentResultGrid {
@@ -565,8 +638,8 @@
             gap: 0.85rem;
         }
 
-        .assignmentTitle,
-        .assignmentType,
+        .assignmentHeading,
+        .assignmentDictionaryRow,
         .assignmentMeta,
         .assignmentPendingMetaGrid,
         .assignmentResultGrid {

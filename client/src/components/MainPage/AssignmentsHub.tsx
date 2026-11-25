@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { TStudentHub } from "api/notifications";
 import { useNotificationsHubSync } from "components/Notifications/useNotificationsHub";
@@ -60,27 +60,17 @@ const formatStartDate = (value?: string | null): string => {
     }).format(date);
 };
 
-const formatAssignmentMode = (
-    quizType?: THubAssignmentItem["quizType"],
-    value?: THubAssignmentItem["translationDirection"],
-): string => {
-    if (quizType === "pair") {
-        return "пары";
+const formatAssignmentMode = (quizType?: THubAssignmentItem["quizType"]): string => {
+    switch (quizType) {
+        case "pair":
+            return "Пары";
+        case "writing":
+            return "Пишем";
+        case "flashcards":
+            return "Карточки";
+        default:
+            return "-";
     }
-
-    if (quizType === "writing") {
-        return "пишем";
-    }
-
-    if (value === "ru_to_jp") {
-        return "rus-jp";
-    }
-
-    if (value === "jp_to_ru") {
-        return "jp-rus";
-    }
-
-    return "-";
 };
 
 const formatElapsedDuration = (startedAt: string, nowTimestamp: number) => {
@@ -142,30 +132,6 @@ const getPendingAssignmentMeta = (item: THubAssignmentItem) => {
             isFullRow: false,
         },
     ];
-
-    if (item.kind === "quizlet_assignment") {
-        metaItems.push(
-            {
-                key: "direction",
-                iconClassName: "bi bi-arrow-left-right",
-                value: formatAssignmentMode(item.quizType, item.translationDirection),
-                isFullRow: false,
-            },
-            {
-                key: "totalWords",
-                iconClassName: "bi bi-list-ol",
-                value: item.totalWords !== null && item.totalWords !== undefined ? `${item.totalWords}` : "-",
-                isFullRow: false,
-            },
-            {
-                key: "dictionaries",
-                iconClassName: "bi bi-collection",
-                value:
-                    item.dictionaryTitles && item.dictionaryTitles.length > 0 ? item.dictionaryTitles.join(", ") : "-",
-                isFullRow: true,
-            },
-        );
-    }
 
     if (item.kind === "homework_assignment") {
         metaItems.push({
@@ -381,8 +347,10 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                                           className={`${styles.assignmentCard} ${styles.assignmentCardActive}`}
                                       >
                                           <div className={styles.assignmentInfo}>
-                                              <div className={styles.assignmentTitle}>{item.lesson_name}</div>
-                                              <div className={styles.assignmentType}>Тест</div>
+                                              <div className={styles.assignmentHeading}>
+                                                  <div className={styles.assignmentTitle}>{item.lesson_name}</div>
+                                                  <span className={styles.assignmentType}>Тест</span>
+                                              </div>
                                               <div className={styles.assignmentMeta}>
                                                   <span>Начало: {formatStartDateTime(item.activity_started_at)}</span>
                                                   <span>
@@ -416,8 +384,25 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                             {items.map((item) => (
                                 <article key={item.id} className={styles.assignmentCard}>
                                     <div className={styles.assignmentInfo}>
-                                        <div className={styles.assignmentTitle}>{item.title}</div>
-                                        <div className={styles.assignmentType}>{item.typeLabel}</div>
+                                        <div className={styles.assignmentHeading}>
+                                            <div className={styles.assignmentTitle}>{item.title}</div>
+                                            <span
+                                                className={`${styles.assignmentType} ${
+                                                    item.kind === "homework_assignment"
+                                                        ? styles.assignmentTypeTask
+                                                        : item.kind === "quizlet_assignment"
+                                                          ? styles.assignmentTypeQuizlet
+                                                          : ""
+                                                }`}
+                                            >
+                                                {item.typeLabel}
+                                            </span>
+                                            {item.kind === "quizlet_assignment" ? (
+                                                <span className={styles.assignmentMode}>
+                                                    {formatAssignmentMode(item.quizType)}
+                                                </span>
+                                            ) : null}
+                                        </div>
                                         {activeTab === "pending" ? (
                                             <div className={styles.assignmentPendingMetaGrid}>
                                                 {getPendingAssignmentMeta(item).map((metaItem) => (
@@ -460,6 +445,30 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                                                         <span>{item.skippedWordsCount ?? "-"}</span>
                                                     </div>
                                                 ) : null}
+                                            </div>
+                                        ) : null}
+                                        {item.kind === "quizlet_assignment" ? (
+                                            <div
+                                                className={`${styles.assignmentPendingMetaItem} ${styles.assignmentDictionaryRow}`}
+                                            >
+                                                <div className={styles.assignmentDictionaryTags}>
+                                                    <span className={styles.assignmentWordCount}>
+                                                        Слов: {item.totalWords ?? "-"}
+                                                    </span>
+                                                    {item.dictionaries?.length ? (
+                                                        item.dictionaries.map((dictionary) => (
+                                                            <Link
+                                                                key={dictionary.path}
+                                                                to={dictionary.path}
+                                                                className={styles.assignmentDictionaryTag}
+                                                            >
+                                                                {dictionary.title}
+                                                            </Link>
+                                                        ))
+                                                    ) : (
+                                                        <span>-</span>
+                                                    )}
+                                                </div>
                                             </div>
                                         ) : null}
                                     </div>
