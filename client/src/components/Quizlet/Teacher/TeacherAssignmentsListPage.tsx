@@ -1,101 +1,15 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
-import {
-    cancelQuizletAssignmentTarget,
-    quizletKeys,
-    quizletQueries,
-    TQuizletAssignmentListItem,
-    updateQuizletAssignmentInstruction,
-} from "api/quizlet";
+import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries, TQuizletAssignmentListItem } from "api/quizlet";
 import Loading from "components/Common/Loading";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getAssignmentModeLabel, getAssignmentTargetStatusLabel } from "./teacherQuizletUtils";
+import { teacherQuizletPaths } from "./useTeacherQuizletView";
 
-const WritingInstructionEditor = ({ assignment }: { assignment: TQuizletAssignmentListItem["assignment"] }) => {
-    const queryClient = useQueryClient();
-    const [editing, setEditing] = useState(false);
-    const [draft, setDraft] = useState(assignment.instruction || "переведи");
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const save = async () => {
-        setSaving(true);
-        setError(null);
-        try {
-            await updateQuizletAssignmentInstruction(assignment.id, draft.trim() || "переведи");
-            await queryClient.invalidateQueries({ queryKey: quizletKeys.assignments() });
-            setEditing(false);
-        } catch {
-            setError("Не удалось сохранить инструкцию");
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    return (
-        <div className="mt-2 small">
-            {editing ? (
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        if (!saving) void save();
-                    }}
-                >
-                    <label className="form-label" htmlFor={`writing-instruction-${assignment.id}`}>
-                        Инструкция учителя
-                    </label>
-                    <textarea
-                        id={`writing-instruction-${assignment.id}`}
-                        className="form-control form-control-sm"
-                        value={draft}
-                        onChange={(event) => setDraft(event.target.value)}
-                        rows={2}
-                        maxLength={1000}
-                        disabled={saving}
-                    />
-                    <div className="d-flex gap-2 mt-2">
-                        <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
-                            {saving ? "Сохранение..." : "Сохранить"}
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary"
-                            disabled={saving}
-                            onClick={() => {
-                                setEditing(false);
-                                setError(null);
-                            }}
-                        >
-                            Отмена
-                        </button>
-                    </div>
-                    {error && (
-                        <div className="text-danger mt-1" role="alert">
-                            {error}
-                        </div>
-                    )}
-                </form>
-            ) : (
-                <>
-                    <div className="text-muted" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                        Инструкция: {assignment.instruction || "переведи"}
-                    </div>
-                    <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary mt-1"
-                        onClick={() => {
-                            setDraft(assignment.instruction || "переведи");
-                            setEditing(true);
-                        }}
-                    >
-                        Изменить инструкцию
-                    </button>
-                </>
-            )}
-        </div>
-    );
-};
+const ASSIGNMENTS_PAGE_SIZE = 15;
 
 const AssignmentStatus = ({ stats }: { stats: TQuizletAssignmentListItem["stats"] }) => {
     const isDone = stats.pending === 0 && stats.cancelled === 0;
@@ -134,6 +48,7 @@ const AssignmentStatus = ({ stats }: { stats: TQuizletAssignmentListItem["stats"
 const TeacherAssignmentsListPage = () => {
     const queryClient = useQueryClient();
     const assignmentsQuery = useQuery(quizletQueries.assignments());
+    const [visibleCount, setVisibleCount] = useState(ASSIGNMENTS_PAGE_SIZE);
     const [listError, setListError] = useState<string | null>(null);
     const [cancellingTargetIds, setCancellingTargetIds] = useState<number[]>([]);
 
@@ -160,39 +75,71 @@ const TeacherAssignmentsListPage = () => {
     }
 
     const assignments = assignmentsQuery.data.assignments;
+    const visibleAssignments = assignments.slice(0, visibleCount);
 
     return (
         <div className="quizlet-main-container quizlet-main-container--plain">
             {listError && <div className="text-danger small mb-2">{listError}</div>}
             {assignments.length === 0 && <div className="text-muted">Пока нет назначенных заданий</div>}
-            <div className="quizlet-assignment-list">
-                {assignments.map((item) => (
+            <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
+                {visibleAssignments.map((item) => (
                     <div key={item.assignment.id} className="card quizlet-assignment-card">
                         <div className="card-body quizlet-assignment-card__body">
                             <div className="quizlet-assignment-card__header">
                                 <div className="quizlet-assignment-card__main">
-                                    <div className="quizlet-assignment-card__title fw-semibold">
-                                        {item.assignment.title}
-                                    </div>
-                                    <div className="quizlet-assignment-card__meta small text-muted">
-                                        <span className="quizlet-assignment-pill">
-                                            {getAssignmentModeLabel(item.assignment)}
+                                    <div className="quizlet-assignment-card__heading">
+                                        <div className="quizlet-assignment-card__title fw-semibold">
+                                            {item.assignment.title}
+                                        </div>
+                                        <span
+                                            className="quizlet-assignment-pill small"
+                                            title="Общее количество слов в задании"
+                                        >
+                                            Слов: {item.assignment.max_words}
                                         </span>
-                                        <span className="quizlet-assignment-card__dictionaries">
-                                            {item.subgroups.map((subgroup) => subgroup.title).join(", ") || "-"}
+                                        <span className="quizlet-assignment-pill small">
+                                            {getAssignmentModeLabel(item.assignment)}
                                         </span>
                                     </div>
                                 </div>
-                                <AssignmentStatus stats={item.stats} />
+                                <div className="quizlet-assignment-card__actions">
+                                    <AssignmentStatus stats={item.stats} />
+                                    {item.targets
+                                        .filter((target) => target.status === "pending")
+                                        .map((target) => (
+                                            <div key={target.id}>
+                                                {target.status === "pending" && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm quizlet-assignment-cancel-btn quizlet-assignment-cancel-btn--icon"
+                                                        onClick={() => handleCancelTarget(target.id)}
+                                                        disabled={cancellingTargetIds.includes(target.id)}
+                                                        aria-label={`Отменить задание для ${target.student?.nickname ?? "ученика"}`}
+                                                        title={
+                                                            cancellingTargetIds.includes(target.id)
+                                                                ? "Отмена..."
+                                                                : "Отменить задание"
+                                                        }
+                                                        aria-busy={cancellingTargetIds.includes(target.id)}
+                                                    >
+                                                        {cancellingTargetIds.includes(target.id) ? (
+                                                            <span
+                                                                className="spinner-border spinner-border-sm"
+                                                                aria-hidden="true"
+                                                            />
+                                                        ) : (
+                                                            <i className="bi bi-x-lg" aria-hidden="true" />
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                </div>
                             </div>
-                            {item.assignment.quiz_type === "writing" && (
-                                <WritingInstructionEditor assignment={item.assignment} />
-                            )}
                             {item.targets.length > 0 && (
                                 <div className="quizlet-assignment-targets small">
                                     {item.targets.map((target) => {
                                         const statusLabel = getAssignmentTargetStatusLabel(target.status);
-                                        const isCancelling = cancellingTargetIds.includes(target.id);
 
                                         return (
                                             <div key={target.id} className="quizlet-assignment-target-row">
@@ -210,30 +157,71 @@ const TeacherAssignmentsListPage = () => {
                                                             {statusLabel.text}
                                                         </span>
                                                     </div>
-                                                    {target.personal_subgroups.length > 0 && (
-                                                        <div className="quizlet-assignment-target-row__personal text-muted">
-                                                            {`Личные: ${target.personal_subgroups.map((subgroup) => subgroup.title).join(", ")}`}
+                                                    {(item.subgroups.length > 0 ||
+                                                        target.personal_subgroups.length > 0) && (
+                                                        <div className="quizlet-assignment-target-row__dictionaries">
+                                                            {item.subgroups.map((subgroup) => (
+                                                                <Link
+                                                                    key={`shared-${subgroup.id}`}
+                                                                    className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
+                                                                    to={teacherQuizletPaths.topic(subgroup.id)}
+                                                                >
+                                                                    {subgroup.title}
+                                                                </Link>
+                                                            ))}
+                                                            {target.personal_subgroups.map((subgroup) =>
+                                                                target.student ? (
+                                                                    <Link
+                                                                        key={`personal-${subgroup.id}`}
+                                                                        className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
+                                                                        to={teacherQuizletPaths.studentTopic(
+                                                                            target.student.id,
+                                                                            subgroup.id,
+                                                                        )}
+                                                                        title="Личный словарь ученика"
+                                                                    >
+                                                                        {subgroup.title}
+                                                                    </Link>
+                                                                ) : (
+                                                                    <span
+                                                                        key={`personal-${subgroup.id}`}
+                                                                        className="quizlet-assignment-pill"
+                                                                    >
+                                                                        {subgroup.title}
+                                                                    </span>
+                                                                ),
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
-                                                {target.status === "pending" && (
-                                                    <button
-                                                        className="btn btn-sm quizlet-assignment-cancel-btn"
-                                                        onClick={() => handleCancelTarget(target.id)}
-                                                        disabled={isCancelling}
-                                                    >
-                                                        {isCancelling ? "Отмена..." : "Отменить"}
-                                                    </button>
-                                                )}
                                             </div>
                                         );
                                     })}
+                                </div>
+                            )}
+                            {item.assignment.quiz_type === "writing" && (
+                                <div
+                                    className="mt-2 small text-muted"
+                                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                                >
+                                    Инструкция: {item.assignment.instruction || "переведи"}
                                 </div>
                             )}
                         </div>
                     </div>
                 ))}
             </div>
+            {visibleAssignments.length < assignments.length && (
+                <div className="d-flex justify-content-center mt-3">
+                    <button
+                        type="button"
+                        className="btn btn-outline-secondary"
+                        onClick={() => setVisibleCount((prev) => prev + ASSIGNMENTS_PAGE_SIZE)}
+                    >
+                        Еще
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

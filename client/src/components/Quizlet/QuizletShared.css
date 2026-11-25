@@ -912,6 +912,74 @@
     white-space: nowrap;
 }
 
+.quizlet-assignment-card__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+}
+
+.quizlet-assignment-card__heading .quizlet-assignment-card__title {
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.4rem;
+}
+
+.quizlet-assignment-card__actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    gap: 0.35rem;
+}
+
+.quizlet-assignment-list--teacher .quizlet-assignment-targets {
+    margin-top: 0.15rem;
+}
+
+.quizlet-assignment-list--teacher .quizlet-assignment-target-row {
+    padding-top: 0.2rem;
+}
+
+.quizlet-assignment-target-row__dictionaries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+}
+
+.quizlet-assignment-dictionary-link {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.quizlet-assignment-dictionary-link:hover {
+    color: #021f2e;
+    background: rgba(71, 169, 207, 0.35);
+    text-decoration: underline;
+}
+
+.quizlet-assignment-dictionary-link:focus-visible {
+    outline: 2px solid #09799e;
+    outline-offset: 2px;
+}
+
+.quizlet-assignment-list--teacher .quizlet-assignment-target-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.quizlet-assignment-list--teacher .quizlet-assignment-cancel-btn--icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+}
+
 @media (max-width: 767.98px) {
     .quizlet-assignment-list {
         width: 100%;
