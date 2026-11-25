@@ -148,13 +148,14 @@ def get_activity_tries_details(try_ids_by_type: dict[str, set[int]]) -> dict[tup
             try_model, activity_model, has_checks = ACTIVITY_TRY_MODELS[try_type]
             rows = session.execute(
                 select(try_model.id, try_model.base_id, try_model.start_datetime, try_model.end_datetime,
-                       try_model.checked_tasks if has_checks else null(), Lesson, User)                                 #
+                       try_model.checked_tasks if has_checks else null(),
+                       try_model.elapsed_seconds if has_checks else null(), Lesson, User)                              #
                 .join(activity_model, activity_model.id == try_model.base_id)                                           #
                 .join(Lesson, Lesson.id == activity_model.lesson_id)                                                    #
                 .join(User, User.id == try_model.user_id)                                                               #
                 .where(try_model.id.in_(try_ids))).all()
 
-            for try_id, base_id, start_datetime, end_datetime, checked_tasks, lesson, user in rows:
+            for try_id, base_id, start_datetime, end_datetime, checked_tasks, duration, lesson, user in rows:
                 mistakes_count = None
                 if has_checks:
                     mistakes_count = sum(task.get("mistakes_count", 0) for task in json.loads(checked_tasks or "[]"))
@@ -165,6 +166,7 @@ def get_activity_tries_details(try_ids_by_type: dict[str, set[int]]) -> dict[tup
                         "base_id": base_id,
                         "start_datetime": start_datetime,
                         "end_datetime": end_datetime,
+                        "elapsed_seconds": duration,
                         "mistakes_count": mistakes_count,
                     },
                     "lesson": lesson,

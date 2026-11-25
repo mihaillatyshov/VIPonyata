@@ -7,8 +7,15 @@ from server.handlers.teacher.furigana_handlers import get_furigana_reading
 from server.handlers.common import (ALLOWED_AUDIO_EXTENSIONS, ALLOWED_IMG_EXTENSIONS, UPLOAD_AUDIO_FOLDER,
                                     UPLOAD_FOLDER, UPLOAD_IMG_FOLDER, save_audio, save_img, upload_file)
 from server.routes.routes_utils import user_selector_function
+from server.handlers.student.study_time_handlers import save_study_activity
 
 routes_bp = Blueprint("routes", __name__)
+
+
+@routes_bp.route("/study-activity/<kind>/<int:attempt_id>", methods=["POST"])
+@login_required
+def study_activity(kind, attempt_id):
+    return user_selector_function(None, save_study_activity, kind=kind, attempt_id=attempt_id)
 
 
 @routes_bp.route("/furigana/reading", methods=["POST"])

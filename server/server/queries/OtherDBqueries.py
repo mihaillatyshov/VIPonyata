@@ -12,6 +12,7 @@ from server.models.db_models import (ActivityTryType, ActivityType,
                                      AssessmentTry, DrillingTry, FinalBossTry,
                                      HieroglyphTry, LexisTryType, User)
 from server.models.user import UserDataUpdateReq, UserRegisterReq
+from server.study_time import TEST_IDLE_SECONDS, elapsed_seconds
 
 
 #########################################################################################################################
@@ -40,12 +41,15 @@ def update_activity_try_end_time(activity_try_id: int, end_time: datetime,
     with DBsession.begin() as session:
         activity_try = session.scalars(
             select(activity_try_type)
-            .where(activity_try_type.id == activity_try_id)
+            .where(activity_try_type.id == activity_try_id).with_for_update()
         ).one_or_none()
 
-        if activity_try is None:
+        if activity_try is None or activity_try.end_datetime is not None:
             return
 
+        if isinstance(activity_try, (AssessmentTry, FinalBossTry)):
+            activity_try.elapsed_seconds = elapsed_seconds(
+                activity_try, activity_try.start_datetime, end_time, TEST_IDLE_SECONDS)
         activity_try.end_datetime = end_time
 
     if activity_try_type == FinalBossTry:

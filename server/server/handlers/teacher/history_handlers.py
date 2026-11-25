@@ -129,7 +129,8 @@ class _HistoryItemsBuilder:
             "created_at": item_data["creation_datetime"],
             "started_at": activity_try["start_datetime"],
             "completed_at": activity_try["end_datetime"],
-            "elapsed_seconds": _get_elapsed_seconds(activity_try["start_datetime"], activity_try["end_datetime"]),
+            "elapsed_seconds": (activity_try["elapsed_seconds"] if activity_try.get("elapsed_seconds") is not None
+                                else _get_elapsed_seconds(activity_try["start_datetime"], activity_try["end_datetime"])),
             "mistakes_count": activity_try["mistakes_count"],
             "correct_answers": None,
             "skipped_words": None,

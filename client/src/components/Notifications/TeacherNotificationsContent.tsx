@@ -94,10 +94,6 @@ const getSkippedWordsCount = (item: TTeacherNotificationWithActivity): number | 
 };
 
 const getElapsedSeconds = (item: TTeacherNotificationWithActivity): number | null => {
-    if (!isQuizletNotification(item) && item.type !== "homework_try") {
-        return null;
-    }
-
     const tryData = item.activity_try as Record<string, unknown>;
     return typeof tryData.elapsed_seconds === "number" ? tryData.elapsed_seconds : null;
 };

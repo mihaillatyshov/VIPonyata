@@ -33,7 +33,8 @@ def _get_homework_try_metrics(homework_try) -> dict[str, int | None]:
     return {
         "mistakes_count": mistakes_count,
         "correct_answers": correct_answers,
-        "elapsed_seconds": _get_elapsed_seconds(homework_try.start_datetime, homework_try.end_datetime),
+        "elapsed_seconds": (homework_try.elapsed_seconds if homework_try.elapsed_seconds is not None
+                            else _get_elapsed_seconds(homework_try.start_datetime, homework_try.end_datetime)),
     }
 
 

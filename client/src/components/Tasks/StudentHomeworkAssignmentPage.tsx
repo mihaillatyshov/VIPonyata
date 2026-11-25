@@ -26,8 +26,9 @@ import PageTitle from "components/Common/PageTitle";
 import ErrorPage from "components/ErrorPages/ErrorPage";
 import InputError from "components/Form/InputError";
 import { PyErrorDict } from "libs/PyError";
-import { AjaxPost } from "libs/ServerAPI";
+import { AjaxPost, getApiErrorMessage } from "libs/ServerAPI";
 import { LoadStatus } from "libs/Status";
+import { useStudyActivity } from "libs/useStudyActivity";
 import {
     studentAssessmentTaskRusNameAliases,
     TAssessmentItemBase,
@@ -217,6 +218,7 @@ const StudentHomeworkAssignmentPage = () => {
     const [searchParams, setSearchParams] = useSearchParams({ blockId: "0" });
     const navigate = useNavigate();
     const [assessment, setAssessment] = useState<THomeworkAssessmentState>({ info: undefined, items: undefined });
+    const studyActivity = useStudyActivity("homework", assessment.info?.try?.id);
     const assignmentIdNumber = Number(assignmentId);
     const isAssignmentIdReady = Number.isInteger(assignmentIdNumber);
     const [loadStatus, setLoadStatus] = useState<LoadStatus.Type>(LoadStatus.NONE);
@@ -373,12 +375,22 @@ const StudentHomeworkAssignmentPage = () => {
 
         setErrors({ errors: {}, message: "" });
         setIsSubmitting(true);
-        AjaxPost<{ try: { id: number } }>({
-            url: `/api/tasks/assignments/${assignmentIdNumber}/end`,
-            body: { done_tasks: assessment.items },
-        })
+        studyActivity
+            .flush()
+            .then(() =>
+                AjaxPost<{ try: { id: number } }>({
+                    url: `/api/tasks/assignments/${assignmentIdNumber}/end`,
+                    body: { done_tasks: assessment.items },
+                }),
+            )
             .then((json) => {
                 navigate(`/tasks/tries/${json.try.id}`, { replace: true });
+            })
+            .catch((error) => {
+                setErrors({
+                    errors: {},
+                    message: getApiErrorMessage(error, "Не удалось завершить задание. Попробуйте ещё раз."),
+                });
             })
             .finally(() => setIsSubmitting(false));
     };
@@ -454,7 +466,7 @@ const StudentHomeworkAssignmentPage = () => {
 
     return (
         <StudentAssessmentTaskContext value={setAssessmentTaskData}>
-            <div className="container pb-5" style={{ maxWidth: "800px" }}>
+            <div className="container pb-5" style={{ maxWidth: "800px" }} {...studyActivity.interactionProps}>
                 <PageTitle title={assessment.info.title} urlBack="/" />
                 <div className="student-assessment-page mt-3">
                     <div className="student-assessment-header-row mt-2">

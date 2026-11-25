@@ -17,6 +17,7 @@ import {
     TQuizletSessionWithQueue,
 } from "api/quizlet";
 import { getApiErrorMessage } from "libs/ServerAPI";
+import { useStudyActivity } from "libs/useStudyActivity";
 import { TQuizletSessionWord } from "models/TQuizlet";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,47 +63,6 @@ const shuffleSessionQueue = (details: TQuizletSessionDetails): TQuizletSessionDe
         ...details,
         session: { ...details.session, queue_state: JSON.stringify(shuffleArray(initialQueue)) },
     };
-};
-
-/** Секундомер сессии: стартует с серверного `elapsed_seconds` и тикает локально, пока сессия не завершена. */
-const useLiveElapsedSeconds = (session: TQuizletSessionWithQueue | null) => {
-    const [liveElapsedSeconds, setLiveElapsedSeconds] = useState(0);
-    const timerSessionIdRef = useRef<number | null>(null);
-
-    useEffect(() => {
-        if (session === null) {
-            timerSessionIdRef.current = null;
-            setLiveElapsedSeconds(0);
-            return;
-        }
-
-        if (timerSessionIdRef.current !== session.id) {
-            timerSessionIdRef.current = session.id;
-            setLiveElapsedSeconds(session.elapsed_seconds);
-            return;
-        }
-
-        if (session.is_finished) {
-            setLiveElapsedSeconds(session.elapsed_seconds);
-            return;
-        }
-
-        setLiveElapsedSeconds((prev) => Math.max(prev, session.elapsed_seconds));
-    }, [session]);
-
-    const sessionId = session?.id;
-    const isFinished = session?.is_finished ?? true;
-
-    useEffect(() => {
-        if (sessionId === undefined || isFinished) {
-            return;
-        }
-
-        const intervalId = window.setInterval(() => setLiveElapsedSeconds((prev) => prev + 1), 1000);
-        return () => window.clearInterval(intervalId);
-    }, [sessionId, isFinished]);
-
-    return liveElapsedSeconds;
 };
 
 /** Сохраняет очередь на сервере раз в 10 с бездействия, при уходе со страницы и при сворачивании вкладки. */
@@ -177,6 +137,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
     });
     const details = sessionId === null ? undefined : sessionQuery.data;
     const session = details?.session ?? null;
+    const studyActivity = useStudyActivity("quizlet", session && !session.is_finished ? session.id : undefined);
     const sessionWords = details?.words ?? EMPTY_WORDS;
 
     const queue = useMemo(
@@ -205,7 +166,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
     }, [sessionWords, queue]);
 
     const unresolvedCount = sessionWords.filter((word) => !word.is_correct).length;
-    const liveElapsedSeconds = useLiveElapsedSeconds(session);
+    const liveElapsedSeconds = session?.elapsed_seconds ?? 0;
     useSessionProgressAutosave(session, queue);
 
     /** Загрузить сессию с сервера и сделать её текущей. Ответ устаревшего вызова игнорируется. */
@@ -238,7 +199,9 @@ export const useQuizletSession = (onHubChanged: () => void) => {
         queryClient.invalidateQueries({ queryKey: quizletKeys.session(targetSessionId), exact: true });
 
     const finishSessionAutomatically = useEffectEvent((targetSessionId: number) => {
-        endQuizletSession(targetSessionId, false)
+        studyActivity
+            .flush()
+            .then(() => endQuizletSession(targetSessionId, false))
             .then(() => {
                 onHubChanged();
                 refreshSession(targetSessionId);
@@ -315,6 +278,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
         }
 
         try {
+            await studyActivity.flush();
             const json = await endQuizletSession(session.id, true);
             onHubChanged();
             queryClient.setQueryData<TQuizletSessionDetails>(quizletKeys.session(session.id), (prev) =>
@@ -362,6 +326,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
         // Ответ на последнее слово очереди (и «помню», и «не помню») завершает сессию.
         const shouldFinishAfterAnswer = queue.length === 1 && queue[0] === wordId;
 
+        if (shouldFinishAfterAnswer) await studyActivity.flush();
         await submitQuizletFlashcardAnswer(session.id, wordId, recognized);
 
         if (shouldFinishAfterAnswer) {
@@ -395,6 +360,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
 
         autoFinishSessionIdRef.current = session.id;
         try {
+            await studyActivity.flush();
             await endQuizletSession(session.id, false);
             onHubChanged();
             await refreshSession(session.id);
@@ -422,6 +388,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
     }, []);
 
     return {
+        interactionProps: studyActivity.interactionProps,
         session,
         queue,
         orderedSessionWords,

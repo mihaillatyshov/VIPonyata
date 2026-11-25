@@ -6,8 +6,9 @@ import { StudentAssessmentCheckBlockModal } from "components/Activities/Assessme
 import PageTitle from "components/Common/PageTitle";
 import InputError from "components/Form/InputError";
 import { PyErrorDict } from "libs/PyError";
-import { AjaxPost } from "libs/ServerAPI";
+import { AjaxPost, getApiErrorMessage } from "libs/ServerAPI";
 import { useRedirectOnApiError } from "libs/useRedirectOnApiError";
+import { useStudyActivity } from "libs/useStudyActivity";
 import {
     studentAssessmentTaskRusNameAliases,
     TAssessmentItemBase,
@@ -114,6 +115,7 @@ const StudentAssessmentPage = () => {
     const assessmentQueryOptions = activityQueries.studentAssessment(assessmentIdStr ?? "");
     const assessmentQuery = useQuery({ ...assessmentQueryOptions, enabled: !isNaN(assessmentId) });
     const info = assessmentQuery.data?.assessment;
+    const studyActivity = useStudyActivity("assessment", info?.try?.id);
     const items = assessmentQuery.data?.items;
     const navigate = useNavigate();
     const [isNeedDrawFullValidation, setIsNeedDrawFullValidation] = useState(false);
@@ -184,7 +186,7 @@ const StudentAssessmentPage = () => {
     //     navigate(`/lessons/${info.lesson_id}`, { replace: true });
     // };
 
-    const endAssessment = () => {
+    const endAssessment = async () => {
         setIsNeedDrawFullValidation(true);
         const validationFieldsFilledResult = validateStudentAssessmentTasksFilled(items);
         if (validationFieldsFilledResult !== undefined) {
@@ -192,12 +194,19 @@ const StudentAssessmentPage = () => {
             return;
         }
         setErrors({ errors: {}, message: "" });
-        AjaxPost({
-            url: `/api/assessment/${assessmentId}/endtry`,
-            body: { done_tasks: items },
-        }).then(() => {
+        try {
+            await studyActivity.flush();
+            await AjaxPost({
+                url: `/api/assessment/${assessmentId}/endtry`,
+                body: { done_tasks: items },
+            });
             navigate(`/assessment/try/${info?.try.id}`, { replace: true });
-        });
+        } catch (error) {
+            setErrors({
+                errors: {},
+                message: getApiErrorMessage(error, "Не удалось завершить тест. Попробуйте ещё раз."),
+            });
+        }
     };
 
     const addBlockToChanged = (blockId: number) => {
@@ -330,7 +339,7 @@ const StudentAssessmentPage = () => {
 
     return (
         <StudentAssessmentTaskContext value={setAssessmentTaskData}>
-            <div className="container pb-5" style={{ maxWidth: "800px" }}>
+            <div className="container pb-5" style={{ maxWidth: "800px" }} {...studyActivity.interactionProps}>
                 <StudentAssessmentCheckBlockModal
                     isShow={blockHasErrors.isModalOpen}
                     close={() => setBlockHasErrors({ isModalOpen: false, isCheckLoading: false })}

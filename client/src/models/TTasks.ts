@@ -52,6 +52,7 @@ export interface THomeworkTry {
     student_id: number;
     start_datetime: string;
     end_datetime: string | null;
+    elapsed_seconds?: number | null;
     done_tasks: TStudentAssessmentItems;
     checked_tasks: TAssessmentCheckedItems;
     mistakes_count?: number;

@@ -27,6 +27,7 @@ from server.models.quizlet import (QuizletEndSessionReq, QuizletFlashcardAnswerR
                                    QuizletSubgroupCreateReq, QuizletWordCreateReq, QuizletWordUpdateReq,
                                    QuizletWritingAnswerReq)
 from server.quizlet_writing import is_writing_answer_correct
+from server.study_time import QUIZLET_IDLE_SECONDS, TEST_IDLE_SECONDS, elapsed_seconds
 
 
 #########################################################################################################################
@@ -105,6 +106,7 @@ class ActivityTryForNotificationType(TypedDict):
     end_datetime: datetime
     mistakes_count: int | None
     correct_answers: int | None
+    elapsed_seconds: int | None
 
 
 class UnfinishedLessonsSummaryType(TypedDict):
@@ -298,9 +300,13 @@ def finish_unfinished_activity(user_id: int, activity_type: str, activity_id: in
     activity_try = activity_queries.get_unfinished_try_by_activity_id(activity_id, user_id)
     activity_try_type = getattr(activity_queries, "_activity_try_type")
     with DBsession.begin() as session:
-        session.execute(
-            update(activity_try_type).where(activity_try_type.id == activity_try.id).values(
-                end_datetime=datetime.now()))
+        attempt = session.scalars(select(activity_try_type).where(
+            activity_try_type.id == activity_try.id).with_for_update()).one()
+        if attempt.end_datetime is None:
+            attempt.end_datetime = datetime.now()
+            if isinstance(attempt, (AssessmentTry, FinalBossTry)):
+                attempt.elapsed_seconds = elapsed_seconds(
+                    attempt, attempt.start_datetime, attempt.end_datetime, TEST_IDLE_SECONDS)
 
 
 class ActivityQueries(Generic[ActivityType, ActivityTryType]):
@@ -477,7 +483,7 @@ class AssessmentQueriesClass(ActivityQueries[AssessmentType, AssessmentTryType])
             result = session.execute(                                                                                   #
                 select(self._activity_try_type.id, self._activity_try_type.base_id,
                        self._activity_try_type.start_datetime, self._activity_try_type.end_datetime,
-                       self._activity_try_type.done_tasks, self._activity_try_type.checked_tasks)                       #
+                       self._activity_try_type.done_tasks, self._activity_try_type.checked_tasks, self._activity_try_type.elapsed_seconds)                       #
                 .where(self._activity_try_type.id == activity_try_id)                                                   #
                 .where(self._activity_try_type.end_datetime != None)                                                    #
                 .where(self._activity_try_type.user_id == user_id)                                                      #
@@ -495,6 +501,7 @@ class AssessmentQueriesClass(ActivityQueries[AssessmentType, AssessmentTryType])
                 "base_id": result[1],
                 "start_datetime": result[2],
                 "end_datetime": result[3],
+                "elapsed_seconds": result[6],
                 "mistakes_count": mistakes_count,
                 "correct_answers": correct_answers,
             }
@@ -1038,7 +1045,7 @@ def _save_homework_try_state(session, user_id: int, assignment_id: int, done_tas
         raise InvalidAPIUsage("Assignment was cancelled", 403)
 
     homework_try = session.scalars(
-        select(HomeworkTry).where(HomeworkTry.target_id == target.id).order_by(HomeworkTry.id.desc())).first()
+        select(HomeworkTry).where(HomeworkTry.target_id == target.id).order_by(HomeworkTry.id.desc()).with_for_update()).first()
     if homework_try is None:
         raise InvalidAPIUsage("Homework try not found", 404)
     if homework_try.end_datetime is not None:
@@ -1062,6 +1069,8 @@ def end_homework_assignment(user_id: int, assignment_id: int, done_tasks_json: l
         homework_try = _save_homework_try_state(session, user_id, assignment_id, done_tasks_json)
         if homework_try.end_datetime is None:
             homework_try.end_datetime = datetime.now()
+            homework_try.elapsed_seconds = elapsed_seconds(
+                homework_try, homework_try.start_datetime, homework_try.end_datetime, TEST_IDLE_SECONDS)
 
             target = session.scalars(
                 select(HomeworkAssignmentTarget).where(
@@ -1322,7 +1331,7 @@ def end_quizlet_session(user_id: int, session_id: int, _data: QuizletEndSessionR
     with DBsession.begin() as session:
         quiz_session = session.scalars(
             select(QuizletSession).where(QuizletSession.id == session_id).where(
-                QuizletSession.user_id == user_id)).one_or_none()
+                QuizletSession.user_id == user_id).with_for_update()).one_or_none()
         if quiz_session is None:
             raise InvalidAPIUsage("Quizlet session not found", 404)
 
@@ -1335,7 +1344,8 @@ def end_quizlet_session(user_id: int, session_id: int, _data: QuizletEndSessionR
             quiz_session.is_finished = True
             quiz_session.ended_at = datetime.now()
             quiz_session.updated_at = datetime.now()
-            quiz_session.elapsed_seconds = int((quiz_session.ended_at - quiz_session.started_at).total_seconds())
+            quiz_session.elapsed_seconds = elapsed_seconds(
+                quiz_session, quiz_session.started_at, quiz_session.ended_at, QUIZLET_IDLE_SECONDS)
 
             viewed_cards_count = quiz_session.correct_answers + quiz_session.incorrect_answers
             is_assignment_first_result = False

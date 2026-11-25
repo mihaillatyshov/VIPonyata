@@ -1,5 +1,3 @@
-import { formatDuration } from "./quizletUtils";
-
 import "./TrainingSessionHeader.css";
 
 interface TrainingSessionHeaderProps {
@@ -14,7 +12,6 @@ interface TrainingSessionHeaderProps {
 
 const TrainingSessionHeader = ({
     incorrectAnswers,
-    elapsedSeconds,
     currentPosition,
     totalWords,
     currentPage,
@@ -31,10 +28,6 @@ const TrainingSessionHeader = ({
                     <span className="flashcard-error-badge" title="Ошибки">
                         <i className="bi bi-exclamation-circle" />
                         <span>{incorrectAnswers}</span>
-                    </span>
-                    <span className="flashcard-time" title="Время">
-                        <i className="bi bi-clock" />
-                        <span>{formatDuration(elapsedSeconds)}</span>
                     </span>
                 </div>
             </div>

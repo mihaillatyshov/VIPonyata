@@ -124,16 +124,10 @@ export const buildAssignmentsHubViewModel = ({
             sortDate: item.activity_try.end_datetime || item.creation_datetime,
             startedAt: item.activity_try.start_datetime,
             elapsedSeconds:
-                item.activity_try.start_datetime && item.activity_try.end_datetime
-                    ? Math.max(
-                          0,
-                          Math.round(
-                              ((parseDate(item.activity_try.end_datetime) ?? 0) -
-                                  (parseDate(item.activity_try.start_datetime) ?? 0)) /
-                                  1000,
-                          ),
-                      )
-                    : null,
+                item.activity_try.elapsed_seconds ??
+                (item.activity_try.start_datetime && item.activity_try.end_datetime
+                    ? getElapsedSeconds(item.activity_try.start_datetime, item.activity_try.end_datetime)
+                    : null),
             mistakesCount: item.activity_try.mistakes_count,
             correctAnswersCount: item.activity_try.correct_answers ?? null,
         })),
@@ -216,6 +210,11 @@ export const buildAssignmentsHubViewModel = ({
                 sortDate: item.try?.end_datetime || item.target.completed_at,
                 assignedAt: item.target.assigned_at,
                 startedAt: item.try?.start_datetime,
+                elapsedSeconds:
+                    item.try?.elapsed_seconds ??
+                    (item.try?.start_datetime && item.try?.end_datetime
+                        ? getElapsedSeconds(item.try.start_datetime, item.try.end_datetime)
+                        : null),
                 tasksCount: item.tasks.length,
                 mistakesCount:
                     item.try?.checked_tasks.reduce((sum, task) => sum + (task?.mistakes_count || 0), 0) ?? null,
@@ -246,15 +245,18 @@ export const buildAssignmentsHubViewModel = ({
         testsSeconds:
             completedTestNotifications.reduce(
                 (sum, item) =>
-                    sum + getElapsedSeconds(item.activity_try.start_datetime, item.activity_try.end_datetime),
+                    sum +
+                    (item.activity_try.elapsed_seconds ??
+                        getElapsedSeconds(item.activity_try.start_datetime, item.activity_try.end_datetime)),
                 0,
             ) +
             homeworkAssignments.reduce(
                 (sum, item) =>
                     sum +
-                    (item.try?.start_datetime && item.try?.end_datetime
-                        ? getElapsedSeconds(item.try.start_datetime, item.try.end_datetime)
-                        : 0),
+                    (item.try?.elapsed_seconds ??
+                        (item.try?.start_datetime && item.try?.end_datetime
+                            ? getElapsedSeconds(item.try.start_datetime, item.try.end_datetime)
+                            : 0)),
                 0,
             ),
     };

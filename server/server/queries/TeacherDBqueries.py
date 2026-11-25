@@ -248,6 +248,7 @@ class ActivityTryForNotificationType(TypedDict):
     start_datetime: datetime
     end_datetime: datetime
     mistakes_count: int | None
+    elapsed_seconds: int | None
 
 
 #########################################################################################################################
@@ -312,6 +313,7 @@ class LexisQueries(Generic[LexisType, LexisTryType, LexisCardType]):
                 "base_id": result[1],
                 "start_datetime": result[2],
                 "end_datetime": result[3],
+                "elapsed_seconds": None,
                 "mistakes_count": None
             }
 
@@ -429,7 +431,7 @@ class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
             result = session.execute(                                                                                   #
                 select(self.assessment_try_type.id, self.assessment_try_type.base_id,
                        self.assessment_try_type.start_datetime, self.assessment_try_type.end_datetime,
-                       self.assessment_try_type.checked_tasks)                                                          #
+                       self.assessment_try_type.checked_tasks, self.assessment_try_type.elapsed_seconds)                                                          #
                 .where(self.assessment_try_type.id == assessment_try_id)                                                #
             ).one_or_none()
 
@@ -443,6 +445,7 @@ class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
                 "base_id": result[1],
                 "start_datetime": result[2],
                 "end_datetime": result[3],
+                "elapsed_seconds": result[5],
                 "mistakes_count": mistakes_count
             }
 

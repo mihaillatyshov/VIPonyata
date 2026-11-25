@@ -2,7 +2,7 @@ import datetime
 import json
 from typing import Any, Optional, Type, TypeVar, Union
 
-from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Table, Text, Time, text,
+from sqlalchemy import (Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Table, Text, Time, text,
                         UniqueConstraint, create_engine)
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.declarative import declarative_base, declared_attr
@@ -11,6 +11,7 @@ from sqlalchemy.sql import func
 
 from server.load_config import load_config
 from server.models.dictionary import DictionaryItemDict
+from server.study_time import QUIZLET_IDLE_SECONDS, elapsed_seconds
 
 Base: Type = declarative_base()
 
@@ -414,7 +415,14 @@ class AbstractAssessment(AbstractActivity):
         return data
 
 
-class AbstractAssessmentTry(AbstractActivityTry):
+class StudyTimeMixin:
+    last_activity_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
+    paused_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0, server_default="0")
+    # NULL preserves the wall-clock duration of results completed before this feature.
+    elapsed_seconds: Mapped[Optional[int]] = mapped_column(Integer)
+
+
+class AbstractAssessmentTry(StudyTimeMixin, AbstractActivityTry):
     __abstract__ = True
 
     done_tasks: Mapped[str] = mapped_column(Text, nullable=False)
@@ -803,6 +811,8 @@ class QuizletSession(Base):
     ended_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
 
     elapsed_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_activity_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
+    paused_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0, server_default="0")
 
     total_words: Mapped[int] = mapped_column(Integer, nullable=False)
     correct_answers: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -856,7 +866,8 @@ class QuizletSession(Base):
             "started_at": self.started_at,
             "updated_at": self.updated_at,
             "ended_at": self.ended_at,
-            "elapsed_seconds": self.elapsed_seconds,
+            "elapsed_seconds": (self.elapsed_seconds if self.is_finished else
+                                elapsed_seconds(self, self.started_at, datetime.datetime.now(), QUIZLET_IDLE_SECONDS)),
             "total_words": self.total_words,
             "correct_answers": self.correct_answers,
             "incorrect_answers": self.incorrect_answers,
@@ -1239,7 +1250,7 @@ class HomeworkAssignmentTarget(Base):
     __mapper_args__ = {'eager_defaults': True}
 
 
-class HomeworkTry(Base):
+class HomeworkTry(StudyTimeMixin, Base):
     __tablename__ = "homework_tries"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1269,6 +1280,7 @@ class HomeworkTry(Base):
             "student_id": self.student_id,
             "start_datetime": self.start_datetime,
             "end_datetime": self.end_datetime,
+            "elapsed_seconds": self.elapsed_seconds,
             "done_tasks": json.loads(self.done_tasks),
             "checked_tasks": json.loads(self.checked_tasks),
         }
