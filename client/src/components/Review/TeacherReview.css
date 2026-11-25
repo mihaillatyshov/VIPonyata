@@ -339,6 +339,29 @@
     color: #55606d;
 }
 
+.review-excluded-dictionaries {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 16px;
+}
+
+.review-excluded-dictionaries .form-check {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 991px) {
+    .review-excluded-dictionaries {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575px) {
+    .review-excluded-dictionaries {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .review-status-grid {
     display: grid;
     gap: 12px;

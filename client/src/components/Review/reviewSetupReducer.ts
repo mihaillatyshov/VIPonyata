@@ -10,6 +10,7 @@ export interface ReviewSetupState {
     speakJpAfterFlip: boolean;
     autoSpeakCards: boolean;
     selectedTopicIds: number[];
+    excludedDictionaryIds: number[];
 }
 
 export type ReviewSetupAction =
@@ -19,6 +20,8 @@ export type ReviewSetupAction =
     | { type: "setSpeakJpAfterFlip"; enabled: boolean }
     | { type: "setAutoSpeakCards"; enabled: boolean }
     | { type: "toggleTopic"; topicId: number }
+    | { type: "toggleExcludedDictionary"; dictionaryId: number }
+    | { type: "clearExcludedDictionaries" }
     /** Выбрать все топики словаря или снять выбор, если выбраны все. */
     | { type: "toggleDictionaryTopics"; topicIds: number[] };
 
@@ -29,6 +32,7 @@ export const initialReviewSetupState: ReviewSetupState = {
     speakJpAfterFlip: false,
     autoSpeakCards: false,
     selectedTopicIds: [],
+    excludedDictionaryIds: [],
 };
 
 export const reviewSetupReducer = (state: ReviewSetupState, action: ReviewSetupAction): ReviewSetupState => {
@@ -37,6 +41,15 @@ export const reviewSetupReducer = (state: ReviewSetupState, action: ReviewSetupA
             return { ...state, mode: action.mode };
         case "setRandomCount":
             return { ...state, randomCount: action.count };
+        case "toggleExcludedDictionary":
+            return {
+                ...state,
+                excludedDictionaryIds: state.excludedDictionaryIds.includes(action.dictionaryId)
+                    ? state.excludedDictionaryIds.filter((id) => id !== action.dictionaryId)
+                    : [...state.excludedDictionaryIds, action.dictionaryId],
+            };
+        case "clearExcludedDictionaries":
+            return { ...state, excludedDictionaryIds: [] };
         case "setDirection":
             return { ...state, direction: action.direction };
         // Два режима озвучки взаимоисключающие.

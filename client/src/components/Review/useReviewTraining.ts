@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ReviewSetupState } from "./reviewSetupReducer";
 import {
     dedupeReviewTrainingHistoryEntries,
+    getRandomReviewWords,
     getTrainingIncorrectAnswers,
     getTrainingResultForWord,
     getTrainingResultSummary,
@@ -231,7 +232,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
             return;
         }
 
-        const availableWords = words.filter((word) => !word.is_frozen);
+        const availableWords = getRandomReviewWords(words, topics, setup.excludedDictionaryIds);
         const selectedWordIds =
             setup.mode === "random"
                 ? pickRandomWordIds(availableWords, setup.randomCount)

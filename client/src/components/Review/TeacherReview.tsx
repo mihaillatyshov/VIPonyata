@@ -132,6 +132,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
 
     const resetTraining = () => {
         training.resetTraining();
+        dispatchSetup({ type: "clearExcludedDictionaries" });
         navigate(REVIEW_ROUTE_PATHS.training);
     };
 

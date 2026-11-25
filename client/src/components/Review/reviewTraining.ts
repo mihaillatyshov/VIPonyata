@@ -50,6 +50,19 @@ export const pickRandomWordIds = (items: TReviewWord[], requestedCount: number) 
         .slice(0, Math.min(requestedCount, items.length))
         .map((item) => item.id);
 
+export const getRandomReviewWords = (
+    words: TReviewWord[],
+    topics: TReviewTopic[],
+    excludedDictionaryIds: number[],
+) => {
+    const excludedIds = new Set(excludedDictionaryIds);
+    const excludedTopicIds = new Set(
+        topics.filter((topic) => excludedIds.has(topic.dictionary_id)).map((topic) => topic.id),
+    );
+
+    return words.filter((word) => !word.is_frozen && !excludedTopicIds.has(word.topic_id));
+};
+
 export const getSmartRandomTargetCounts = (requestedCount: number) => {
     const baseCounts = (Object.entries(SMART_RANDOM_WEIGHTS) as [TReviewWordStatus, number][]).map(
         ([status, weight]) => ({

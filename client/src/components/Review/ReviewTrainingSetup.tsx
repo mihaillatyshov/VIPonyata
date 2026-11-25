@@ -3,7 +3,12 @@ import { Dispatch } from "react";
 import { TReviewCatalog } from "api/review";
 
 import { ReviewSetupAction, ReviewSetupState } from "./reviewSetupReducer";
-import { REVIEW_RANDOM_SESSION_SIZES, ReviewTrainingMode, TrainingSession } from "./reviewTraining";
+import {
+    getRandomReviewWords,
+    REVIEW_RANDOM_SESSION_SIZES,
+    ReviewTrainingMode,
+    TrainingSession,
+} from "./reviewTraining";
 
 const MODE_OPTIONS: Array<{ mode: ReviewTrainingMode; label: string }> = [
     { mode: "topics", label: "По топикам" },
@@ -110,7 +115,11 @@ interface ReviewTrainingSetupProps {
 }
 
 const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onStart }: ReviewTrainingSetupProps) => {
-    const nonFrozenWordsCount = catalog.words.filter((word) => !word.is_frozen).length;
+    const nonFrozenWordsCount = getRandomReviewWords(
+        catalog.words,
+        catalog.topics,
+        setup.excludedDictionaryIds,
+    ).length;
     const trainingWordCount =
         setup.mode === "topics"
             ? catalog.words.filter((word) => setup.selectedTopicIds.includes(word.topic_id)).length
@@ -201,9 +210,31 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                     </div>
                     <div className="small text-muted mt-3">
                         {setup.mode === "random"
-                            ? "Случайная сессия берёт слова из всех незамороженных карточек."
+                            ? "Случайная сессия берёт незамороженные карточки с учётом исключённых словарей."
                             : "Smart Random Review смешивает незамороженные слова как 60% shaky, 35% passive и 5% active с добором из оставшихся слов при нехватке."}
                     </div>
+                    <fieldset className="mt-3">
+                        <legend className="fs-6 fw-semibold">Исключить словари</legend>
+                        <div className="small text-muted mb-2">
+                            Отмеченные словари не попадут в этот ран. Для следующего нового рана исключения сбросятся.
+                        </div>
+                        <div className="review-excluded-dictionaries">
+                            {catalog.dictionaries.map((dictionary) => (
+                                <label key={dictionary.id} className="form-check mb-0">
+                                    <input
+                                        className="form-check-input"
+                                        type="checkbox"
+                                        checked={setup.excludedDictionaryIds.includes(dictionary.id)}
+                                        onChange={(event) => {
+                                            dispatch({ type: "toggleExcludedDictionary", dictionaryId: dictionary.id });
+                                            event.target.blur();
+                                        }}
+                                    />
+                                    <span className="form-check-label">{dictionary.title}</span>
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
                     <div className="review-random-summary mt-3">
                         Доступно незамороженных карточек: <strong>{nonFrozenWordsCount}</strong>
                     </div>
