@@ -49,6 +49,13 @@ const QuizletSessionResults = ({
                     <span className="quizlet-results-value">{correct}</span>
                 </div>
 
+                <div className="quizlet-results-time" title="Время">
+                    <span className="quizlet-results-time-value">
+                        {Math.floor(elapsedSeconds / 60)}:{`${elapsedSeconds % 60}`.padStart(2, "0")}
+                    </span>
+                    <i className="bi bi-clock quizlet-results-time-icon" aria-hidden />
+                </div>
+
                 <div className="quizlet-results-stat quizlet-results-stat-incorrect">
                     <span className="quizlet-results-icon" aria-hidden>
                         <i className="bi bi-x-circle-fill" />
@@ -60,6 +67,15 @@ const QuizletSessionResults = ({
                             {performanceEmoji}
                         </span>
                     </span>
+                    {incorrect > 0 && (
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary mt-2"
+                            onClick={() => setShowMistakes(true)}
+                        >
+                            Показать ошибки
+                        </button>
+                    )}
                 </div>
 
                 {shouldShowSkipped && (
@@ -73,22 +89,6 @@ const QuizletSessionResults = ({
                 )}
             </div>
 
-            <div className="quizlet-results-time-row">
-                <div className="quizlet-results-time" title="Время">
-                    <span className="quizlet-results-time-value">
-                        {Math.floor(elapsedSeconds / 60)}:{`${elapsedSeconds % 60}`.padStart(2, "0")}
-                    </span>
-                    <i className="bi bi-clock quizlet-results-time-icon" aria-hidden />
-                </div>
-            </div>
-
-            {incorrect > 0 && (
-                <div className="text-center mb-3">
-                    <button className="btn btn-outline-secondary" onClick={() => setShowMistakes(true)}>
-                        Показать ошибки
-                    </button>
-                </div>
-            )}
             <QuizletMistakesModal sessionId={showMistakes ? sessionId : null} onHide={() => setShowMistakes(false)} />
 
             <div

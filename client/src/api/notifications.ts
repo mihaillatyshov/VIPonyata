@@ -28,6 +28,7 @@ export interface TStudentHomeworkAssignmentRecord {
     target: THomeworkAssignmentTarget;
     tasks: THomeworkAssignmentTask[];
     try: THomeworkTry | null;
+    tries?: THomeworkTry[];
     active_try_id: number | null;
 }
 

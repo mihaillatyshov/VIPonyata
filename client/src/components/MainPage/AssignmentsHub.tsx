@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { TStudentHub } from "api/notifications";
+import { retryQuizletSession } from "api/quizlet";
 import { useNotificationsHubSync } from "components/Notifications/useNotificationsHub";
+import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import { formatDuration } from "components/Quizlet/quizletUtils";
 import { AjaxPost } from "libs/ServerAPI";
 import { TUnfinishedLessonItem, TUnfinishedLessonsSummary } from "models/TLesson";
@@ -154,6 +156,7 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
     const [isFinishingUnfinished, setIsFinishingUnfinished] = useState(false);
     const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
     const [showAllCompleted, setShowAllCompleted] = useState(false);
+    const [mistakesSessionId, setMistakesSessionId] = useState<number | null>(null);
 
     const { pendingItems, completedItems, stats } = useMemo(
         () => buildAssignmentsHubViewModel(hubQuery.data ?? EMPTY_HUB),
@@ -223,7 +226,7 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
 
         if (item.kind === "homework_assignment" && item.assignmentId !== undefined) {
             if (item.status === "completed") {
-                navigate(`/tasks/assignments/${item.assignmentId}`);
+                navigate(`/tasks/tries/${item.tryId}`);
                 return;
             }
 
@@ -237,7 +240,32 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
     };
 
     const handleAction = (item: THubAssignmentItem) => {
+        if (runningItemId !== null) {
+            return;
+        }
+
         setActionError(null);
+
+        if (
+            item.kind === "quizlet_assignment" &&
+            item.status === "completed" &&
+            item.sessionId !== undefined &&
+            item.assignmentId !== undefined
+        ) {
+            setRunningItemId(item.id);
+            retryQuizletSession(item.sessionId, false)
+                .then(() => {
+                    navigate(`/quizlet/assignments/${item.assignmentId}`);
+                    refreshHub();
+                })
+                .catch(() => {
+                    setActionError("Не удалось запустить повторение слов");
+                })
+                .finally(() => {
+                    setRunningItemId(null);
+                });
+            return;
+        }
 
         if (item.kind !== "assessment_try" || item.activityBaseId === undefined) {
             openItem(item);
@@ -302,18 +330,17 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
 
     return (
         <section className={styles.assignmentsSection}>
+            <QuizletMistakesModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             <div className={styles.assignmentsShell}>
                 <div className={styles.assignmentsMain}>
                     <div className={styles.assignmentsHeader}>
-                        <div>
-                            <h2 className={styles.sectionTitle}>Задания</h2>
-                            <p className={styles.sectionSubtitle}>Все назначенные задания собраны в одном месте.</p>
-                        </div>
+                        <h2 className={styles.sectionTitle}>Задания</h2>
                         <div className={styles.tabsRow}>
                             <button
                                 type="button"
                                 className={`${styles.tabButton} ${activeTab === "pending" ? styles.tabButtonActive : ""}`}
                                 onClick={() => setActiveTab("pending")}
+                                aria-pressed={activeTab === "pending"}
                             >
                                 Не выполнено
                                 <span className={styles.tabCounter}>{pendingItems.length}</span>
@@ -322,6 +349,7 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                                 type="button"
                                 className={`${styles.tabButton} ${activeTab === "completed" ? styles.tabButtonActive : ""}`}
                                 onClick={() => setActiveTab("completed")}
+                                aria-pressed={activeTab === "completed"}
                             >
                                 Выполнено
                                 <span className={styles.tabCounter}>{completedItems.length}</span>
@@ -472,14 +500,27 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                                             </div>
                                         ) : null}
                                     </div>
-                                    <button
-                                        type="button"
-                                        className={`btn ${styles.assignmentButton} ${styles.assignmentButtonPrimary}`}
-                                        onClick={() => handleAction(item)}
-                                        disabled={runningItemId === item.id}
-                                    >
-                                        {runningItemId === item.id ? "Открываем..." : item.buttonLabel}
-                                    </button>
+                                    <div className={styles.assignmentActions}>
+                                        {item.status === "completed" &&
+                                        item.sessionId !== undefined &&
+                                        (item.mistakesCount ?? 0) > 0 ? (
+                                            <button
+                                                type="button"
+                                                className={`btn ${styles.assignmentButton} ${styles.assignmentButtonNeutral}`}
+                                                onClick={() => setMistakesSessionId(item.sessionId!)}
+                                            >
+                                                Показать ошибки
+                                            </button>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            className={`btn ${styles.assignmentButton} ${styles.assignmentButtonPrimary}`}
+                                            onClick={() => handleAction(item)}
+                                            disabled={runningItemId !== null}
+                                        >
+                                            {runningItemId === item.id ? "Открываем..." : item.buttonLabel}
+                                        </button>
+                                    </div>
                                 </article>
                             ))}
 

@@ -13,6 +13,8 @@ export interface THubAssignmentItem {
     lessonId?: number;
     activityBaseId?: number;
     assignmentId?: number;
+    sessionId?: number;
+    tryId?: number;
     sortDate: string | null;
     assignedAt?: string | null;
     startedAt?: string | null;
@@ -151,7 +153,7 @@ export const buildAssignmentsHubViewModel = ({
 
     const pendingReviewItems = dedupeAssignmentItems(
         quizletAssignments
-            .filter((item) => item.result === null)
+            .filter((item) => item.result === null || item.active_session_id !== null)
             .map<THubAssignmentItem>((item) => ({
                 id: `quizlet_${item.assignment.id}`,
                 title: item.assignment.title,
@@ -169,14 +171,46 @@ export const buildAssignmentsHubViewModel = ({
             })),
     );
 
-    const completedReviewItems = dedupeAssignmentItems(
-        quizletAssignments
-            .filter((item) => item.result !== null)
+    const completedReviewItems = dedupeAssignmentItems([
+        ...quizletSessions.flatMap<THubAssignmentItem>((session) => {
+            const record = quizletAssignments.find((item) => item.assignment.id === session.assignment_id);
+            if (!session.is_finished || !record) {
+                return [];
+            }
+
+            return [
+                {
+                    id: `quizlet_session_${session.id}`,
+                    title: record.assignment.title,
+                    typeLabel: "Слова",
+                    buttonLabel: "Повторить",
+                    dictionaries: getAssignmentDictionaries(record),
+                    quizType: session.quiz_type,
+                    totalWords: session.total_words,
+                    status: "completed",
+                    kind: "quizlet_assignment",
+                    assignmentId: record.assignment.id,
+                    sessionId: session.id,
+                    sortDate: session.ended_at ?? session.updated_at,
+                    startedAt: session.started_at,
+                    elapsedSeconds: session.elapsed_seconds,
+                    mistakesCount: session.incorrect_answers,
+                    correctAnswersCount: session.correct_answers,
+                    skippedWordsCount: session.skipped_words,
+                },
+            ];
+        }),
+        ...quizletAssignments
+            .filter(
+                (item) =>
+                    item.result !== null && !quizletSessions.some((session) => session.id === item.result!.session_id),
+            )
             .map<THubAssignmentItem>((item) => ({
-                id: `quizlet_${item.assignment.id}`,
+                id: `quizlet_session_${item.result!.session_id}`,
                 title: item.assignment.title,
                 typeLabel: "Слова",
                 buttonLabel: "Повторить",
+                sessionId: item.result!.session_id,
                 quizType: item.assignment.quiz_type,
                 totalWords: item.assignment.max_words,
                 dictionaries: getAssignmentDictionaries(item),
@@ -190,7 +224,7 @@ export const buildAssignmentsHubViewModel = ({
                 correctAnswersCount: item.result?.correct_answers ?? null,
                 skippedWordsCount: item.result?.skipped_words ?? null,
             })),
-    );
+    ]);
 
     const pendingHomeworkItems = dedupeAssignmentItems(
         homeworkAssignments
@@ -211,9 +245,13 @@ export const buildAssignmentsHubViewModel = ({
 
     const completedHomeworkItems = dedupeAssignmentItems(
         homeworkAssignments
+            .flatMap((item) =>
+                (item.tries ?? (item.try ? [item.try] : [])).map((attempt) => ({ ...item, try: attempt })),
+            )
             .filter((item) => item.try !== null && item.try.end_datetime !== null)
             .map<THubAssignmentItem>((item) => ({
-                id: `homework_${item.assignment.id}`,
+                id: `homework_try_${item.try!.id}`,
+                tryId: item.try!.id,
                 title: item.assignment.title,
                 typeLabel: "Мини-тест",
                 buttonLabel: "Открыть результат",
@@ -245,15 +283,19 @@ export const buildAssignmentsHubViewModel = ({
         ...completedReviewItems,
         ...completedHomeworkItems,
     ]);
-    const selfTrainingSessions = quizletSessions.filter((session) => session.assignment_id == null);
+    const completedQuizletSessions = quizletSessions.filter((session) => session.is_finished);
+    const resultsWithoutSession = quizletAssignments.filter(
+        (item) =>
+            item.result !== null && !completedQuizletSessions.some((session) => session.id === item.result!.session_id),
+    );
 
     const stats: THubStats = {
         reviewWords:
-            quizletAssignments.reduce((sum, item) => sum + (item.result?.total_words ?? 0), 0) +
-            selfTrainingSessions.reduce((sum, item) => sum + item.total_words, 0),
+            resultsWithoutSession.reduce((sum, item) => sum + (item.result?.total_words ?? 0), 0) +
+            completedQuizletSessions.reduce((sum, item) => sum + item.total_words, 0),
         reviewSeconds:
-            quizletAssignments.reduce((sum, item) => sum + (item.result?.elapsed_seconds ?? 0), 0) +
-            selfTrainingSessions.reduce((sum, item) => sum + item.elapsed_seconds, 0),
+            resultsWithoutSession.reduce((sum, item) => sum + (item.result?.elapsed_seconds ?? 0), 0) +
+            completedQuizletSessions.reduce((sum, item) => sum + item.elapsed_seconds, 0),
         testsCompleted: completedTestNotifications.length + completedHomeworkItems.length,
         testsSeconds:
             completedTestNotifications.reduce(
@@ -262,16 +304,7 @@ export const buildAssignmentsHubViewModel = ({
                     (item.activity_try.elapsed_seconds ??
                         getElapsedSeconds(item.activity_try.start_datetime, item.activity_try.end_datetime)),
                 0,
-            ) +
-            homeworkAssignments.reduce(
-                (sum, item) =>
-                    sum +
-                    (item.try?.elapsed_seconds ??
-                        (item.try?.start_datetime && item.try?.end_datetime
-                            ? getElapsedSeconds(item.try.start_datetime, item.try.end_datetime)
-                            : 0)),
-                0,
-            ),
+            ) + completedHomeworkItems.reduce((sum, item) => sum + (item.elapsedSeconds ?? 0), 0),
     };
 
     return {

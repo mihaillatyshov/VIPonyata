@@ -939,8 +939,9 @@ def get_homework_assignments_for_student(user_id: int) -> list[dict]:
             assignment_tasks = session.scalars(
                 select(HomeworkAssignmentTask).where(HomeworkAssignmentTask.assignment_id == assignment.id).order_by(
                     HomeworkAssignmentTask.sort).order_by(HomeworkAssignmentTask.id)).all()
-            homework_try = session.scalars(
-                select(HomeworkTry).where(HomeworkTry.target_id == target.id).order_by(HomeworkTry.id.desc())).first()
+            homework_tries = session.scalars(
+                select(HomeworkTry).where(HomeworkTry.target_id == target.id).order_by(HomeworkTry.id.desc())).all()
+            homework_try = homework_tries[0] if homework_tries else None
 
             result.append({
                 "assignment":
@@ -952,6 +953,7 @@ def get_homework_assignments_for_student(user_id: int) -> list[dict]:
                     "completed_at": target.completed_at,
                 },
                 "tasks": [task.__json__() for task in assignment_tasks],
+                "tries": [attempt.__json__() for attempt in homework_tries],
                 "try":
                 None if homework_try is None else homework_try.__json__(),
                 "active_try_id":
@@ -1099,6 +1101,13 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
         if target.status == QuizletAssignmentTarget.Status.CANCELLED:
             raise InvalidAPIUsage("Assignment was cancelled", 403)
 
+        active_session = session.scalars(
+            select(QuizletSession).where(QuizletSession.assignment_id == assignment_id).where(
+                QuizletSession.user_id == user_id).where(QuizletSession.is_finished == False).order_by(
+                    QuizletSession.id.desc())).first()
+        if active_session is not None:
+            return active_session
+
         existing_result = session.scalars(
             select(QuizletAssignmentResult).where(QuizletAssignmentResult.assignment_id == assignment_id).where(
                 QuizletAssignmentResult.student_id == user_id)).one_or_none()
@@ -1109,13 +1118,6 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
             if done_session is None:
                 raise InvalidAPIUsage("Assignment completed session not found", 404)
             return done_session
-
-        active_session = session.scalars(
-            select(QuizletSession).where(QuizletSession.assignment_id == assignment_id).where(
-                QuizletSession.user_id == user_id).where(QuizletSession.is_finished == False).order_by(
-                    QuizletSession.id.desc())).first()
-        if active_session is not None:
-            return active_session
 
         subgroup_ids = session.scalars(
             select(QuizletAssignmentSubgroup.subgroup_id).where(

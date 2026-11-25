@@ -154,9 +154,9 @@ const StudentQuizlet = () => {
     const personal = personalQuery.data;
     const isDictionaryRoute = route.kind === "view" || route.kind === "personal";
 
-    const finishAndBackToStart = () => {
+    const finishAndBackToHome = () => {
         closeSession();
-        navigate(studentQuizletPaths.modeSelection);
+        navigate("/");
     };
 
     const renderPage = () => {
@@ -205,7 +205,7 @@ const StudentQuizlet = () => {
             {session === null ? (
                 renderPage()
             ) : (
-                <QuizletTrainingSession session={session} state={quizletSession} onFinish={finishAndBackToStart} />
+                <QuizletTrainingSession session={session} state={quizletSession} onFinish={finishAndBackToHome} />
             )}
         </div>
     );
