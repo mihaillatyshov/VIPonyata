@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import { formatDuration } from "components/Quizlet/quizletUtils";
 import { TTeacherNotification, TTeacherNotificationWithActivity } from "models/TNotification";
 
@@ -190,25 +192,36 @@ const getNotificationMetrics = (item: TTeacherNotificationWithActivity): Teacher
 interface ItemContentProps {
     item: TTeacherNotification;
     closeModal: () => void;
+    onShowMistakes: (sessionId: number) => void;
 }
 
 const isTeacherActivityNotification = (item: TTeacherNotification): item is TTeacherNotificationWithActivity => {
     return item.type !== null && item.type !== undefined;
 };
 
-const ItemContent = ({ item, closeModal }: ItemContentProps) => {
+const ItemContent = ({ item, closeModal, onShowMistakes }: ItemContentProps) => {
     const navigate = useNavigate();
 
     const isPlainMessage = !isTeacherActivityNotification(item);
+    const quizletSessionId =
+        !isPlainMessage && isQuizletNotification(item) && (getMistakesCount(item) ?? 0) > 0
+            ? item.type === "quizlet_session"
+                ? item.activity_try_id
+                : item.activity_try.session_id
+            : undefined;
 
     const handleClick = () => {
+        if (quizletSessionId !== undefined) {
+            onShowMistakes(quizletSessionId);
+            return;
+        }
         if (!isPlainMessage && hasLink(item)) {
             navigate(`/${getLinkByName(item)}/${item.activity_try_id}`);
             closeModal();
         }
     };
 
-    const isClickable = !isPlainMessage && hasLink(item);
+    const isClickable = quizletSessionId !== undefined || (!isPlainMessage && hasLink(item));
     const { date, time } = splitDateTime(item.creation_datetime);
 
     if (isPlainMessage) {
@@ -290,10 +303,17 @@ interface TeacherNotificationsProps {
 }
 
 const TeacherNotifications = ({ notifications, closeModal }: TeacherNotificationsProps) => {
+    const [mistakesSessionId, setMistakesSessionId] = useState<number | null>(null);
     return (
         <div className="d-flex flex-column gap-2">
+            <QuizletMistakesModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {notifications.map((item, i) => (
-                <ItemContent key={`${item.id}_${i}`} item={item} closeModal={closeModal} />
+                <ItemContent
+                    key={`${item.id}_${i}`}
+                    item={item}
+                    closeModal={closeModal}
+                    onShowMistakes={setMistakesSessionId}
+                />
             ))}
         </div>
     );

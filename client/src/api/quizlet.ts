@@ -38,6 +38,8 @@ export interface TQuizletSessionDetails {
     words: TQuizletSessionWord[];
 }
 
+export type TQuizletMistakeWord = Pick<TQuizletSessionWord, "id" | "char_jp" | "word_jp" | "ru">;
+
 export interface TQuizletStartSessionPayload {
     quiz_type: "pair" | "flashcards";
     subgroup_ids: number[];
@@ -109,6 +111,7 @@ export const quizletKeys = {
     sessionStats: () => [...quizletKeys.sessions(), "stats"] as const,
     activeSession: () => [...quizletKeys.sessions(), "active"] as const,
     session: (sessionId: number) => [...quizletKeys.sessions(), "details", sessionId] as const,
+    mistakes: (sessionId: number) => [...quizletKeys.sessions(), "mistakes", sessionId] as const,
     assignmentOptions: () => [...quizletKeys.all, "assignments", "options"] as const,
     assignments: () => [...quizletKeys.all, "assignments", "list"] as const,
     studentsDictionaries: () => [...quizletKeys.all, "students-dictionaries"] as const,
@@ -119,6 +122,16 @@ export const quizletKeys = {
 // ---------- Общие ----------
 
 export const quizletQueries = {
+    mistakes: (sessionId: number) =>
+        queryOptions({
+            queryKey: quizletKeys.mistakes(sessionId),
+            queryFn: ({ signal }) =>
+                AjaxGet<{ words: TQuizletMistakeWord[] }>({
+                    url: `/api/quizlet/sessions/${sessionId}/mistakes`,
+                    signal,
+                }),
+            staleTime: Infinity,
+        }),
     catalog: () =>
         queryOptions({
             queryKey: quizletKeys.catalog(),

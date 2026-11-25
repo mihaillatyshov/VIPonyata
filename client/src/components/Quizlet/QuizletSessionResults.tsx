@@ -1,7 +1,12 @@
+import { useState } from "react";
+
+import QuizletMistakesModal from "./QuizletMistakesModal";
+
 import "./QuizletSessionResults.css";
 import "./QuizletShared.css";
 
 interface Props {
+    sessionId: number;
     correct: number;
     incorrect: number;
     skipped: number;
@@ -13,6 +18,7 @@ interface Props {
 }
 
 const QuizletSessionResults = ({
+    sessionId,
     correct,
     incorrect,
     skipped,
@@ -22,6 +28,7 @@ const QuizletSessionResults = ({
     onRetryIncorrect,
     onFinish,
 }: Props) => {
+    const [showMistakes, setShowMistakes] = useState(false);
     const performanceEmoji = incorrect === 0 ? "😍" : incorrect > correct ? "🙃" : "😊";
     const viewedCards = correct + incorrect;
     const shouldShowSkipped = skipped > 0 && viewedCards < totalWords;
@@ -74,6 +81,15 @@ const QuizletSessionResults = ({
                     <i className="bi bi-clock quizlet-results-time-icon" aria-hidden />
                 </div>
             </div>
+
+            {incorrect > 0 && (
+                <div className="text-center mb-3">
+                    <button className="btn btn-outline-secondary" onClick={() => setShowMistakes(true)}>
+                        Показать ошибки
+                    </button>
+                </div>
+            )}
+            <QuizletMistakesModal sessionId={showMistakes ? sessionId : null} onHide={() => setShowMistakes(false)} />
 
             <div
                 className={`quizlet-results-actions ${!shouldShowRetryIncorrect ? "quizlet-results-actions-two" : ""}`}

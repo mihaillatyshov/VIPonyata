@@ -1,0 +1,84 @@
+import unittest
+from unittest.mock import patch
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.schema import CreateTable
+
+from server.common import DBsession
+from server.exceptions.ApiExceptions import InvalidAPIUsage
+from server.models.db_models import QuizletSession, QuizletSessionIncorrectWord, QuizletSessionWord
+from server.queries.StudentDBqueries import get_quizlet_session_mistakes
+
+
+class TestQuizletMistakes(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        # Only these tables are needed. Adapt PostgreSQL's timestamp default for SQLite.
+        with self.engine.begin() as connection:
+            for model in (QuizletSession, QuizletSessionWord, QuizletSessionIncorrectWord):
+                ddl = str(CreateTable(model.__table__).compile(self.engine)).replace("now()", "CURRENT_TIMESTAMP")
+                connection.exec_driver_sql(ddl)
+        self.sessions = sessionmaker(bind=self.engine, expire_on_commit=False)
+        self.db_patch = patch.object(DBsession, "begin", side_effect=self.sessions.begin)
+        self.db_patch.start()
+        self.addCleanup(self.engine.dispose)
+        self.addCleanup(self.db_patch.stop)
+
+        with self.sessions.begin() as session:
+            completed = QuizletSession(user_id=10, quiz_type="pair", translation_direction="jp_to_ru",
+                                       total_words=3, is_finished=True)
+            other = QuizletSession(user_id=20, quiz_type="writing", translation_direction="ru_to_jp",
+                                   total_words=1, is_finished=True)
+            active = QuizletSession(user_id=10, quiz_type="flashcards", translation_direction="jp_to_ru",
+                                    total_words=1, is_finished=False)
+            empty = QuizletSession(user_id=10, quiz_type="pair", translation_direction="jp_to_ru",
+                                   total_words=0, is_finished=True)
+            session.add_all([completed, other, active, empty])
+            session.flush()
+            self.completed_id, self.other_id = completed.id, other.id
+            self.active_id, self.empty_id = active.id, empty.id
+            for quiz_session, count, correct, skipped in (
+                (completed, 3, True, False),  # Later correct answers must not erase earlier errors.
+                (completed, 0, True, False),
+                (completed, 0, False, True),
+                (other, 1, False, False),
+            ):
+                word = QuizletSessionWord(session_id=quiz_session.id, source_type="shared", source_word_id=1,
+                                          char_jp="食べる", word_jp="たべる", ru="есть",
+                                          incorrect_attempts=count, is_correct=correct, is_skipped=skipped)
+                session.add(word)
+                session.flush()
+                if count:
+                    session.add(QuizletSessionIncorrectWord(session_id=quiz_session.id, session_word_id=word.id))
+
+    def test_errors_once_including_words_later_answered_correctly(self):
+        words = get_quizlet_session_mistakes(self.completed_id, 10)
+        self.assertEqual(len(words), 1)
+        self.assertEqual({key: words[0][key] for key in ("char_jp", "word_jp", "ru")},
+                         {"char_jp": "食べる", "word_jp": "たべる", "ru": "есть"})
+
+    def test_teacher_can_read_finished_session(self):
+        self.assertEqual(len(get_quizlet_session_mistakes(self.other_id, None)), 1)
+
+    def test_student_cannot_read_another_students_session(self):
+        with self.assertRaises(InvalidAPIUsage) as error:
+            get_quizlet_session_mistakes(self.other_id, 10)
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_unfinished_session_is_rejected(self):
+        with self.assertRaises(InvalidAPIUsage) as error:
+            get_quizlet_session_mistakes(self.active_id, 10)
+        self.assertEqual(error.exception.status_code, 400)
+
+    def test_missing_session_is_rejected(self):
+        with self.assertRaises(InvalidAPIUsage) as error:
+            get_quizlet_session_mistakes(99999, None)
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_session_without_errors_returns_empty_list(self):
+        self.assertEqual(get_quizlet_session_mistakes(self.empty_id, 10), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

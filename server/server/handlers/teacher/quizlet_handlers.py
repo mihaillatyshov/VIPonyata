@@ -10,6 +10,10 @@ from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
 
 
+def get_quizlet_session_mistakes(session_id: int) -> dict:
+    return {"words": DBQS.get_quizlet_session_mistakes(session_id, None)}
+
+
 def _ensure_student_exists(student_id: int):
     students = DBQT.get_students_by_ids([student_id])
     if len(students) == 0:

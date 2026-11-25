@@ -865,6 +865,20 @@
     border-top: 1px solid rgba(71, 169, 207, 0.22);
 }
 
+.quizlet-assignment-target-row--clickable {
+    cursor: pointer;
+    border-radius: 0.35rem;
+}
+
+.quizlet-assignment-target-row--clickable:hover {
+    background: rgba(71, 169, 207, 0.12);
+}
+
+.quizlet-assignment-target-row--clickable:focus-visible {
+    outline: 2px solid #09799e;
+    outline-offset: 2px;
+}
+
 .quizlet-assignment-target-row__main {
     min-width: 0;
     flex: 1 1 auto;

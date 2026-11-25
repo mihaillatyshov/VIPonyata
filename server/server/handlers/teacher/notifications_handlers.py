@@ -124,6 +124,7 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
             assignment_result, quizlet_assignment, student = quizlet_result
             item_data["activity_try"] = {
                 "id": assignment_result.id,
+                "session_id": assignment_result.session_id,
                 # Время сессии = конец − начало, так что начало восстанавливается точно.
                 "start_datetime": assignment_result.completed_at - timedelta(seconds=assignment_result.elapsed_seconds),
                 "end_datetime": assignment_result.completed_at,

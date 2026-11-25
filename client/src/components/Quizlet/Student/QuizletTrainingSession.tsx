@@ -91,6 +91,7 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
 
             {session.is_finished && (
                 <QuizletSessionResults
+                    sessionId={session.id}
                     correct={session.correct_answers}
                     incorrect={session.incorrect_answers}
                     skipped={session.skipped_words}

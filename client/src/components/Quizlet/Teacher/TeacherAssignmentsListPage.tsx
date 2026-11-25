@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries } from "api/quizlet";
 import Loading from "components/Common/Loading";
+import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
@@ -18,6 +19,7 @@ const TeacherAssignmentsListPage = () => {
     const queryClient = useQueryClient();
     const assignmentsQuery = useQuery(quizletQueries.assignments());
     const [visibleCount, setVisibleCount] = useState(ASSIGNMENTS_PAGE_SIZE);
+    const [mistakesSessionId, setMistakesSessionId] = useState<number | null>(null);
     const [listError, setListError] = useState<string | null>(null);
     const [cancellingTargetIds, setCancellingTargetIds] = useState<number[]>([]);
 
@@ -48,6 +50,7 @@ const TeacherAssignmentsListPage = () => {
 
     return (
         <div className="quizlet-main-container quizlet-main-container--plain">
+            <QuizletMistakesModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {listError && <div className="text-danger small mb-2">{listError}</div>}
             {assignments.length === 0 && <div className="text-muted">Пока нет назначенных заданий</div>}
             <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
@@ -112,9 +115,47 @@ const TeacherAssignmentsListPage = () => {
                                 <div className="quizlet-assignment-targets small">
                                     {item.targets.map((target) => {
                                         const statusLabel = getAssignmentTargetStatusLabel(target.status);
+                                        const mistakesSessionId =
+                                            target.status === "completed" &&
+                                            target.result &&
+                                            target.result.incorrect_answers > 0
+                                                ? target.result.session_id
+                                                : null;
 
                                         return (
-                                            <div key={target.id} className="quizlet-assignment-target-row">
+                                            <div
+                                                key={target.id}
+                                                className={`quizlet-assignment-target-row${mistakesSessionId !== null ? " quizlet-assignment-target-row--clickable" : ""}`}
+                                                role={mistakesSessionId !== null ? "button" : undefined}
+                                                tabIndex={mistakesSessionId !== null ? 0 : undefined}
+                                                aria-label={
+                                                    mistakesSessionId !== null
+                                                        ? `Ошибки ${target.student?.nickname ?? "ученика"}`
+                                                        : undefined
+                                                }
+                                                onClick={
+                                                    mistakesSessionId !== null
+                                                        ? (event) => {
+                                                              if (!(event.target as HTMLElement).closest("a")) {
+                                                                  setMistakesSessionId(mistakesSessionId);
+                                                              }
+                                                          }
+                                                        : undefined
+                                                }
+                                                onKeyDown={
+                                                    mistakesSessionId !== null
+                                                        ? (event) => {
+                                                              if (
+                                                                  event.target === event.currentTarget &&
+                                                                  (event.key === "Enter" || event.key === " ")
+                                                              ) {
+                                                                  event.preventDefault();
+                                                                  setMistakesSessionId(mistakesSessionId);
+                                                              }
+                                                          }
+                                                        : undefined
+                                                }
+                                            >
                                                 <div className="quizlet-assignment-target-row__main">
                                                     <div className="quizlet-assignment-target-row__student">
                                                         <span className="quizlet-assignment-target-row__nickname">

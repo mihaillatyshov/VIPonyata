@@ -111,6 +111,10 @@ def get_quizlet_session(session_id: int) -> dict:
     }
 
 
+def get_quizlet_session_mistakes(session_id: int) -> dict:
+    return {"words": DBQS.get_quizlet_session_mistakes(session_id, get_current_user_id())}
+
+
 def get_active_quizlet_session() -> dict:
     user_id = get_current_user_id()
     session = DBQS.get_active_quizlet_session(user_id)

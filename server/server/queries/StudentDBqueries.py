@@ -1160,6 +1160,29 @@ def get_active_quizlet_session(user_id: int) -> QuizletSession | None:
                     QuizletSession.id.desc())).first()
 
 
+def get_quizlet_session_mistakes(session_id: int, user_id: int | None) -> list[dict]:
+    """Teachers may inspect any finished session; students only their own."""
+    with DBsession.begin() as session:
+        query = select(QuizletSession).where(QuizletSession.id == session_id)
+        if user_id is not None:
+            query = query.where(QuizletSession.user_id == user_id)
+        quiz_session = session.scalars(query).one_or_none()
+        if quiz_session is None:
+            raise InvalidAPIUsage("Quizlet session not found", 404)
+        if not quiz_session.is_finished:
+            raise InvalidAPIUsage("Quizlet session is not finished", 400)
+
+        # The existing unique index starts with session_id, so this reads only this session's mistakes.
+        words = session.scalars(select(QuizletSessionWord).join(
+            QuizletSessionIncorrectWord,
+            QuizletSessionIncorrectWord.session_word_id == QuizletSessionWord.id).where(
+                QuizletSessionIncorrectWord.session_id == session_id,
+                QuizletSessionWord.session_id == session_id,
+                QuizletSessionWord.incorrect_attempts > 0).order_by(QuizletSessionWord.id)).all()
+        return [{"id": word.id, "char_jp": word.char_jp, "word_jp": word.word_jp, "ru": word.ru}
+                for word in words]
+
+
 def get_quizlet_session_words(session_id: int) -> list[QuizletSessionWord]:
     with DBsession.begin() as session:
         return session.scalars(select(QuizletSessionWord).where(QuizletSessionWord.session_id == session_id)).all()
