@@ -25,7 +25,7 @@ interface Props {
     onStart: (payload: StartPayload) => void;
 }
 
-const MAX_WORDS_PER_SESSION = 100;
+const RECOMMENDED_WORDS_PER_SESSION = 100;
 
 const QuizletQuizStart = ({
     groups,
@@ -113,7 +113,7 @@ const QuizletQuizStart = ({
         return uniqueWords.size;
     }, [subgroupWords, selectedTeacherSubgroups, words, personalWords, selectedPersonalSubgroups]);
 
-    const hasValidWordsCount = selectedWordsCount >= 2 && selectedWordsCount <= MAX_WORDS_PER_SESSION;
+    const hasValidWordsCount = selectedWordsCount >= 2;
 
     useEffect(() => {
         if (selectedDictionariesCount > 0 && showDictionariesError) {
@@ -222,7 +222,7 @@ const QuizletQuizStart = ({
             user_subgroup_ids: selectedPersonalSubgroups,
             show_hints: showHints,
             translation_direction: direction,
-            max_words: MAX_WORDS_PER_SESSION,
+            max_words: selectedWordsCount,
             auto_speak_after_flip: quizType === "flashcards" ? autoSpeakAfterFlip : false,
         });
     };
@@ -543,16 +543,15 @@ const QuizletQuizStart = ({
                 {showQuizTypeError && <span className="text-danger small">выбери упражнение!</span>}
                 <span
                     className={`quizlet-selected-words-counter ${
-                        selectedWordsCount > MAX_WORDS_PER_SESSION ? "quizlet-selected-words-counter-overlimit" : ""
+                        selectedWordsCount > RECOMMENDED_WORDS_PER_SESSION ? "quizlet-selected-words-counter-overlimit" : ""
                     }`}
                 >
-                    {selectedWordsCount} / {MAX_WORDS_PER_SESSION}
+                    {selectedWordsCount} / {RECOMMENDED_WORDS_PER_SESSION}
                 </span>
                 <button
                     type="button"
                     className="btn btn-primary quizlet-start-training-btn"
                     onClick={start}
-                    disabled={selectedWordsCount > MAX_WORDS_PER_SESSION}
                 >
                     Начать тренировку
                 </button>

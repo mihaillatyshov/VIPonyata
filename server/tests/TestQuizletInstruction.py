@@ -4,6 +4,7 @@ Uses an isolated in-memory SQLite database; never connects to the application DB
 """
 import datetime
 import importlib
+import json
 import unittest
 from unittest.mock import patch
 
@@ -15,7 +16,7 @@ from sqlalchemy.orm import sessionmaker
 
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
-from server.models.db_models import (Base, QuizletAssignment, QuizletDictionary, QuizletGroup, QuizletSession,
+from server.models.db_models import (Base, QuizletAssignment, QuizletDictionary, QuizletGroup, QuizletSession, QuizletSessionWord,
                                      QuizletSubgroup, QuizletSubgroupWord, User)
 from server.models.quizlet import (QuizletAssignmentCreateReq, QuizletAssignmentInstructionReq,
                                    QuizletRetryIncorrectReq, QuizletStartSessionReq)
@@ -64,6 +65,24 @@ class TestQuizletInstruction(unittest.TestCase):
         return TeacherDBqueries.create_quizlet_assignment(self.teacher.id, QuizletAssignmentCreateReq(
             title="Writing", quiz_type="writing", subgroup_ids=[self.subgroup.id],
             student_ids=[self.student.id], **kwargs))
+
+    def test_student_can_start_training_with_more_than_100_words(self):
+        with DBsession.begin() as session:
+            words = [QuizletDictionary(word_jp=f"word{index}", ru=f"translation{index}") for index in range(99)]
+            session.add_all(words)
+            session.flush()
+            session.add_all([QuizletSubgroupWord(subgroup_id=self.subgroup.id, word_id=word.id) for word in words])
+
+        for quiz_type in ("pair", "flashcards"):
+            for max_words in (101, None):
+                with self.subTest(quiz_type=quiz_type, max_words=max_words):
+                    quiz_session = StudentDBqueries.start_quizlet_session(self.student.id, QuizletStartSessionReq(
+                        quiz_type=quiz_type, subgroup_ids=[self.subgroup.id], max_words=max_words))
+                    saved = StudentDBqueries.get_quizlet_session(quiz_session.id, self.student.id)
+                    self.assertEqual(saved.total_words, 101)
+                    self.assertEqual(len(json.loads(saved.queue_state)), 101)
+                    with DBsession.begin() as session:
+                        self.assertEqual(session.query(QuizletSessionWord).filter_by(session_id=saved.id).count(), 101)
 
     def test_default_instruction_reaches_assignment_and_session_json(self):
         assignment = self.create_assignment()
