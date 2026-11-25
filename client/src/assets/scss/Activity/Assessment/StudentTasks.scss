@@ -1,5 +1,7 @@
 @use "../../Common";
 
+$correct-answer-background: #a1e15397;
+
 .student-assessment-page {
     background: rgba(236, 240, 233, 0.445);
     // border: 1px solid rgba(160, 178, 200, 0.28);
@@ -153,6 +155,16 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+
+    ruby,
+    ruby:hover,
+    rt {
+        color: #B8168D;
+    }
+
+    .input-good {
+        background-color: $correct-answer-background;
+    }
 }
 
 .student-assessment-task-result {
@@ -189,19 +201,113 @@
 }
 
 .student-assessment-results-mode {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 2px 0 6px;
+    display: inline-flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    background-color: #eef1f4;
+
+    button {
+        border: 0;
+        border-radius: 7px;
+        padding: 7px 12px;
+        background: transparent;
+        color: #667180;
+        font-size: 0.9rem;
+        line-height: 1.35;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            color: #303b49;
+            background-color: #e3e8ed;
+        }
+
+        &[aria-pressed="true"] {
+            background-color: #ffffff;
+            color: #303b49;
+            box-shadow: 0 1px 4px #24344914;
+        }
+    }
 }
 
 .student-assessment-results-summary {
-    box-shadow: 5px 5px 10px 5px #ffc0c041 !important;
-    transition: none !important;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    margin: 16px 0 24px;
+    padding: 16px 20px;
+    background-color: #ffffffd9;
+    border: 1px solid #b2c0d433;
+    border-radius: 14px;
+    box-shadow: 0 3px 14px #24344906;
+
+    button:focus-visible {
+        outline: 2px solid #718da6;
+        outline-offset: 3px;
+    }
 }
 
-.student-assessment-results-summary:hover {
-    box-shadow: 5px 5px 10px 5px #ffc0c041 !important;
+.student-assessment-results-summary__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #566171;
+    font-size: 1rem;
+
+    strong {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        padding: 3px 8px;
+        border-radius: 8px;
+        background-color: #f7e8ec;
+        color: #963e50;
+        font-size: 1.1rem;
+        line-height: 1.3;
+    }
+}
+
+.student-assessment-results-summary__retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 10px 14px;
+    border: 1px solid #d5e3cc;
+    border-radius: 9px;
+    background-color: #edf4e7;
+    color: #476334;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    transition: background-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+        background-color: #e0edD6;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: wait;
+    }
+}
+
+@media screen and (max-width: 575px) {
+    .student-assessment-results-summary {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .student-assessment-results-mode {
+        margin-left: auto;
+    }
+
+    .student-assessment-results-summary__retry {
+        width: 100%;
+    }
 }
 
 .student-assessment-results-empty {
@@ -225,16 +331,7 @@
 }
 
 .student-assessment-correct-answer {
-    font-weight: 700;
-    color: #80bf63 !important;
-    background-color: #ffffff !important;
-    border-color: rgba(176, 192, 214, 0.4) !important;
-}
-
-.student-assessment-correct-answer-muted {
-    color: #6f7784 !important;
-    background-color: #ffffff !important;
-    border-color: #d7dde5 !important;
+    background-color: $correct-answer-background;
 }
 
 .student-assessment-test {
@@ -288,7 +385,7 @@
     }
 
     .big-check.check-good + .form-control {
-        background-color: #a1e15397;
+        background-color: $correct-answer-background;
         border-color: #80bf63;
     }
 
@@ -314,18 +411,13 @@
         background-color: #e1f2fa;
     }
 
-    &.good {
-        background-color: #80bf63;
+    &.good,
+    &.correct-answer {
+        background-color: $correct-answer-background;
     }
 
     &.missed {
         background-color: #f0ced5;
-    }
-
-    &.correct-answer {
-        background-color: #ffffff;
-        font-weight: 700;
-        color: #80bf63;
     }
 
     &.right {
@@ -465,6 +557,10 @@
     @extend .dnd__sortable-item;
     display: flex;
     justify-content: center;
+
+    &.good {
+        background-color: $correct-answer-background;
+    }
 }
 
 .student-assessment-fill-spaces-by-hand__input {
@@ -483,8 +579,7 @@
     }
 
     &.good {
-        border-color: #80bf63;
-        background-color: #80bf63;
+        background-color: $correct-answer-background;
     }
 
     &.wrong-good {
@@ -644,9 +739,9 @@ $item-padding: 6px;
         border-color: #d4a6b0;
     }
 
-    &.good {
-        border-color: #80bf63;
-        background-color: #80bf63;
+    &.good,
+    &.student-assessment-correct-answer {
+        background-color: $correct-answer-background;
     }
 }
 

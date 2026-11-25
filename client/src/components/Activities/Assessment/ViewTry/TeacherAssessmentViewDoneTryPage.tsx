@@ -18,6 +18,7 @@ import {
 import { TAssessmentDoneTry } from "models/Activity/Try/TAssessmentTry";
 
 import { withDoneTryAssessmentImageAttachment } from "../AssessmentTaskImageWrappers";
+import { AssessmentResultsSummary } from "./AssessmentViewDoneTryComponents";
 import { TeacherAssessmentDoneTryTaskProps } from "./Tasks/AssessmentDoneTryTaskBase";
 import { StudentAssessmentDoneTryAudio } from "./Tasks/Student/StudentAssessmentDoneTryAudio";
 import { StudentAssessmentDoneTryClassification } from "./Tasks/Student/StudentAssessmentDoneTryClassification";
@@ -260,27 +261,11 @@ const TeacherAssessmentViewDoneTryPage = () => {
     return (
         <div className="container pb-5" style={{ maxWidth: "800px" }}>
             <PageTitle title="タスク" urlBack={lessonId !== undefined ? `/lessons/${lessonId}` : undefined} />
-            <div className="mt-3 mb-5 box-shadow-main student-assessment-results-summary rounded py-4 px-3 w-75 mx-auto d-flex flex-column align-items-center student-assessment-task-result student-assessment-task-result--error">
-                <div className="mb-2 fs-4">
-                    Ошибки в тесте: <strong>{totalMistakesCount}</strong>
-                </div>
-                <div className="student-assessment-results-mode justify-content-center">
-                    <button
-                        type="button"
-                        className={`btn btn-sm ${viewMode === "errors" ? "btn-secondary" : "btn-outline-secondary"}`}
-                        onClick={() => setViewMode("errors")}
-                    >
-                        Показать только ошибки
-                    </button>
-                    <button
-                        type="button"
-                        className={`btn btn-sm ${viewMode === "all" ? "btn-secondary" : "btn-outline-secondary"}`}
-                        onClick={() => setViewMode("all")}
-                    >
-                        Показать всё
-                    </button>
-                </div>
-            </div>
+            <AssessmentResultsSummary
+                mistakesCount={totalMistakesCount}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+            />
             <div className="student-assessment-page">
                 <div className="student-assessment-tasks">
                     {visibleBlocks.map((block) => (

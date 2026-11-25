@@ -16,7 +16,6 @@ interface ContainerProps {
     title: string;
     wrongItems?: number[];
     isCorrectAnswers?: boolean;
-    studentItems?: string[];
 }
 
 const Container = ({
@@ -25,20 +24,10 @@ const Container = ({
     title,
     wrongItems = [],
     isCorrectAnswers = false,
-    studentItems = [],
 }: ContainerProps) => {
     const getItemClassName = (i: number) => {
         if (isCorrectAnswers) {
-            const isMissed = !studentItems.includes(items[i]);
-            const isAlreadyGiven = studentItems.includes(items[i]);
-
-            if (isAlreadyGiven) {
-                return "student-assessment-classification__item student-assessment-correct-answer-muted";
-            }
-
-            return wrongItems.includes(i) || isMissed
-                ? "student-assessment-classification__item student-assessment-correct-answer"
-                : "student-assessment-classification__item";
+            return "student-assessment-classification__item student-assessment-correct-answer";
         }
 
         return `student-assessment-classification__item ${wrongItems.includes(i) ? "wrong" : "good"}`;
@@ -124,7 +113,6 @@ export const StudentAssessmentDoneTryClassification = ({
                                 title={data.titles[i]}
                                 wrongItems={checks.mistake_answers[i]}
                                 isCorrectAnswers={true}
-                                studentItems={data.answers[i]}
                             />
                         ))}
                     </div>

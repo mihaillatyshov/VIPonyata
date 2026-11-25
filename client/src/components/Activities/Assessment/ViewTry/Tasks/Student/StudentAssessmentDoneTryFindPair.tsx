@@ -8,16 +8,15 @@ interface FieldRowItemProps {
     field: string;
     parsCreated: number;
     alignRight?: boolean;
-    answerState: "wrong" | "good" | "missed" | "correct-answer" | "plain";
+    answerState: "wrong" | "good" | "missed" | "correct-answer";
 }
 
 const FieldRowItem = ({ id, field, parsCreated, alignRight, answerState }: FieldRowItemProps) => {
-    const answerClass = answerState === "plain" ? "" : answerState;
     const isAnsweredRow = id < parsCreated || answerState === "wrong";
     const getClassName = () => {
         return `student-assessment-find-pair__item prevent-select md-last-pad-zero
         ${alignRight ? "right" : ""}
-        ${isAnsweredRow ? answerClass : ""} `;
+        ${isAnsweredRow ? answerState : ""} `;
     };
 
     return (
@@ -32,7 +31,7 @@ interface FieldRowProps {
     parsCreated: number;
     first: string;
     second: string;
-    answerState: "wrong" | "good" | "missed" | "correct-answer" | "plain";
+    answerState: "wrong" | "good" | "missed" | "correct-answer";
 }
 
 const FieldRow = ({ id, parsCreated, first, second, answerState }: FieldRowProps) => {
@@ -69,22 +68,16 @@ export const StudentAssessmentDoneTryFindPair = ({
             {checks.mistakes_count > 0 && (
                 <div className="col student-assessment-find-pair__col">
                     <div className="student-assessment-find-pair__label">Правильные ответы:</div>
-                    {data.meta_first.map((first, i) => {
-                        const metaSecond = data.meta_second[i];
-                        const isAlreadyCorrect = data.first.some(
-                            (f, j) => !checks.mistake_lines.includes(j) && f === first && data.second[j] === metaSecond,
-                        );
-                        return (
-                            <FieldRow
-                                key={i}
-                                id={i}
-                                parsCreated={data.meta_first.length}
-                                first={first}
-                                second={metaSecond}
-                                answerState={isAlreadyCorrect ? "plain" : "correct-answer"}
-                            />
-                        );
-                    })}
+                    {data.meta_first.map((first, i) => (
+                        <FieldRow
+                            key={i}
+                            id={i}
+                            parsCreated={data.meta_first.length}
+                            first={first}
+                            second={data.meta_second[i]}
+                            answerState="correct-answer"
+                        />
+                    ))}
                 </div>
             )}
         </div>
