@@ -12,56 +12,17 @@ import {
     studentAssessmentTaskRusNameAliases,
     TAssessmentItemBase,
     TAssessmentTaskName,
-    TGetAssessmentStudentTypeByName,
-    TStudentAssessmentAnyItem,
-    TTeacherAssessmentAnyItem,
-    TTeacherAssessmentItems,
 } from "models/Activity/Items/TAssessmentItems";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import StudentActivityDeadline from "../StudentActivityDeadline";
-import { withStudentAssessmentImageAttachment } from "./AssessmentTaskImageWrappers";
+import { createAssessmentBlocks } from "./createAssessmentBlocks";
+import { StudentAssessmentTask } from "./StudentAssessmentTask";
 import { SetAssessmentTaskData, StudentAssessmentTaskContext } from "./StudentAssessmentTaskContext";
-import StudentAssessmentAudio from "./Types/StudentAssessmentAudio";
-import StudentAssessmentClassification from "./Types/StudentAssessmentClassification";
-import StudentAssessmentCreateSentence from "./Types/StudentAssessmentCreateSentence";
-import StudentAssessmentFillSpacesByHand from "./Types/StudentAssessmentFillSpacesByHand";
-import StudentAssessmentFillSpacesExists from "./Types/StudentAssessmentFillSpacesExists";
-import StudentAssessmentFindPair from "./Types/StudentAssessmentFindPair";
-import StudentAssessmentImg from "./Types/StudentAssessmentImg";
-import StudentAssessmentOpenQuestion from "./Types/StudentAssessmentOpenQuestion";
-import StudentAssessmentSentenceOrder from "./Types/StudentAssessmentSentenceOrder";
-import StudentAssessmentTestMulti from "./Types/StudentAssessmentTestMulti";
-import StudentAssessmentTestSingle from "./Types/StudentAssessmentTestSingle";
-import StudentAssessmentText from "./Types/StudentAssessmentText";
-import { StudentAssessmentTypeProps } from "./Types/StudentAssessmentTypeProps";
 import { validateStudentAssessmentTasksFilled } from "./validation/validateStudentAssessmentTasksFilled";
 
 // TODO: Need to refactor this file and components in it
-
-type TAliasProp<T extends TAssessmentItemBase> = (props: StudentAssessmentTypeProps<T>) => React.JSX.Element;
-
-type TAliases = {
-    [key in TAssessmentTaskName]: TAliasProp<TGetAssessmentStudentTypeByName[key]>;
-};
-
-const aliases: TAliases = {
-    text: StudentAssessmentText,
-    test_single: withStudentAssessmentImageAttachment(StudentAssessmentTestSingle),
-    test_multi: withStudentAssessmentImageAttachment(StudentAssessmentTestMulti),
-    find_pair: withStudentAssessmentImageAttachment(StudentAssessmentFindPair),
-    create_sentence: StudentAssessmentCreateSentence,
-    fill_spaces_exists: withStudentAssessmentImageAttachment(StudentAssessmentFillSpacesExists),
-    fill_spaces_by_hand: withStudentAssessmentImageAttachment(StudentAssessmentFillSpacesByHand),
-    classification: withStudentAssessmentImageAttachment(StudentAssessmentClassification),
-    sentence_order: StudentAssessmentSentenceOrder,
-    open_question: withStudentAssessmentImageAttachment(StudentAssessmentOpenQuestion),
-    img: StudentAssessmentImg,
-    audio: withStudentAssessmentImageAttachment(StudentAssessmentAudio),
-    block_begin: () => <></>,
-    block_end: () => <></>,
-};
 
 const fixBlockId = (blockIdRaw: string | null, blocksCount?: number): number => {
     if (blockIdRaw === null || blockIdRaw === undefined) return 0;
@@ -139,42 +100,6 @@ const BlockIcon = ({ blockId, onClick, status, showUnfinishedMark }: BlockIconPr
     );
 };
 
-// TODO: fix usage of TTeacherAssessmentAnyItem
-interface TBlockItem {
-    item: TTeacherAssessmentAnyItem;
-    itemId: number;
-}
-
-// TODO: fix usage of TTeacherAssessmentItems
-const createBlocks = (assessmentItems: TTeacherAssessmentItems | undefined): TBlockItem[][] => {
-    if (assessmentItems === undefined) {
-        return [];
-    }
-
-    const blocks: TBlockItem[][] = [];
-    let isItemInLastBlock = false;
-    for (let i = 0; i < (assessmentItems.length || 0); i++) {
-        const item = assessmentItems[i];
-
-        if (item.name === TAssessmentTaskName.BLOCK_BEGIN) {
-            isItemInLastBlock = true;
-            blocks.push([]);
-        } else if (item.name === TAssessmentTaskName.BLOCK_END) {
-            isItemInLastBlock = false;
-            blocks[blocks.length - 1].push({ item, itemId: i });
-            continue;
-        }
-
-        if (isItemInLastBlock) {
-            blocks[blocks.length - 1].push({ item, itemId: i });
-        } else {
-            blocks.push([{ item, itemId: i }]);
-        }
-    }
-
-    return blocks;
-};
-
 interface TBlockHasErrors {
     isModalOpen: boolean;
     isCheckLoading: boolean;
@@ -189,8 +114,7 @@ const StudentAssessmentPage = () => {
     const assessmentQueryOptions = activityQueries.studentAssessment(assessmentIdStr ?? "");
     const assessmentQuery = useQuery({ ...assessmentQueryOptions, enabled: !isNaN(assessmentId) });
     const info = assessmentQuery.data?.assessment;
-    // TODO: fix usage of TTeacherAssessmentItems
-    const items = assessmentQuery.data?.items as TTeacherAssessmentItems | undefined;
+    const items = assessmentQuery.data?.items;
     const navigate = useNavigate();
     const [isNeedDrawFullValidation, setIsNeedDrawFullValidation] = useState(false);
     const [errors, setErrors] = useState<PyErrorDict>({ errors: {}, message: "" });
@@ -201,7 +125,7 @@ const StudentAssessmentPage = () => {
         isCheckLoading: false,
     });
 
-    const blocks = useMemo(() => createBlocks(items), [items]);
+    const blocks = useMemo(() => createAssessmentBlocks(items), [items]);
     const blockIdCurrent = fixBlockId(searchParams.get("blockId"), items !== undefined ? blocks.length : undefined);
 
     useRedirectOnApiError<{ lesson_id?: number }>(assessmentQuery.error, (status, json) => {
@@ -371,12 +295,6 @@ const StudentAssessmentPage = () => {
         return <div> Loading... </div>;
     }
 
-    const drawItem = <T extends TStudentAssessmentAnyItem>(item: T, itemId: number) => {
-        const component = aliases[item.name] as TAliasProp<T>;
-
-        return React.createElement(component, { data: item, taskId: itemId });
-    };
-
     const toDrawItems = blocks[blockIdCurrent];
 
     const getItemBlock = (itemId: number) => {
@@ -475,7 +393,7 @@ const StudentAssessmentPage = () => {
                                                 {studentAssessmentTaskRusNameAliases[item.name]}
                                             </div>
                                         )}
-                                        {drawItem(JSON.parse(JSON.stringify(item)), itemId)}
+                                        <StudentAssessmentTask data={item} taskId={itemId} />
                                     </div>
                                 </React.Fragment>
                             );

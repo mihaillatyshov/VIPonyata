@@ -1,9 +1,5 @@
 import { PyError, PyErrorDict } from "libs/PyError";
-import {
-    TAssessmentItemBase,
-    TAssessmentTaskName,
-    TTeacherAssessmentItems,
-} from "models/Activity/Items/TAssessmentItems";
+import { TAssessmentItemBase, TAssessmentTaskName } from "models/Activity/Items/TAssessmentItems";
 import { z, ZodEffects } from "zod";
 
 type TValidateSchemas = {
@@ -55,7 +51,7 @@ const validateTask = (task: TAssessmentItemBase): PyError | undefined => {
 };
 
 export const validateStudentAssessmentTasksFilled = (
-    tasks: TTeacherAssessmentItems | undefined,
+    tasks: TAssessmentItemBase[] | undefined,
 ): PyErrorDict | undefined => {
     if (tasks === undefined) {
         return undefined;

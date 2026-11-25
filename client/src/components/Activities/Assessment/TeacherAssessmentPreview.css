@@ -1,0 +1,37 @@
+.teacher-assessment-preview .modal-dialog {
+    width: calc(100% - 32px);
+    max-width: 860px;
+    min-height: calc(100% - 48px);
+    margin: 24px auto;
+    border-radius: 16px;
+}
+
+.teacher-assessment-preview .modal-content {
+    min-height: 0;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 16px 64px rgba(31, 44, 61, 0.2);
+    background: var(--app-page-background);
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.teacher-assessment-preview .modal-header {
+    gap: 12px;
+    flex-wrap: wrap;
+    background: transparent;
+    border-bottom: 1px solid rgba(175, 189, 209, 0.3);
+}
+
+.teacher-assessment-preview .modal-title {
+    font-size: 1rem;
+    color: #79828f;
+}
+
+.teacher-assessment-preview .modal-body {
+    padding: 10px;
+    background: transparent;
+    overflow-y: auto;
+}

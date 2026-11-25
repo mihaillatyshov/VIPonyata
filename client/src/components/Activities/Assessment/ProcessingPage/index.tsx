@@ -23,6 +23,7 @@ import {
 import { TProcessingType } from "models/Processing";
 import { ProcessingDeleteButton } from "ui/Processing/ProcessingDeleteButton";
 
+import { TeacherAssessmentPreview } from "../TeacherAssessmentPreview";
 import AddTaskButton from "./AddTaskButton";
 import { getProcessingData, processingAliases, TAliasProp } from "./AssessmentProcessingUtils";
 import SelectTypeModal from "./SelectTypeModal";
@@ -61,6 +62,7 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
 
     const [isShowSelectTypeModal, setIsShowSelectTypeModal] = useState<boolean>(false);
     const [isDeleteConfirming, setIsDeleteConfirming] = useState<boolean>(false);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [taskIdToAdd, setTaskIdToAdd] = useState<number | undefined>(undefined);
 
     const [loadStatus, setLoadStatus] = useState<LoadStatus.Type>(LoadStatus.NONE);
@@ -149,6 +151,7 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
         );
 
         if (blocks.length % 2 !== 0) return false;
+        if (blocks.length > 0 && blocks[0].name !== TAssessmentTaskName.BLOCK_BEGIN) return false;
 
         for (let i = 1; i < blocks.length; i++) {
             if (blocks[i].name === blocks[i - 1].name) {
@@ -470,7 +473,33 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
                 close={() => setIsShowSelectTypeModal(false)}
                 addTasks={addTasks}
             />
-            <div style={{ position: "fixed", bottom: "32px", right: "32px", zIndex: 1000 }}>
+            {isPreviewOpen && (
+                <TeacherAssessmentPreview
+                    tasks={tasks}
+                    timelimit={timelimit}
+                    onClose={() => setIsPreviewOpen(false)}
+                />
+            )}
+            <div
+                className="d-flex gap-2 flex-wrap"
+                style={{ position: "fixed", bottom: "32px", right: "32px", zIndex: 1000 }}
+            >
+                {processingType === "edit" && (
+                    <button
+                        type="button"
+                        className="btn btn-outline-secondary"
+                        onClick={() => {
+                            if (!checkBlocks()) {
+                                setErrors({ message: "Ошибка: коллизия блоков!!!", errors: {} });
+                                return;
+                            }
+                            setIsPreviewOpen(true);
+                        }}
+                    >
+                        <i className="bi bi-eye me-2" aria-hidden="true" />
+                        Предпросмотр
+                    </button>
+                )}
                 <button
                     type="button"
                     className="btn btn-secondary student-assessment-back-btn"
