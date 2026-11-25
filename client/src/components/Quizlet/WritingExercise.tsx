@@ -233,7 +233,7 @@ const WritingExercise = ({
             <span className="writing-key-hint">Enter</span>
             <button
                 type="submit"
-                className="btn btn-primary writing-submit-btn"
+                className="btn btn-violet writing-submit-btn"
                 disabled={isSending || answer.trim() === ""}
             >
                 Проверить
@@ -246,7 +246,7 @@ const WritingExercise = ({
             <button
                 ref={nextButtonRef}
                 type="button"
-                className="btn btn-outline-primary writing-submit-btn"
+                className="btn btn-violet writing-submit-btn"
                 onClick={next}
                 disabled={isSending}
             >
