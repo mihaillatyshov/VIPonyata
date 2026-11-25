@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { cancelHomeworkAssignmentTarget, tasksKeys, THomeworkAssignmentListItem, TTasksLessonOption } from "api/tasks";
+import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import styles from "./TasksHistoryList.module.css";
 import {
     formatDateTime,
     getHomeworkAssignmentLessonLabels,
@@ -23,12 +25,12 @@ interface TasksHistoryListProps {
 
 /** Назначенные таски с учениками, результатами и отменой. Показывается по 15, как квизлеты. */
 const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListProps) => {
-    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
     const [cancellingTargetIds, setCancellingTargetIds] = useState<number[]>([]);
 
-    const visibleAssignments = assignments.slice(0, visibleCount);
+    const cards = assignments.flatMap((item) => item.targets.map((target) => ({ item, target })));
+    const visibleCards = cards.slice(0, visibleCount);
 
     const cancelTarget = async (targetId: number) => {
         onError(null);
@@ -45,14 +47,38 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
 
     return (
         <div className="d-flex flex-column gap-3">
-            {assignments.length === 0 ? <div className="text-muted">Пока нет назначенных заданий</div> : null}
-            <div className="quizlet-assignment-list quizlet-assignment-list--teacher tasks-history-list">
-                {visibleAssignments.map((item) => {
+            {cards.length === 0 ? <div className="text-muted">Пока нет назначенных заданий</div> : null}
+            <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
+                {visibleCards.map(({ item, target }) => {
                     const taskTypeLabels = getHomeworkAssignmentTypeLabels(item.tasks);
                     const lessonLabels = getHomeworkAssignmentLessonLabels(item.tasks, lessons);
+                    const statusLabel = getHomeworkTargetStatusLabel(target.status);
+                    const resultId = target.result?.id;
+                    const result = target.result;
+                    const completedAt = target.completed_at ?? result?.end_datetime ?? null;
+                    const durationSeconds = result
+                        ? (result.elapsed_seconds ??
+                          (completedAt
+                              ? (new Date(completedAt).getTime() - new Date(result.start_datetime).getTime()) / 1000
+                              : null))
+                        : null;
+                    const mistakes = result
+                        ? (result.mistakes_count ??
+                          result.checked_tasks.reduce((total, task) => total + (Number(task?.mistakes_count) || 0), 0))
+                        : null;
 
                     return (
-                        <div key={item.assignment.id} className="card quizlet-assignment-card">
+                        <div
+                            key={`${item.assignment.id}-${target.id}`}
+                            className={`card quizlet-assignment-card ${resultId !== undefined ? styles.completedCard : ""}`}
+                        >
+                            {resultId !== undefined && (
+                                <Link
+                                    to={`/tasks/tries/${resultId}`}
+                                    className={styles.resultLink}
+                                    aria-label={`Результат задания «${item.assignment.title}»: ${target.student?.nickname ?? "ученик"} (${target.student?.name ?? "unknown"})`}
+                                />
+                            )}
                             <div className="card-body quizlet-assignment-card__body">
                                 <div className="quizlet-assignment-card__header">
                                     <div className="quizlet-assignment-card__main">
@@ -63,7 +89,12 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                                             <span>Назначено: {formatDateTime(item.assignment.created_at)}</span>
                                         </div>
                                     </div>
-                                    <AssignmentStatus stats={item.stats} />
+                                    <AssignmentStatus
+                                        stats={{
+                                            pending: target.status === "pending" ? 1 : 0,
+                                            cancelled: target.status === "cancelled" ? 1 : 0,
+                                        }}
+                                    />
                                 </div>
 
                                 <div className="tasks-history-card__chips-wrap">
@@ -90,80 +121,66 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                                     ) : null}
                                 </div>
 
-                                {item.targets.length > 0 ? (
-                                    <div className="quizlet-assignment-targets small">
-                                        {item.targets.map((target) => {
-                                            const statusLabel = getHomeworkTargetStatusLabel(target.status);
-                                            const resultId = target.result?.id;
-
-                                            return (
-                                                <div key={target.id} className="quizlet-assignment-target-row">
-                                                    <div className="quizlet-assignment-target-row__main">
-                                                        <div className="quizlet-assignment-target-row__student">
-                                                            <span className="quizlet-assignment-target-row__nickname">
-                                                                {target.student?.nickname ?? "unknown"}
-                                                            </span>
-                                                            <span className="text-muted">
-                                                                {`(${target.student?.name ?? "unknown"})`}
-                                                            </span>
-                                                            <span
-                                                                className={`quizlet-assignment-target-row__status ${statusLabel.className}`}
-                                                            >
-                                                                {statusLabel.text}
-                                                            </span>
-                                                        </div>
-                                                        <div className="tasks-history-card__target-meta text-muted">
-                                                            <span>
-                                                                Завершено: {formatDateTime(target.completed_at)}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="d-flex gap-2 flex-wrap">
-                                                        {resultId !== undefined ? (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm btn-outline-primary"
-                                                                onClick={() => navigate(`/tasks/tries/${resultId}`)}
-                                                            >
-                                                                Результат
-                                                            </button>
-                                                        ) : null}
-                                                        {target.status === "pending" ? (
-                                                            <button
-                                                                type="button"
-                                                                className="btn btn-sm quizlet-assignment-cancel-btn quizlet-assignment-cancel-btn--icon"
-                                                                onClick={() => cancelTarget(target.id)}
-                                                                disabled={cancellingTargetIds.includes(target.id)}
-                                                                aria-label={`Отменить задание для ${target.student?.nickname ?? "ученика"}`}
-                                                                title={
-                                                                    cancellingTargetIds.includes(target.id)
-                                                                        ? "Отмена..."
-                                                                        : "Отменить задание"
-                                                                }
-                                                                aria-busy={cancellingTargetIds.includes(target.id)}
-                                                            >
-                                                                {cancellingTargetIds.includes(target.id) ? (
-                                                                    <span
-                                                                        className="spinner-border spinner-border-sm"
-                                                                        aria-hidden="true"
-                                                                    />
-                                                                ) : (
-                                                                    <i className="bi bi-x-lg" aria-hidden="true" />
-                                                                )}
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                <div className="quizlet-assignment-targets small">
+                                    <div className="quizlet-assignment-target-row">
+                                        <div className="quizlet-assignment-target-row__main">
+                                            <div className="quizlet-assignment-target-row__student">
+                                                <span className="quizlet-assignment-target-row__nickname">
+                                                    {target.student?.nickname ?? "unknown"}
+                                                </span>
+                                                <span className="text-muted">
+                                                    {`(${target.student?.name ?? "unknown"})`}
+                                                </span>
+                                                {target.status !== "completed" && (
+                                                    <span
+                                                        className={`quizlet-assignment-target-row__status ${statusLabel.className}`}
+                                                    >
+                                                        {statusLabel.text}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {target.status === "completed" && (
+                                                <AssignmentResultTags
+                                                    mistakes={mistakes}
+                                                    durationSeconds={durationSeconds}
+                                                    completedAt={completedAt}
+                                                />
+                                            )}
+                                        </div>
+                                        <div className="d-flex gap-2 flex-wrap">
+                                            {target.status === "pending" ? (
+                                                <button
+                                                    type="button"
+                                                    className={`btn btn-sm quizlet-assignment-cancel-btn quizlet-assignment-cancel-btn--icon ${styles.cancelButton}`}
+                                                    onClick={() => cancelTarget(target.id)}
+                                                    disabled={cancellingTargetIds.includes(target.id)}
+                                                    aria-label={`Отменить задание для ${target.student?.nickname ?? "ученика"}`}
+                                                    title={
+                                                        cancellingTargetIds.includes(target.id)
+                                                            ? "Отмена..."
+                                                            : "Отменить задание"
+                                                    }
+                                                    aria-busy={cancellingTargetIds.includes(target.id)}
+                                                >
+                                                    {cancellingTargetIds.includes(target.id) ? (
+                                                        <span
+                                                            className="spinner-border spinner-border-sm"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : (
+                                                        <i className="bi bi-x-lg" aria-hidden="true" />
+                                                    )}
+                                                </button>
+                                            ) : null}
+                                        </div>
                                     </div>
-                                ) : null}
+                                </div>
                             </div>
                         </div>
                     );
                 })}
             </div>
-            {visibleAssignments.length < assignments.length ? (
+            {visibleCards.length < cards.length ? (
                 <div className="d-flex justify-content-center">
                     <button
                         type="button"

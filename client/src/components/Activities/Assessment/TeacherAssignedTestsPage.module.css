@@ -1,5 +1,21 @@
-.card {
+.card:global(.quizlet-assignment-card) {
     position: relative;
+    border-color: rgba(68, 160, 107, 0.28);
+    background: linear-gradient(180deg, rgba(178, 230, 195, 0.3), rgba(255, 255, 255, 0.98));
+    box-shadow: 0 8px 22px rgba(16, 52, 33, 0.08);
+}
+
+.card :global(.quizlet-assignment-card__title) {
+    color: #103421;
+}
+
+.card :global(.quizlet-assignment-target-row__nickname) {
+    color: #246341;
+}
+
+.card :global(.quizlet-assignment-pill) {
+    background: rgba(178, 230, 195, 0.6);
+    color: #246341;
 }
 
 .completedCard {
@@ -7,7 +23,7 @@
 }
 
 .completedCard:hover {
-    box-shadow: 0 8px 22px rgba(2, 31, 46, 0.16);
+    box-shadow: 0 8px 22px rgba(16, 52, 33, 0.16);
 }
 
 .resultLink {
@@ -18,11 +34,20 @@
 }
 
 .resultLink:focus-visible {
-    outline: 2px solid #09799e;
+    outline: 2px solid #27844f;
     outline-offset: 3px;
 }
 
 .lessonLink {
     position: relative;
     z-index: 2;
+}
+
+.card .lessonLink:hover {
+    color: #103421;
+    background: rgba(68, 160, 107, 0.35);
+}
+
+.card .lessonLink:focus-visible {
+    outline-color: #27844f;
 }

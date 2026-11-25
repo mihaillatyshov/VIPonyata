@@ -1,0 +1,24 @@
+.completedCard {
+    transition: box-shadow 0.15s ease;
+}
+
+.completedCard.completedCard:hover {
+    box-shadow: 0 8px 22px rgba(79, 45, 12, 0.16);
+}
+
+.resultLink {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+}
+
+.resultLink:focus-visible {
+    outline: 2px solid #b96f16;
+    outline-offset: 3px;
+}
+
+.cancelButton {
+    position: relative;
+    z-index: 2;
+}

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { assessmentAssignmentsQuery } from "api/assessmentAssignments";
 import Loading from "components/Common/Loading";
 import PageTitle from "components/Common/PageTitle";
-import { formatDuration } from "components/Quizlet/quizletUtils";
+import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
@@ -103,29 +103,15 @@ const TeacherAssignedTestsPage = () => {
                                                                 Попытка №{attempt.try_number} · Начало:{" "}
                                                                 {formatDateTime(attempt.started_at)}
                                                                 {attempt.completed_at && (
-                                                                    <>
-                                                                        <br />
-                                                                        Завершено:{" "}
-                                                                        {formatDateTime(attempt.completed_at)}
-                                                                        <div className="d-flex flex-wrap gap-1 mt-2">
-                                                                            <span className="quizlet-assignment-pill">
-                                                                                Ошибок:{" "}
-                                                                                {attempt.is_checked
-                                                                                    ? attempt.mistakes_count
-                                                                                    : "—"}
-                                                                            </span>
-                                                                            <span className="quizlet-assignment-pill">
-                                                                                Время выполнения:{" "}
-                                                                                {durationSeconds !== null &&
-                                                                                Number.isFinite(durationSeconds) &&
-                                                                                durationSeconds >= 0
-                                                                                    ? formatDuration(
-                                                                                          Math.floor(durationSeconds),
-                                                                                      )
-                                                                                    : "—"}
-                                                                            </span>
-                                                                        </div>
-                                                                    </>
+                                                                    <AssignmentResultTags
+                                                                        mistakes={
+                                                                            attempt.is_checked
+                                                                                ? attempt.mistakes_count
+                                                                                : null
+                                                                        }
+                                                                        durationSeconds={durationSeconds}
+                                                                        completedAt={attempt.completed_at}
+                                                                    />
                                                                 )}
                                                             </div>
                                                         )}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries } from "api/quizlet";
 import Loading from "components/Common/Loading";
+import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
@@ -163,6 +164,15 @@ const TeacherAssignmentsListPage = () => {
                                                                 ),
                                                             )}
                                                         </div>
+                                                    )}
+                                                    {target.status === "completed" && target.result && (
+                                                        <AssignmentResultTags
+                                                            mistakes={target.result.incorrect_answers}
+                                                            durationSeconds={target.result.elapsed_seconds}
+                                                            completedAt={
+                                                                target.completed_at ?? target.result.completed_at
+                                                            }
+                                                        />
                                                     )}
                                                 </div>
                                             </div>
