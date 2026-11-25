@@ -1165,6 +1165,7 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
 
         assignment = QuizletAssignment(title=data.title,
                                        quiz_type=data.quiz_type,
+                                       instruction=data.instruction or "переведи",
                                        show_hints=data.show_hints,
                                        translation_direction=data.translation_direction,
                                        max_words=max_words,
@@ -1190,6 +1191,22 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
                                              quizlet_assignment_id=assignment.id,
                                              message=f"Вам выдано задание Quizlet: {assignment.title}"))
 
+        return assignment
+
+
+def update_quizlet_assignment_instruction(teacher_id: int, assignment_id: int, instruction: str) -> QuizletAssignment:
+    with DBsession.begin() as session:
+        assignment = session.get(QuizletAssignment, assignment_id)
+        if assignment is None:
+            raise InvalidAPIUsage("Assignment not found", 404)
+        if assignment.created_by_id != teacher_id:
+            raise InvalidAPIUsage("You do not have access to this assignment", 403)
+        if assignment.quiz_type != QuizletSession.Type.WRITING:
+            raise InvalidAPIUsage("Instructions are supported only for writing assignments", 400)
+        assignment.instruction = instruction or "переведи"
+        session.execute(update(QuizletSession).where(
+            QuizletSession.assignment_id == assignment_id).where(
+                QuizletSession.is_finished == False).values(instruction=assignment.instruction))
         return assignment
 
 

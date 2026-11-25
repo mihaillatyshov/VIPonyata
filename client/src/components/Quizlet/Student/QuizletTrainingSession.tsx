@@ -76,6 +76,7 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
 
             {!session.is_finished && session.quiz_type === "writing" && (
                 <WritingExercise
+                    instruction={session.instruction}
                     words={state.orderedSessionWords}
                     queue={state.queue}
                     totalWords={session.total_words}

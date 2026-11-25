@@ -1,6 +1,7 @@
 @use "../../Common";
+@use "../../Common/AnswerFeedback" as feedback;
 
-$correct-answer-background: #a1e15397;
+$correct-answer-background: feedback.$correct-background;
 
 .student-assessment-page {
     background: rgba(236, 240, 233, 0.445);

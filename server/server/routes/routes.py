@@ -746,6 +746,12 @@ def get_quizlet_assignments():
     return user_selector_function(teacher_funcs.get_quizlet_assignments, None)
 
 
+@routes_bp.route("/quizlet/assignments/<int:assignment_id>/instruction", methods=["PATCH"])
+@login_required
+def update_quizlet_assignment_instruction(assignment_id):
+    return user_selector_function(teacher_funcs.update_quizlet_assignment_instruction, None, assignment_id=assignment_id)
+
+
 @routes_bp.route("/quizlet/assignment-targets/<int:target_id>", methods=["DELETE"])
 @login_required
 def cancel_quizlet_assignment_target(target_id):

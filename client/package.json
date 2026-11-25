@@ -35,6 +35,7 @@
         "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
         "lint:fix": "eslint \"src/**/*.{js,jsx,ts,tsx}\" --fix",
         "typecheck": "tsc --noEmit",
+        "test:writing": "node --test scripts/writingComparison.test.cjs",
         "build": "vite build",
         "preview": "vite preview --port 3000"
     },

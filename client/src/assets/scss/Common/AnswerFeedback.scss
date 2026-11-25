@@ -1,0 +1,15 @@
+$correct-background: #a1e15397;
+$incorrect-background: #f0ced5;
+$correct-border: #80bf63;
+$incorrect-border: #d4a6b0;
+$correct-text: green;
+$incorrect-text: #9b1003;
+
+:root {
+    --answer-feedback-correct-background: #{$correct-background};
+    --answer-feedback-incorrect-background: #{$incorrect-background};
+    --answer-feedback-correct-border: #{$correct-border};
+    --answer-feedback-incorrect-border: #{$incorrect-border};
+    --answer-feedback-correct-text: #{$correct-text};
+    --answer-feedback-incorrect-text: #{$incorrect-text};
+}

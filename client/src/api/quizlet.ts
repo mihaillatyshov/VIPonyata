@@ -81,6 +81,7 @@ export interface TQuizletCreateAssignmentPayload {
     show_hints: boolean;
     translation_direction: "jp_to_ru" | "ru_to_jp";
     student_ids: number[];
+    instruction?: string;
 }
 
 export interface TQuizletStudentCard {
@@ -164,25 +165,37 @@ export const quizletQueries = {
         queryOptions({
             queryKey: quizletKeys.assignmentOptions(),
             queryFn: ({ signal }) =>
-                AjaxGet<{ students: TQuizletStudentOption[] }>({ url: "/api/quizlet/assignments/options", signal }),
+                AjaxGet<{ students: TQuizletStudentOption[] }>({
+                    url: "/api/quizlet/assignments/options",
+                    signal,
+                }),
         }),
     assignments: () =>
         queryOptions({
             queryKey: quizletKeys.assignments(),
             queryFn: ({ signal }) =>
-                AjaxGet<{ assignments: TQuizletAssignmentListItem[] }>({ url: "/api/quizlet/assignments", signal }),
+                AjaxGet<{ assignments: TQuizletAssignmentListItem[] }>({
+                    url: "/api/quizlet/assignments",
+                    signal,
+                }),
         }),
     studentsList: () =>
         queryOptions({
             queryKey: quizletKeys.studentsList(),
             queryFn: ({ signal }) =>
-                AjaxGet<{ students: TQuizletStudentCard[] }>({ url: "/api/quizlet/students-dictionaries", signal }),
+                AjaxGet<{ students: TQuizletStudentCard[] }>({
+                    url: "/api/quizlet/students-dictionaries",
+                    signal,
+                }),
         }),
     studentDictionary: (studentId: number) =>
         queryOptions({
             queryKey: quizletKeys.studentDictionary(studentId),
             queryFn: ({ signal }) =>
-                AjaxGet<TQuizletPersonalDictionary>({ url: `/api/quizlet/students-dictionaries/${studentId}`, signal }),
+                AjaxGet<TQuizletPersonalDictionary>({
+                    url: `/api/quizlet/students-dictionaries/${studentId}`,
+                    signal,
+                }),
         }),
 };
 
@@ -218,7 +231,10 @@ export const startQuizletSession = (payload: TQuizletStartSessionPayload) =>
     AjaxPost<{ session: TQuizletSession }>({ url: "/api/quizlet/sessions/start", body: payload });
 
 export const startQuizletAssignmentSession = (assignmentId: number) =>
-    AjaxPost<{ session: TQuizletSession }>({ url: `/api/quizlet/assignments/${assignmentId}/start`, body: {} });
+    AjaxPost<{ session: TQuizletSession }>({
+        url: `/api/quizlet/assignments/${assignmentId}/start`,
+        body: {},
+    });
 
 export const endQuizletSession = (sessionId: number, forceFinish: boolean) =>
     AjaxPost<{ session: TQuizletSession }>({
@@ -257,7 +273,10 @@ export const submitQuizletWritingAnswer = (sessionId: number, sessionWordId: num
     });
 
 export const markQuizletFlashcardViewed = (sessionId: number, sessionWordId: number) =>
-    AjaxPost({ url: `/api/quizlet/sessions/${sessionId}/flashcard-viewed`, body: { session_word_id: sessionWordId } });
+    AjaxPost({
+        url: `/api/quizlet/sessions/${sessionId}/flashcard-viewed`,
+        body: { session_word_id: sessionWordId },
+    });
 
 export const saveQuizletSessionProgress = (sessionId: number, queue: number[]) =>
     AjaxPost({ url: `/api/quizlet/sessions/${sessionId}/save-progress`, body: { queue } });
@@ -298,13 +317,19 @@ export const removeQuizletWordFromSubgroup = (subgroupId: number, wordId: number
 export const createQuizletAssignment = (payload: TQuizletCreateAssignmentPayload) =>
     AjaxPost({ url: "/api/quizlet/assignments", body: payload });
 
+export const updateQuizletAssignmentInstruction = (assignmentId: number, instruction: string) =>
+    AjaxPatch({ url: `/api/quizlet/assignments/${assignmentId}/instruction`, body: { instruction } });
+
 export const cancelQuizletAssignmentTarget = (targetId: number) =>
     AjaxDelete({ url: `/api/quizlet/assignment-targets/${targetId}` });
 
 // ---------- Учитель: словари учеников ----------
 
 export const saveQuizletStudentLesson = (studentId: number, title: string, isNew: boolean) =>
-    (isNew ? AjaxPost : AjaxPatch)({ url: `/api/quizlet/students-dictionaries/${studentId}/lesson`, body: { title } });
+    (isNew ? AjaxPost : AjaxPatch)({
+        url: `/api/quizlet/students-dictionaries/${studentId}/lesson`,
+        body: { title },
+    });
 
 export const createQuizletStudentSubgroup = (studentId: number, title: string) =>
     AjaxPost<{ subgroup: TQuizletSubgroup }>({
@@ -313,7 +338,10 @@ export const createQuizletStudentSubgroup = (studentId: number, title: string) =
     });
 
 export const renameQuizletStudentSubgroup = (studentId: number, subgroupId: number, title: string) =>
-    AjaxPatch({ url: `/api/quizlet/students-dictionaries/${studentId}/subgroups/${subgroupId}`, body: { title } });
+    AjaxPatch({
+        url: `/api/quizlet/students-dictionaries/${studentId}/subgroups/${subgroupId}`,
+        body: { title },
+    });
 
 export const deleteQuizletStudentSubgroup = (studentId: number, subgroupId: number) =>
     AjaxDelete({ url: `/api/quizlet/students-dictionaries/${studentId}/subgroups/${subgroupId}` });

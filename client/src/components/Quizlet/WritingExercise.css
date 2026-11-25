@@ -1,6 +1,14 @@
+.writing-exercise {
+    --flashcard-max-width: 620px;
+    --writing-answer-row-height: calc(clamp(2.1rem, 5.4vw, 3.15rem) + 10px);
+    gap: 12px;
+}
+
 .writing-card {
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    min-height: clamp(260px, 42vw, 340px);
+    min-height: 340px;
     position: relative;
     border: 1px solid rgba(0, 0, 0, 0.06);
     border-radius: 16px;
@@ -12,108 +20,235 @@
         border-color 180ms ease;
 }
 
-.writing-card.is-correct {
-    border-color: rgba(57, 176, 117, 0.55);
-    background: linear-gradient(165deg, #f4fff8 0%, #e6f7ed 100%);
-    animation: writing-card-correct 360ms ease;
-}
-
-.writing-card.is-incorrect {
-    border-color: rgba(209, 86, 86, 0.55);
-    background: linear-gradient(165deg, #fff7f7 0%, #fbe9e9 100%);
-    animation: writing-card-incorrect 360ms ease;
-}
-
 .writing-card-content {
-    position: absolute;
-    inset: 0;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     text-align: center;
-    padding: clamp(64px, 10vw, 76px) 22px 22px;
+    min-height: 0;
+    padding: 24px 22px;
 }
 
 .writing-card-ru {
-    font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+    font-size: clamp(1.3rem, 3.6vw, 1.8rem);
     line-height: 1.2;
     font-weight: 700;
     color: #132033;
 }
 
 .writing-card-instruction {
-    font-size: clamp(0.9rem, 2vw, 1rem);
+    padding: 74px 22px 0;
+    text-align: center;
+    font-size: clamp(0.8rem, 1.6vw, 0.9rem);
     color: #55657a;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 
 .writing-card-answer {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
+    width: 100%;
 }
 
-.writing-card-verdict {
-    font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+.writing-comparison,
+.writing-entry-row {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) 96px;
+    gap: 12px;
+    column-gap: 8px;
+    width: min(100%, 560px);
+    align-items: start;
+    margin-top: 4px;
+}
+
+.writing-comparison > .writing-answer-label {
+    grid-column: 1;
+}
+
+.writing-comparison > .writing-answer-box {
+    grid-column: 2;
+}
+
+.writing-answer-label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: var(--writing-answer-row-height);
+    margin: 0;
+    padding: 0;
+    text-align: right;
+    white-space: nowrap;
+    border-radius: 999px;
+    color: #55657a;
+    font-size: clamp(0.85rem, 1.8vw, 1rem);
     font-weight: 600;
 }
 
-.writing-card.is-correct .writing-card-verdict {
-    color: #1c7a4f;
+.writing-answer-label i {
+    margin-right: 5px;
 }
 
-.writing-card.is-incorrect .writing-card-verdict {
-    color: #a73737;
-}
-
-.writing-card-kana {
-    font-size: clamp(2rem, 6vw, 3rem);
-    line-height: 1.2;
-    font-weight: 700;
-    color: #132033;
-}
-
-.writing-card-kanji {
-    font-size: clamp(1rem, 2.7vw, 1.35rem);
-    color: #55657a;
-}
-
-.writing-form {
+.writing-answer-box {
+    border: 1px solid var(--answer-feedback-correct-border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--answer-feedback-correct-background) 16%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--answer-feedback-correct-border) 24%, transparent);
+    min-height: var(--writing-answer-row-height);
+    padding: 4px 8px;
     display: flex;
-    gap: 8px;
-    width: min(100%, var(--flashcard-max-width));
-    margin: 4px auto 0;
+    justify-content: flex-start;
+    align-items: center;
+    text-align: left;
+}
+
+.writing-highlighted {
+    font-size: clamp(1.4rem, 3.6vw, 2.1rem);
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.writing-symbol-correct {
+    color: var(--answer-feedback-correct-text);
+}
+
+.writing-symbol-incorrect {
+    color: var(--answer-feedback-incorrect-text);
+    background: var(--answer-feedback-incorrect-background);
+    border-radius: 8px;
+}
+
+.writing-answer-entered .writing-symbol-incorrect {
+    text-decoration: line-through;
+}
+
+.writing-answer-entered.is-incorrect {
+    border-color: var(--answer-feedback-incorrect-border);
+    background: color-mix(in srgb, var(--answer-feedback-incorrect-background) 16%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--answer-feedback-incorrect-border) 24%, transparent);
+}
+
+.writing-entry-row .writing-action {
+    align-self: center;
+}
+
+.writing-action {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.writing-key-hint {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    font-size: 0.65rem;
+    color: #55657a;
+    line-height: 1;
+}
+
+.writing-next-action {
+    align-self: flex-end;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.writing-next-action .writing-key-hint {
+    bottom: auto;
+    top: 0;
+}
+
+.writing-correction-prompt {
+    align-self: center;
+    color: #55657a;
+    font-weight: 600;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.writing-entry-row.writing-correction-row {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    width: min(100%, 380px);
+}
+
+.writing-correction-row .writing-correction-prompt {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: left;
+}
+
+.writing-correction-row .writing-input-wrapper {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.writing-correction-row .writing-action {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.writing-input-wrapper {
+    min-width: 0;
+}
+.writing-shake-0 {
+    animation: writing-card-incorrect 360ms ease;
+}
+.writing-shake-1 {
+    animation: writing-input-incorrect 360ms ease;
+}
+@keyframes writing-input-incorrect {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-8px);
+    }
+    40%,
+    80% {
+        transform: translateX(8px);
+    }
 }
 
 .writing-input {
-    flex: 1;
     min-width: 0;
-    font-size: clamp(1.1rem, 2.6vw, 1.3rem);
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    padding: 6px 10px;
     text-align: center;
+    min-height: var(--writing-answer-row-height);
 }
 
 .writing-input.is-correct,
 .writing-input.is-correct:focus {
-    border-color: #39b075;
-    background-color: #f4fff8;
-    color: #1c7a4f;
-    box-shadow: 0 0 0 0.2rem rgba(57, 176, 117, 0.2);
+    border-color: var(--answer-feedback-correct-border);
+    background-color: var(--answer-feedback-correct-background);
+    color: var(--answer-feedback-correct-text);
+    box-shadow: 0 0 0 0.2rem #80bf6333;
 }
 
 .writing-input.is-incorrect,
 .writing-input.is-incorrect:focus {
-    border-color: #d15656;
-    background-color: #fff7f7;
-    color: #a73737;
-    text-decoration: line-through;
-    box-shadow: 0 0 0 0.2rem rgba(209, 86, 86, 0.2);
+    border-color: var(--answer-feedback-incorrect-border);
+    background-color: var(--answer-feedback-incorrect-background);
+    color: var(--answer-feedback-incorrect-text);
+    box-shadow: 0 0 0 0.2rem #d4a6b033;
 }
 
 .writing-submit-btn {
     flex: 0 0 auto;
-    min-width: 120px;
+    min-width: 96px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
 }
 
 .writing-footer {
@@ -121,21 +256,7 @@
     margin: 0 auto;
     min-height: 24px;
     text-align: center;
-    font-size: clamp(0.86rem, 1.6vw, 0.95rem);
-}
-
-@keyframes writing-card-correct {
-    0% {
-        transform: scale(1);
-    }
-
-    40% {
-        transform: scale(1.025);
-    }
-
-    100% {
-        transform: scale(1);
-    }
+    font-size: clamp(0.78rem, 1.4vw, 0.85rem);
 }
 
 @keyframes writing-card-incorrect {
@@ -156,7 +277,56 @@
 }
 
 @media (max-width: 576px) {
+    .writing-exercise {
+        --flashcard-max-width: min(100%, 460px);
+    }
+    .writing-card-content {
+        padding: 24px 14px 20px;
+    }
+    .writing-comparison,
+    .writing-entry-row {
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 10px;
+        column-gap: 6px;
+    }
+    .writing-answer-label {
+        padding: 0;
+        font-size: 0.85rem;
+    }
+    .writing-answer-label i {
+        margin-right: 2px;
+    }
+    .writing-answer-box {
+        padding: 4px;
+    }
+    .writing-input-wrapper {
+        min-width: 0;
+    }
     .writing-submit-btn {
-        min-width: 96px;
+        min-width: 86px;
+        padding-inline: 8px;
+    }
+    .writing-entry-row .writing-action {
+        grid-column: 2;
+        justify-self: end;
+        margin-top: 8px;
+    }
+    .writing-correction-prompt {
+        font-size: 0.8rem;
+    }
+    .writing-correction-row .writing-action {
+        grid-column: 2;
+        grid-row: 2;
+        margin-top: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .writing-card,
+    .writing-card.is-correct,
+    .writing-card.is-incorrect,
+    .writing-shake-0,
+    .writing-shake-1 {
+        animation: none;
     }
 }

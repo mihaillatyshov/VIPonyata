@@ -350,6 +350,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             show_hints: isWriting ? false : form.showHints,
             translation_direction: isWriting ? "ru_to_jp" : form.direction,
             student_ids: form.studentIds,
+            instruction: isWriting ? form.instruction.trim() || "переведи" : undefined,
         });
     };
 
@@ -393,11 +394,29 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                     </div>
 
                     {isWriting ? (
-                        <div className="small text-muted">
-                            Перевод всегда ru → jp. Ответ принимается только хираганой (катакана для заимствованных слов
-                            тоже засчитывается), написание иероглифами считается неверным. Сверяется с полем «чтение»
-                            слова.
-                        </div>
+                        <>
+                            <div>
+                                <label className="form-label" htmlFor="writing-assignment-instruction">
+                                    Инструкция учителя
+                                </label>
+                                <textarea
+                                    id="writing-assignment-instruction"
+                                    className="form-control"
+                                    value={form.instruction}
+                                    onChange={(event) =>
+                                        dispatch({ type: "setInstruction", instruction: event.target.value })
+                                    }
+                                    rows={2}
+                                    maxLength={1000}
+                                />
+                                <div className="form-text">Ученик увидит этот текст над заданием.</div>
+                            </div>
+                            <div className="small text-muted">
+                                Перевод всегда ru → jp. Ответ принимается только хираганой (катакана для заимствованных
+                                слов тоже засчитывается), написание иероглифами считается неверным. Сверяется с полем
+                                «чтение» слова.
+                            </div>
+                        </>
                     ) : (
                         <>
                             <div className="col-12 col-md-4">

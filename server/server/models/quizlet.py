@@ -1,6 +1,6 @@
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from server.models.utils import StrExtraSpaceRemove
+from server.models.utils import StrExtraSpaceRemove, StrStrip
 
 QUIZLET_QUIZ_TYPES = ["pair", "flashcards", "writing"]
 
@@ -65,6 +65,7 @@ class QuizletStartSessionReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     max_words: int | None = None
+    instruction: StrStrip = Field(default="переведи", max_length=1000)
 
     @model_validator(mode="after")
     def validate_payload(self) -> "QuizletStartSessionReq":
@@ -128,6 +129,7 @@ class QuizletAssignmentCreateReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     student_ids: list[int] = []
+    instruction: StrStrip = Field(default="переведи", max_length=1000)
 
     @model_validator(mode="after")
     def validate_payload(self) -> "QuizletAssignmentCreateReq":
@@ -141,3 +143,7 @@ class QuizletAssignmentCreateReq(BaseModel):
         if any(item.student_id not in self.student_ids for item in self.personal_targets):
             raise ValueError("Personal targets must match selected students")
         return self
+
+
+class QuizletAssignmentInstructionReq(BaseModel):
+    instruction: StrStrip = Field(max_length=1000)

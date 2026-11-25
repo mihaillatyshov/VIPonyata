@@ -790,6 +790,7 @@ def _create_quizlet_session(session,
             raise InvalidAPIUsage(f"Selected words exceed the allowed limit ({QUIZLET_SESSION_MAX_WORDS})", 400)
 
     quiz_session = QuizletSession(quiz_type=data.quiz_type,
+                                  instruction=data.instruction or "переведи",
                                   show_hints=data.show_hints,
                                   translation_direction=data.translation_direction,
                                   total_words=len(words_data),
@@ -1123,6 +1124,7 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
             raise InvalidAPIUsage("Assignment has no dictionaries", 400)
 
         start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
+                                            instruction=assignment.instruction,
                                             subgroup_ids=subgroup_ids,
                                             user_subgroup_ids=personal_subgroup_ids,
                                             show_hints=assignment.show_hints,
@@ -1400,6 +1402,8 @@ def retry_quizlet_incorrect_words(user_id: int, data: QuizletRetryIncorrectReq) 
             raise InvalidAPIUsage("No incorrect or unviewed words to retry", 400)
 
         retry_session = QuizletSession(quiz_type=source_session.quiz_type,
+                                       instruction=(source_session.assignment.instruction if source_session.assignment
+                                                    else source_session.instruction),
                                        show_hints=source_session.show_hints,
                                        translation_direction=source_session.translation_direction,
                                        total_words=len(retry_words),
@@ -1461,6 +1465,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
                 raise InvalidAPIUsage("Assignment has no dictionaries", 400)
 
             start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
+                                                instruction=assignment.instruction,
                                                 subgroup_ids=subgroup_ids,
                                                 user_subgroup_ids=personal_subgroup_ids,
                                                 show_hints=assignment.show_hints,
@@ -1481,6 +1486,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
             raise InvalidAPIUsage("No words to retry", 400)
 
         retry_session = QuizletSession(quiz_type=source_session.quiz_type,
+                                       instruction=source_session.instruction,
                                        show_hints=source_session.show_hints,
                                        translation_direction=source_session.translation_direction,
                                        total_words=len(retry_words),

@@ -1,11 +1,101 @@
 import { useState } from "react";
 
-import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries, TQuizletAssignmentListItem } from "api/quizlet";
+import {
+    cancelQuizletAssignmentTarget,
+    quizletKeys,
+    quizletQueries,
+    TQuizletAssignmentListItem,
+    updateQuizletAssignmentInstruction,
+} from "api/quizlet";
 import Loading from "components/Common/Loading";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getAssignmentModeLabel, getAssignmentTargetStatusLabel } from "./teacherQuizletUtils";
+
+const WritingInstructionEditor = ({ assignment }: { assignment: TQuizletAssignmentListItem["assignment"] }) => {
+    const queryClient = useQueryClient();
+    const [editing, setEditing] = useState(false);
+    const [draft, setDraft] = useState(assignment.instruction || "переведи");
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const save = async () => {
+        setSaving(true);
+        setError(null);
+        try {
+            await updateQuizletAssignmentInstruction(assignment.id, draft.trim() || "переведи");
+            await queryClient.invalidateQueries({ queryKey: quizletKeys.assignments() });
+            setEditing(false);
+        } catch {
+            setError("Не удалось сохранить инструкцию");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="mt-2 small">
+            {editing ? (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!saving) void save();
+                    }}
+                >
+                    <label className="form-label" htmlFor={`writing-instruction-${assignment.id}`}>
+                        Инструкция учителя
+                    </label>
+                    <textarea
+                        id={`writing-instruction-${assignment.id}`}
+                        className="form-control form-control-sm"
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        rows={2}
+                        maxLength={1000}
+                        disabled={saving}
+                    />
+                    <div className="d-flex gap-2 mt-2">
+                        <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
+                            {saving ? "Сохранение..." : "Сохранить"}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary"
+                            disabled={saving}
+                            onClick={() => {
+                                setEditing(false);
+                                setError(null);
+                            }}
+                        >
+                            Отмена
+                        </button>
+                    </div>
+                    {error && (
+                        <div className="text-danger mt-1" role="alert">
+                            {error}
+                        </div>
+                    )}
+                </form>
+            ) : (
+                <>
+                    <div className="text-muted" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                        Инструкция: {assignment.instruction || "переведи"}
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary mt-1"
+                        onClick={() => {
+                            setDraft(assignment.instruction || "переведи");
+                            setEditing(true);
+                        }}
+                    >
+                        Изменить инструкцию
+                    </button>
+                </>
+            )}
+        </div>
+    );
+};
 
 const AssignmentStatus = ({ stats }: { stats: TQuizletAssignmentListItem["stats"] }) => {
     const isDone = stats.pending === 0 && stats.cancelled === 0;
@@ -95,6 +185,9 @@ const TeacherAssignmentsListPage = () => {
                                 </div>
                                 <AssignmentStatus stats={item.stats} />
                             </div>
+                            {item.assignment.quiz_type === "writing" && (
+                                <WritingInstructionEditor assignment={item.assignment} />
+                            )}
                             {item.targets.length > 0 && (
                                 <div className="quizlet-assignment-targets small">
                                     {item.targets.map((target) => {

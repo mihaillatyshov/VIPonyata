@@ -43,6 +43,7 @@ export type TQuizletQuizType = "pair" | "flashcards" | "writing";
 export interface TQuizletSession {
     id: number;
     quiz_type: TQuizletQuizType;
+    instruction: string;
     show_hints: boolean;
     translation_direction: "jp_to_ru" | "ru_to_jp";
     is_finished: boolean;
@@ -79,6 +80,7 @@ export interface TQuizletAssignment {
     id: number;
     title: string;
     quiz_type: TQuizletQuizType;
+    instruction: string;
     show_hints: boolean;
     translation_direction: "jp_to_ru" | "ru_to_jp";
     max_words: number;

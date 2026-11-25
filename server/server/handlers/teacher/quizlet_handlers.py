@@ -4,7 +4,7 @@ import server.queries.StudentDBqueries as DBQS
 import server.queries.TeacherDBqueries as DBQT
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.quizlet import (QuizletGroupCreateReq, QuizletSubgroupCreateReq, QuizletWordCreateReq,
-                                   QuizletAssignmentCreateReq, QuizletPersonalLessonCreateReq,
+                                   QuizletAssignmentCreateReq, QuizletAssignmentInstructionReq, QuizletPersonalLessonCreateReq,
                                    QuizletWordsBatchCreateReq, QuizletWordUpdateReq, QuizletPersonalWordBatchReq)
 from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
@@ -321,6 +321,12 @@ def create_quizlet_assignment() -> dict:
     teacher_id = get_current_user_id()
     data = validate_req(QuizletAssignmentCreateReq, request.json)
     assignment = DBQT.create_quizlet_assignment(teacher_id, data)
+    return {"assignment": assignment.__json__()}
+
+
+def update_quizlet_assignment_instruction(assignment_id: int) -> dict:
+    data = validate_req(QuizletAssignmentInstructionReq, request.json)
+    assignment = DBQT.update_quizlet_assignment_instruction(get_current_user_id(), assignment_id, data.instruction)
     return {"assignment": assignment.__json__()}
 
 
