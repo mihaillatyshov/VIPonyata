@@ -20,7 +20,15 @@ const StudentAssessmentTestSingle = ({ data, taskId }: StudentAssessmentTypeProp
 
             <div className="student-assessment-test__options">
                 {data.options.map((answer: string, fieldId: number) => (
-                    <div key={fieldId} className="input-group">
+                    <div
+                        key={fieldId}
+                        className="input-group cursor-pointer"
+                        onClick={(event) => {
+                            if (!(event.target as HTMLElement).closest("input, label")) {
+                                onChangeHandler(fieldId);
+                            }
+                        }}
+                    >
                         <InputRadioSingle
                             key={fieldId}
                             htmlId={`radio_${taskId}_${fieldId}`}
