@@ -8,6 +8,7 @@ from server.models.utils import StrExtraSpaceRemove
 class ReviewDictionaryCreateReq(BaseModel):
     title: StrExtraSpaceRemove
     sort: int = 500
+    language: Literal["ja", "ko"] = "ja"
 
 
 class ReviewTopicCreateReq(BaseModel):

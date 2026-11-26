@@ -89,6 +89,7 @@ def create_review_dictionary(user_id: int, data: ReviewDictionaryCreateReq) -> R
                 ReviewDictionary.sort).order_by(ReviewDictionary.id), ).all()
         review_dictionary = ReviewDictionary(
             title=data.title,
+            language=data.language,
             sort=data.sort if data.sort != 500 else _get_next_sort(existing),
             owner_id=user_id,
         )
@@ -104,9 +105,10 @@ def update_review_dictionary(user_id: int, dictionary_id: int, data: ReviewDicti
         if review_dictionary is None:
             raise InvalidAPIUsage("Review dictionary not found", 404)
 
-        session.execute(
-            update(ReviewDictionary).where(ReviewDictionary.id == dictionary_id).values(title=data.title,
-                                                                                        sort=data.sort), )
+        values = {"title": data.title, "sort": data.sort}
+        if "language" in data.model_fields_set:
+            values["language"] = data.language
+        session.execute(update(ReviewDictionary).where(ReviewDictionary.id == dictionary_id).values(**values))
 
 
 def delete_review_dictionary(user_id: int, dictionary_id: int):

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Dropdown from "react-bootstrap/Dropdown";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -24,7 +25,7 @@ import {
     TopicsAndWordsCountMeta,
     WordsCountMeta,
 } from "components/Quizlet/shared/QuizletCards";
-import { TReviewDictionary, TReviewTopic } from "models/TReview";
+import { TReviewDictionary, TReviewLanguage, TReviewTopic } from "models/TReview";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -40,9 +41,11 @@ const useRefreshReviewCatalog = () => {
 const CreateItemRow = ({
     placeholder,
     onCreate,
+    children,
 }: {
     placeholder: string;
     onCreate: (title: string) => Promise<unknown>;
+    children?: ReactNode;
 }) => {
     const [title, setTitle] = useState("");
 
@@ -68,6 +71,7 @@ const CreateItemRow = ({
                     }
                 }}
             />
+            {children}
             <button
                 type="button"
                 className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
@@ -83,16 +87,27 @@ export const ReviewDictionariesPage = ({ catalog }: { catalog: TReviewCatalog })
     const navigate = useNavigate();
     const refreshCatalog = useRefreshReviewCatalog();
     const { dictionaries, topics, words } = catalog;
+    const [language, setLanguage] = useState<TReviewLanguage>("ja");
 
     return (
         <div className="review-section-card review-library-container">
             <CreateItemRow
                 placeholder="Новый словарь..."
                 onCreate={async (title) => {
-                    await createReviewDictionary(title);
+                    await createReviewDictionary(title, language);
                     await refreshCatalog();
                 }}
-            />
+            >
+                <select
+                    className="form-select form-select-sm w-auto"
+                    aria-label="Язык нового словаря"
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value as TReviewLanguage)}
+                >
+                    <option value="ja">Японский</option>
+                    <option value="ko">Корейский</option>
+                </select>
+            </CreateItemRow>
 
             {dictionaries.length === 0 ? (
                 <div className="text-muted">Пока нет словарей. Создайте первый.</div>
@@ -134,7 +149,25 @@ export const ReviewDictionaryPage = ({
     const navigate = useNavigate();
     const refreshCatalog = useRefreshReviewCatalog();
     const [isEditingTitle, setIsEditingTitle] = useState(false);
+    const [isSavingLanguage, setIsSavingLanguage] = useState(false);
+    const [languageError, setLanguageError] = useState<string | null>(null);
     const dictionaryTopics = catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id);
+
+    const changeLanguage = async (language: TReviewLanguage) => {
+        if (isSavingLanguage || language === dictionary.language) {
+            return;
+        }
+        setIsSavingLanguage(true);
+        setLanguageError(null);
+        try {
+            await updateReviewDictionary(dictionary.id, dictionary.title, dictionary.sort, language);
+            await refreshCatalog();
+        } catch {
+            setLanguageError("Не удалось сохранить язык словаря. Попробуйте ещё раз.");
+        } finally {
+            setIsSavingLanguage(false);
+        }
+    };
 
     const removeDictionary = async () => {
         await deleteReviewDictionary(dictionary.id);
@@ -151,16 +184,55 @@ export const ReviewDictionaryPage = ({
                         {
                             key: "dictionary",
                             label: (
-                                <InlineEditableTitle
-                                    title={dictionary.title}
-                                    isEditing={isEditingTitle}
-                                    onEditingChange={setIsEditingTitle}
-                                    onRename={async (title) => {
-                                        await updateReviewDictionary(dictionary.id, title, dictionary.sort);
-                                        await refreshCatalog();
-                                    }}
-                                    editButtonTitle="Переименовать словарь"
-                                />
+                                <div className="d-inline-flex align-items-center gap-2">
+                                    <InlineEditableTitle
+                                        title={dictionary.title}
+                                        isEditing={isEditingTitle}
+                                        onEditingChange={setIsEditingTitle}
+                                        onRename={async (title) => {
+                                            await updateReviewDictionary(dictionary.id, title, dictionary.sort);
+                                            await refreshCatalog();
+                                        }}
+                                        editButtonTitle="Переименовать словарь"
+                                    />
+                                    <Dropdown className="d-inline-flex">
+                                        <Dropdown.Toggle
+                                            id={`review-dictionary-language-${dictionary.id}`}
+                                            variant="link"
+                                            bsPrefix="review-dictionary-language-toggle"
+                                            className="p-0 text-muted quizlet-personal-topic-edit-btn"
+                                            disabled={isSavingLanguage}
+                                            title={`Язык словаря: ${dictionary.language === "ko" ? "корейский" : "японский"}`}
+                                            aria-label={`Язык словаря: ${dictionary.language === "ko" ? "корейский" : "японский"}. Изменить язык`}
+                                        >
+                                            <i className="bi bi-translate" aria-hidden="true" />
+                                        </Dropdown.Toggle>
+                                        <Dropdown.Menu className="review-dictionary-language-menu">
+                                            <Dropdown.Item
+                                                as="button"
+                                                type="button"
+                                                title="Японский"
+                                                aria-label="Японский"
+                                                active={dictionary.language === "ja"}
+                                                disabled={isSavingLanguage}
+                                                onClick={() => changeLanguage("ja")}
+                                            >
+                                                jp
+                                            </Dropdown.Item>
+                                            <Dropdown.Item
+                                                as="button"
+                                                type="button"
+                                                title="Корейский"
+                                                aria-label="Корейский"
+                                                active={dictionary.language === "ko"}
+                                                disabled={isSavingLanguage}
+                                                onClick={() => changeLanguage("ko")}
+                                            >
+                                                kr
+                                            </Dropdown.Item>
+                                        </Dropdown.Menu>
+                                    </Dropdown>
+                                </div>
                             ),
                             active: !isEditingTitle,
                         },
@@ -171,6 +243,12 @@ export const ReviewDictionaryPage = ({
                     <ConfirmDeleteButton label="Удалить словарь" onConfirm={removeDictionary} />
                 </div>
             </div>
+
+            {languageError && (
+                <div className="text-danger my-2" role="alert">
+                    {languageError}
+                </div>
+            )}
 
             <CreateItemRow
                 placeholder="Новая тема..."

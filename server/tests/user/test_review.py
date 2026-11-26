@@ -2,7 +2,7 @@ import datetime
 
 from server.common import DBsession
 from server.models.db_models import ReviewDictionary, ReviewTopic, ReviewWord, User
-from server.models.review import ReviewTrainingSessionResultsReq, ReviewTrainingSessionResultReq, ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq
+from server.models.review import ReviewDictionaryCreateReq, ReviewTrainingSessionResultsReq, ReviewTrainingSessionResultReq, ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq
 from server.queries import ReviewDBqueries
 
 
@@ -40,6 +40,23 @@ def test_create_review_word_sets_default_memory_state(create_db):
     assert word.status == ReviewWord.Status.PASSIVE
     assert word.stage == 1
     assert word.is_frozen is False
+
+
+def test_review_dictionary_language_is_saved_and_preserved_on_rename(create_db):
+    _create_review_owner(create_db)
+    assert ReviewDBqueries.get_review_catalog(1)["dictionaries"][0]["language"] == "ja"
+
+    dictionary = ReviewDBqueries.create_review_dictionary(1, ReviewDictionaryCreateReq(title="Korean", language="ko"))
+    ReviewDBqueries.update_review_dictionary(1, dictionary.id, ReviewDictionaryCreateReq(title="Renamed", sort=20))
+    catalog = ReviewDBqueries.get_review_catalog(1)
+    saved = next(item for item in catalog["dictionaries"] if item["id"] == dictionary.id)
+    assert saved["title"] == "Renamed"
+    assert saved["language"] == "ko"
+
+    ReviewDBqueries.update_review_dictionary(1, dictionary.id,
+                                           ReviewDictionaryCreateReq(title="Renamed", sort=20, language="ja"))
+    catalog = ReviewDBqueries.get_review_catalog(1)
+    assert next(item for item in catalog["dictionaries"] if item["id"] == dictionary.id)["language"] == "ja"
 
 
 def test_apply_review_training_session_results_moves_word_states(create_db):

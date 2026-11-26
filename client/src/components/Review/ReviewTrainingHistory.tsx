@@ -41,7 +41,7 @@ const toDurationText = (seconds: number) => {
 };
 
 const getDirectionLabel = (direction: ReviewTrainingHistoryEntry["direction"]) =>
-    direction === "jp_to_ru" ? "jp → ru" : "ru → jp";
+    direction === "jp_to_ru" ? "Слово → перевод" : "Перевод → слово";
 
 const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRowClick }: Props) => {
     return (

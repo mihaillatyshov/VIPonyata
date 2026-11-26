@@ -1,8 +1,10 @@
 export type TReviewWordStatus = "shaky" | "passive" | "active";
+export type TReviewLanguage = "ja" | "ko";
 
 export interface TReviewDictionary {
     id: number;
     title: string;
+    language: TReviewLanguage;
     sort: number;
     owner_id: number;
     created_at: string;

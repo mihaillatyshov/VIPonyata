@@ -17,8 +17,8 @@ const MODE_OPTIONS: Array<{ mode: ReviewTrainingMode; label: string }> = [
 ];
 
 const DIRECTION_OPTIONS: Array<{ direction: TrainingSession["direction"]; label: string }> = [
-    { direction: "jp_to_ru", label: "jp → ru" },
-    { direction: "ru_to_jp", label: "ru → jp" },
+    { direction: "jp_to_ru", label: "Слово → перевод" },
+    { direction: "ru_to_jp", label: "Перевод → слово" },
 ];
 
 const toggleButtonClass = (isActive: boolean) =>
@@ -166,7 +166,7 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                         }}
                     />
                     <label className="form-check-label" htmlFor="reviewSpeakJpAfterFlip">
-                        Озвучка после переворота (jp)
+                        Озвучка слова после переворота
                     </label>
                 </div>
 

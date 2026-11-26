@@ -1,6 +1,14 @@
-import { TReviewTrainingResult } from "api/review";
+import { TReviewCatalog, TReviewTrainingResult } from "api/review";
 import { ReviewTrainingHistoryEntry } from "components/Review/ReviewTrainingHistory";
-import { TReviewTopic, TReviewWord, TReviewWordStatus } from "models/TReview";
+import { TReviewLanguage, TReviewTopic, TReviewWord, TReviewWordStatus } from "models/TReview";
+
+export const getReviewWordLanguage = (
+    word: Pick<TReviewWord, "topic_id">,
+    catalog: TReviewCatalog,
+): TReviewLanguage => {
+    const topic = catalog.topics.find((item) => item.id === word.topic_id);
+    return catalog.dictionaries.find((item) => item.id === topic?.dictionary_id)?.language ?? "ja";
+};
 
 export interface TrainingAssessment {
     forgot: number;
@@ -50,11 +58,7 @@ export const pickRandomWordIds = (items: TReviewWord[], requestedCount: number) 
         .slice(0, Math.min(requestedCount, items.length))
         .map((item) => item.id);
 
-export const getRandomReviewWords = (
-    words: TReviewWord[],
-    topics: TReviewTopic[],
-    excludedDictionaryIds: number[],
-) => {
+export const getRandomReviewWords = (words: TReviewWord[], topics: TReviewTopic[], excludedDictionaryIds: number[]) => {
     const excludedIds = new Set(excludedDictionaryIds);
     const excludedTopicIds = new Set(
         topics.filter((topic) => excludedIds.has(topic.dictionary_id)).map((topic) => topic.id),
@@ -170,7 +174,7 @@ export const stopSpeaking = () => {
     window.speechSynthesis.cancel();
 };
 
-export const speak = (text: string, lang: "ja-JP" | "ru-RU") => {
+export const speak = (text: string, lang: "ja-JP" | "ko-KR" | "ru-RU") => {
     const normalizedText = text.trim();
 
     if (!normalizedText || typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -182,7 +186,7 @@ export const speak = (text: string, lang: "ja-JP" | "ru-RU") => {
     const utterance = new SpeechSynthesisUtterance(normalizedText);
     utterance.lang = lang;
     utterance.voice = window.speechSynthesis.getVoices().find((voice) => voice.lang === lang) ?? null;
-    utterance.rate = lang === "ru-RU" ? 2 : 1.3;
+    utterance.rate = lang === "ru-RU" ? 2 : lang === "ko-KR" ? 1 : 1.3;
 
     window.speechSynthesis.speak(utterance);
 };

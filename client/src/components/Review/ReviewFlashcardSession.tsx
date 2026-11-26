@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
 import TrainingSessionHeader from "components/Quizlet/TrainingSessionHeader";
-import { TReviewWord } from "models/TReview";
+import { TReviewLanguage, TReviewWord } from "models/TReview";
 
 import {
     FlashcardDetailKey,
@@ -88,6 +88,7 @@ const FlashcardExtraZone = ({ word, cardLanguage, openedDetailKeys, onToggleDeta
 interface ReviewFlashcardSessionProps {
     session: TrainingSession;
     word: TReviewWord;
+    language: TReviewLanguage;
     speakJpAfterFlip: boolean;
     autoSpeakCards: boolean;
     isUpdatingFrozen: boolean;
@@ -101,6 +102,7 @@ interface ReviewFlashcardSessionProps {
 const ReviewFlashcardSession = ({
     session,
     word,
+    language,
     speakJpAfterFlip,
     autoSpeakCards,
     isUpdatingFrozen,
@@ -118,7 +120,7 @@ const ReviewFlashcardSession = ({
     const backLanguage = isJpToRu ? "ru" : "jp";
     const visibleLanguage = isFlipped ? backLanguage : frontLanguage;
     const speechText = visibleLanguage === "jp" ? word.word_jp : word.ru;
-    const speechLang = visibleLanguage === "jp" ? "ja-JP" : "ru-RU";
+    const speechLang = visibleLanguage === "jp" ? (language === "ko" ? "ko-KR" : "ja-JP") : "ru-RU";
     // В режиме ru → jp русскую сторону не озвучиваем.
     const showSpeechButton = !(session.direction === "ru_to_jp" && visibleLanguage === "ru");
 
@@ -207,7 +209,7 @@ const ReviewFlashcardSession = ({
                             className="flashcard-speech-btn"
                             onClick={() => speak(speechText, speechLang)}
                         >
-                            {`🔊 ${visibleLanguage === "jp" ? "JP" : "RU"}`}
+                            {`🔊 ${visibleLanguage === "jp" ? (language === "ko" ? "KO" : "JP") : "RU"}`}
                         </button>
                     ) : null}
                 </div>

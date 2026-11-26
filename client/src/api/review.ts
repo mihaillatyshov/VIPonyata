@@ -1,5 +1,5 @@
 import { AjaxDelete, AjaxGet, AjaxPatch, AjaxPost } from "libs/ServerAPI";
-import { TReviewDictionary, TReviewTopic, TReviewWord } from "models/TReview";
+import { TReviewDictionary, TReviewLanguage, TReviewTopic, TReviewWord } from "models/TReview";
 
 import { queryOptions } from "@tanstack/react-query";
 
@@ -32,11 +32,11 @@ export const reviewQueries = {
         }),
 };
 
-export const createReviewDictionary = (title: string) =>
-    AjaxPost<{ dictionary: TReviewDictionary }>({ url: "/api/review/dictionaries", body: { title } });
+export const createReviewDictionary = (title: string, language: TReviewLanguage = "ja") =>
+    AjaxPost<{ dictionary: TReviewDictionary }>({ url: "/api/review/dictionaries", body: { title, language } });
 
-export const updateReviewDictionary = (dictionaryId: number, title: string, sort: number) =>
-    AjaxPatch({ url: `/api/review/dictionaries/${dictionaryId}`, body: { title, sort } });
+export const updateReviewDictionary = (dictionaryId: number, title: string, sort: number, language?: TReviewLanguage) =>
+    AjaxPatch({ url: `/api/review/dictionaries/${dictionaryId}`, body: { title, sort, language } });
 
 export const deleteReviewDictionary = (dictionaryId: number) =>
     AjaxDelete({ url: `/api/review/dictionaries/${dictionaryId}` });

@@ -13,7 +13,7 @@ import { ReviewDictionariesPage, ReviewDictionaryPage, ReviewTopicPage } from ".
 import { REVIEW_ROUTE_PATHS, ReviewRoute, useReviewRoute } from "./reviewRoutes";
 import { initialReviewSetupState, reviewSetupReducer } from "./reviewSetupReducer";
 import ReviewStatusesPanel from "./ReviewStatusesPanel";
-import { formatSessionStartDateTime, getReviewTrainingModeLabel } from "./reviewTraining";
+import { formatSessionStartDateTime, getReviewTrainingModeLabel, getReviewWordLanguage } from "./reviewTraining";
 import ReviewTrainingResults from "./ReviewTrainingResults";
 import ReviewTrainingSetup from "./ReviewTrainingSetup";
 import { ReviewTrainingState, useReviewTraining } from "./useReviewTraining";
@@ -211,6 +211,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                         key={`${trainingSession.startedAt}:${answersCount}`}
                         session={trainingSession}
                         word={currentWord}
+                        language={getReviewWordLanguage(currentWord, catalog)}
                         speakJpAfterFlip={setup.speakJpAfterFlip}
                         autoSpeakCards={setup.autoSpeakCards}
                         isUpdatingFrozen={training.isUpdatingWordMemoryState}

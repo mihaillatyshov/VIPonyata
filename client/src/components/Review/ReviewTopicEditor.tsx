@@ -256,7 +256,7 @@ const ReviewTopicEditor = ({ initialWords, onSave }: ReviewTopicEditorProps) => 
                     <thead>
                         <tr className="table-light">
                             <th>Источник</th>
-                            <th>Словосочетание (jp)</th>
+                            <th>Словосочетание</th>
                             <th>Перевод (ru)</th>
                             <th>Примечание</th>
                             <th>Примеры</th>

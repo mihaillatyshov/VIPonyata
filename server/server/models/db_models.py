@@ -1295,6 +1295,7 @@ class ReviewDictionary(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     title: Mapped[str] = mapped_column(String(128), nullable=False)
+    language: Mapped[str] = mapped_column(String(2), default="ja", server_default="ja", nullable=False)
     sort: Mapped[int] = mapped_column(Integer, default=500, nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, server_default=text("now()"), nullable=False)
 
@@ -1311,6 +1312,7 @@ class ReviewDictionary(Base):
         return {
             "id": self.id,
             "title": self.title,
+            "language": self.language,
             "sort": self.sort,
             "owner_id": self.owner_id,
             "created_at": self.created_at,
