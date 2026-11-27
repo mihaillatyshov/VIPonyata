@@ -86,9 +86,34 @@ const MainPage = () => {
                 </nav>
             )}
             <CoursesList />
-            <p className="mt-4 mb-4 small">
-                <Link to="/handwriting-test">Тест распознавания рукописного хангыля</Link>
-            </p>
+            <footer
+                className={mainStyles.recognitionCredits}
+                aria-label="Распознавание рукописного текста: авторы и лицензии"
+            >
+                <p>
+                    <a
+                        href="https://github.com/dariyooo/DaKanji-Single-Kanji-Recognition"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Character recognition powered by machine learning from Dariyooo (DaAppLab)
+                    </a>
+                    {" · "}
+                    <a href={`${import.meta.env.BASE_URL}models/japanese-handwriting/LICENSE`}>MIT</a>
+                </p>
+                <p>
+                    Распознавание корейского:{" "}
+                    <a href="https://github.com/VerifiedIdiot/korean-handwriting-rec" target="_blank" rel="noreferrer">
+                        korean-handwriting-rec — VerifiedIdiot
+                    </a>
+                    {", на основе "}
+                    <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" rel="noreferrer">
+                        PaddleOCR (PaddlePaddle Authors)
+                    </a>
+                    {" · "}
+                    <a href={`${import.meta.env.BASE_URL}models/korean-handwriting/LICENSE`}>Apache-2.0</a>
+                </p>
+            </footer>
         </div>
     );
 };

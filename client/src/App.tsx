@@ -67,7 +67,6 @@ const TeacherTasksManager = lazy(() => import("components/Tasks/TeacherTasksMana
 const TeacherAssignedTasksPage = lazy(() => import("components/Tasks/Teacher/TeacherAssignedTasksPage"));
 const TeacherAssignedTestsPage = lazy(() => import("components/Activities/Assessment/TeacherAssignedTestsPage"));
 const WheelTrainerPage = lazy(() => import("components/WheelTrainer/WheelTrainerPage"));
-const HandwritingTestPage = lazy(() => import("components/HandwritingTest/HandwritingTestPage"));
 
 const ScrollToTopOnRouteChange = () => {
     const { pathname } = useLocation();
@@ -158,7 +157,6 @@ const App = () => {
                     <Routes>
                         <Route path="/" element={getRoute(<MainPage />, <MainPage />, <LoginPage />)} />
                         <Route path="/register" element={<RegisterPage />} />
-                        <Route path="/handwriting-test" element={<HandwritingTestPage />} />
 
                         <Route path="/courses/:id" element={getLoggedRoute(<CoursePage />)} />
                         <Route path="/courses/create" element={getTeacherRoute(<CourseCreatePage />)} />

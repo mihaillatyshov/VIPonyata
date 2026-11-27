@@ -14,6 +14,7 @@ to the app; this does not add offline installation or a service worker.
 - [Upstream project](https://github.com/dariyooo/DaKanji-Single-Kanji-Recognition).
 - MIT, Copyright (c) 2021 CaptainDario. Full notice included in `LICENSE`.
 - Character recognition powered by machine learning from Dariyooo (DaAppLab).
+- Public attribution and a link to the bundled license appear at the bottom of the home page.
 - Upstream credits the ETL Character Database and KanjiVG for training data.
   No training datasets or fonts are redistributed here.
 

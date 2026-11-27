@@ -104,19 +104,6 @@ function ActiveWritingSession({
     const feedbackBesideCanvas = getReviewWritingSlotCount(words[index].word_jp, language.id) <= 3;
     return (
         <div className="quizlet-session-shell review-handwriting">
-            {language.id === "ja" && (
-                <p className="small text-muted">
-                    <a
-                        href="https://github.com/dariyooo/DaKanji-Single-Kanji-Recognition"
-                        target="_blank"
-                        rel="noreferrer"
-                    >
-                        Character recognition powered by machine learning from Dariyooo (DaAppLab)
-                    </a>
-                    {" · "}
-                    <a href={`${import.meta.env.BASE_URL}models/japanese-handwriting/LICENSE`}>MIT</a>
-                </p>
-            )}
             <WritingExercise
                 instruction={null}
                 words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}

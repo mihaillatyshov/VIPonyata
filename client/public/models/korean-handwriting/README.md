@@ -1,12 +1,10 @@
 # Korean handwriting recognition assets
 
-Browser-only recognition shared by `/handwriting-test` and Review's writing mode
+Browser-only recognition used by Review's writing mode
 at `/review/training/writing`. Drawing/recognition lives in `components/Handwriting/`.
 
-Form tracing uses a separate, transparent display-only canvas above the ink
-canvas. The user selects a symbol/word, traces a gray font outline, and can switch
-to a clean canvas to write independently (the reference stays beside it).
-Changing stages or applying a reference clears the ink and prior result.
+Correction tracing uses a separate, transparent display-only canvas above the ink
+canvas. The current correct symbol is shown in light gray for the user to trace.
 Neither the guide pixels nor the reference text are sent to the recognition
 worker: inference reads only the white canvas with the user's black strokes.
 This guides shape only; it does not teach stroke order or grade tracing accuracy.
@@ -25,6 +23,7 @@ The same rendered ink is used for display and model input.
 - Dictionary SHA-256: `94fc752de57272187764adaee70f02370ab6567feb9ea8ca0a03270835c707b1`
 - License: Apache-2.0; upstream LICENSE included alongside the assets.
 - Source: https://github.com/VerifiedIdiot/korean-handwriting-rec
+- Credits and a link to the bundled license appear at the bottom of the home page.
 - Preprocessing/decoder reference: `convert_check.py`, `preprocess` / `decode`.
 
 The dictionary has 11,947 entries; CTC adds blank at index 0 and a literal space
@@ -62,6 +61,5 @@ npm run typecheck
 npm run build
 ```
 
-To remove the prototype, remove its route/lazy import in `App.tsx`, the link in
-`MainPage.tsx` and `components/HandwritingTest/`. Keep the shared handwriting
-modules, model assets, tests and dependencies: Review's writing mode uses them.
+The standalone handwriting prototype has been removed. The shared handwriting
+modules, model assets, tests and dependencies remain in use by Review's writing mode.
