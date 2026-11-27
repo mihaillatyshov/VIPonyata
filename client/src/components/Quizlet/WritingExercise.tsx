@@ -13,7 +13,12 @@ import { TQuizletWritingAnswerResult } from "api/quizlet";
 import { TQuizletSessionWord } from "models/TQuizlet";
 
 import TrainingSessionHeader from "./TrainingSessionHeader";
-import { getWritingComparison, isWritingCorrectionCorrect, type WritingSymbol } from "./writingComparison";
+import {
+    getWritingComparison,
+    isWritingCorrectionCorrect,
+    shouldAutoRecognizeUnit,
+    type WritingSymbol,
+} from "./writingComparison";
 
 import "./FlashcardExercise.css";
 import "./WritingExercise.css";
@@ -32,6 +37,8 @@ export interface WritingInputProps {
     correction: boolean;
     correctionAccepted: boolean;
     correctionSlots: (string | null)[] | null;
+    correctionTargets?: string[] | null;
+    autoRecognizeSlots?: boolean[];
     feedback?: ReactNode;
     action: ReactNode;
     prepareSubmitRef: RefObject<(() => Promise<string | null>) | null>;
@@ -284,6 +291,12 @@ const WritingExercise = ({
                     wordId: currentWord.id,
                     correction: needsCorrection,
                     correctionAccepted,
+                    // Display-only tracing hints; never seed the user's answer or model input.
+                    correctionTargets: needsCorrection ? comparison!.target.map((symbol) => symbol.text) : null,
+                    autoRecognizeSlots:
+                        comparison && language === "ja"
+                            ? comparison.target.map((symbol) => shouldAutoRecognizeUnit(symbol.text, language))
+                            : undefined,
                     // Only already verified symbols seed correction; unknown symbols stay empty.
                     correctionSlots:
                         feedback && !feedback.is_correct

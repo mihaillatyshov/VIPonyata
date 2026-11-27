@@ -1,8 +1,12 @@
 import type { TReviewCatalog } from "api/review";
-import { getWritingVariants, normalizeWritingAnswer } from "components/Quizlet/writingComparison";
-import type { TReviewWord } from "models/TReview";
+import {
+    getWritingVariants,
+    normalizeWritingAnswer,
+    shouldAutoRecognizeUnit,
+} from "components/Quizlet/writingComparison";
+import type { TReviewLanguage, TReviewWord } from "models/TReview";
 
-export type ReviewWritingWord = Pick<TReviewWord, "id" | "word_jp" | "ru">;
+export type ReviewWritingWord = Pick<TReviewWord, "id" | "word_jp" | "ru"> & { language: TReviewLanguage };
 export interface ReviewWritingAnswer {
     wordId: number;
     answer: string;
@@ -13,6 +17,13 @@ export interface ReviewWritingAnswer {
 export function getReviewWritingSlotCount(word: string, language: string) {
     const first = normalizeWritingAnswer(getWritingVariants(word, null)[0] ?? "");
     return Math.max(1, Array.from(new Intl.Segmenter(language, { granularity: "grapheme" }).segment(first)).length);
+}
+
+export function getReviewWritingAutoRecognizeSlots(word: string, language: string): boolean[] {
+    const first = normalizeWritingAnswer(getWritingVariants(word, null)[0] ?? "");
+    return Array.from(new Intl.Segmenter(language, { granularity: "grapheme" }).segment(first), ({ segment }) =>
+        shouldAutoRecognizeUnit(segment, language),
+    );
 }
 
 export function getReviewWritingWords(catalog: TReviewCatalog, language: string, topicIds: number[]) {
@@ -28,6 +39,17 @@ export function getReviewWritingWords(catalog: TReviewCatalog, language: string,
     );
     return catalog.words.filter(
         (word) => topics.has(word.topic_id) && word.ru.trim() && getWritingVariants(word.word_jp, null).length > 0,
+    );
+}
+
+export function getSelectedReviewWritingWords(catalog: TReviewCatalog, topicIds: number[]): ReviewWritingWord[] {
+    return (["ja", "ko"] as const).flatMap((language) =>
+        getReviewWritingWords(catalog, language, topicIds).map(({ id, word_jp, ru }) => ({
+            id,
+            word_jp,
+            ru,
+            language,
+        })),
     );
 }
 

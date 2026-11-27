@@ -1,6 +1,14 @@
 export type WritingSymbol = { text: string; correct: boolean };
 type Unit = { text: string; key: string };
 
+// This controls scheduling only; recognition never receives the expected symbol.
+export function shouldAutoRecognizeUnit(text: string, language: string): boolean {
+    return (
+        language === "ko" ||
+        (language === "ja" && /^[\p{Script=Hiragana}\p{Script=Katakana}\u3099\u309aー]+$/u.test(text))
+    );
+}
+
 // Keep this normalization in sync with server/quizlet_writing.py.
 export const normalizeWritingAnswer = (value: string): string =>
     value
@@ -12,10 +20,10 @@ const units = (value: string): Unit[] => {
     const normalized = value.normalize("NFKC").replace(/[\s。．.!！?？〜~「」]/gu, "");
     // Graphemes keep combining dakuten attached. Small kana (including っ) and
     // long-vowel marks remain distinct symbols: きゃ must not equal きや or き.
-    return Array.from(
-        new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(normalized),
-        ({ segment }) => ({ text: segment, key: normalizeWritingAnswer(segment) }),
-    );
+    return Array.from(new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(normalized), ({ segment }) => ({
+        text: segment,
+        key: normalizeWritingAnswer(segment),
+    }));
 };
 
 export const compareWritingAnswer = (answer: string, expected: string) => {
@@ -86,11 +94,7 @@ export const getWritingVariants = (wordJp: string, charJp: string | null): strin
         .map((value) => value.trim())
         .filter((value) => normalizeWritingAnswer(value) !== "");
 
-export const isWritingCorrectionCorrect = (
-    answer: string,
-    wordJp: string,
-    charJp: string | null,
-): boolean => {
+export const isWritingCorrectionCorrect = (answer: string, wordJp: string, charJp: string | null): boolean => {
     const normalized = normalizeWritingAnswer(answer);
     return (
         normalized !== "" &&

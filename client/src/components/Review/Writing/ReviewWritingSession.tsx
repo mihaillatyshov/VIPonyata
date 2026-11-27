@@ -1,23 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 
 import HandwritingAnswer from "components/Handwriting/HandwritingAnswer";
-import type { HandwritingLanguage } from "components/Handwriting/languages";
+import { getHandwritingLanguage, type HandwritingLanguage } from "components/Handwriting/languages";
 import { useRecognition } from "components/Handwriting/useRecognition";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
 import WritingExercise from "components/Quizlet/WritingExercise";
 
 import ReviewWritingFeedback from "./ReviewWritingFeedback";
-import { getReviewWritingSlotCount, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
+import {
+    getReviewWritingAutoRecognizeSlots,
+    getReviewWritingSlotCount,
+    type ReviewWritingAnswer,
+    type ReviewWritingWord,
+} from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
 
 interface Props {
     words: ReviewWritingWord[];
-    language: HandwritingLanguage;
     onRestart: (words: ReviewWritingWord[]) => void;
     onSetup: () => void;
 }
 
-export default function ReviewWritingSession({ words, language, onRestart, onSetup }: Props) {
+export default function ReviewWritingSession({ words, onRestart, onSetup }: Props) {
     const [index, setIndex] = useState(0);
     const [answers, setAnswers] = useState<ReviewWritingAnswer[]>([]);
     const [finished, setFinished] = useState(false);
@@ -46,8 +50,10 @@ export default function ReviewWritingSession({ words, language, onRestart, onSet
         );
     }
 
+    const language = getHandwritingLanguage(words[index].language)!;
     return (
         <ActiveWritingSession
+            key={language.id}
             words={words}
             language={language}
             index={index}
@@ -98,6 +104,19 @@ function ActiveWritingSession({
     const feedbackBesideCanvas = getReviewWritingSlotCount(words[index].word_jp, language.id) <= 3;
     return (
         <div className="quizlet-session-shell review-handwriting">
+            {language.id === "ja" && (
+                <p className="small text-muted">
+                    <a
+                        href="https://github.com/dariyooo/DaKanji-Single-Kanji-Recognition"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Character recognition powered by machine learning from Dariyooo (DaAppLab)
+                    </a>
+                    {" · "}
+                    <a href={`${import.meta.env.BASE_URL}models/japanese-handwriting/LICENSE`}>MIT</a>
+                </p>
+            )}
             <WritingExercise
                 instruction={null}
                 words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
@@ -123,6 +142,13 @@ function ActiveWritingSession({
                         {...props}
                         language={language}
                         engine={engine}
+                        autoRecognizeSlots={
+                            props.autoRecognizeSlots ??
+                            getReviewWritingAutoRecognizeSlots(
+                                words.find((word) => word.id === props.wordId)?.word_jp ?? "",
+                                language.id,
+                            )
+                        }
                         slotCount={getReviewWritingSlotCount(
                             words.find((word) => word.id === props.wordId)?.word_jp ?? "",
                             language.id,

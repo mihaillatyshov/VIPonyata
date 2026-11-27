@@ -35,10 +35,16 @@ Output `probs`: float32 `[1, 6507]`, aligned with Unicode code points in the
 single-line UTF-8 labels file. Use the highest-scoring class directly. The worker
 never receives the expected answer, dictionary entry, or slot count.
 
-The exercise shares the Korean implementation for slots, automatic recognition,
+The exercise shares the Korean implementation for slots,
 undo, checking, correction of mistaken slots, results, and retrying mistakes.
 Existing comparison rules still normalize kana script and preserve small kana,
 dakuten, and long-vowel distinctions.
+
+Japanese kana slots recognize automatically after a pause in drawing. Kanji slots
+wait for “Следующий” or “Проверить”. The expected symbol's script controls scheduling
+only; the model still receives just pixels and predicts independently. Correction
+uses the script of each symbol in the matched answer variant. Korean retains
+automatic recognition for every syllable block.
 
 ## Coverage limitation
 

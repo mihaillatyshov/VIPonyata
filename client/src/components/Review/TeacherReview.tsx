@@ -17,6 +17,7 @@ import { formatSessionStartDateTime, getReviewTrainingModeLabel, getReviewWordLa
 import ReviewTrainingResults from "./ReviewTrainingResults";
 import ReviewTrainingSetup from "./ReviewTrainingSetup";
 import { ReviewTrainingState, useReviewTraining } from "./useReviewTraining";
+import { getSelectedReviewWritingWords, type ReviewWritingWord } from "./Writing/reviewWritingModel";
 
 import "components/Quizlet/FlashcardExercise.css";
 import "components/Quizlet/QuizletSessionResults.css";
@@ -111,11 +112,30 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const navigate = useNavigate();
     const { pathname, route } = useReviewRoute();
     const [setup, dispatchSetup] = useReducer(reviewSetupReducer, initialReviewSetupState);
+    const [writingWords, setWritingWords] = useState<ReviewWritingWord[] | null>(null);
     const [expandedHistoryEntryId, setExpandedHistoryEntryId] = useState<string | null>(null);
     const training = useReviewTraining(catalog, setup);
     const { trainingSession, currentWord } = training;
 
     const isSessionRoute = route.kind === "flashcards" || route.kind === "results";
+
+    useEffect(() => {
+        if (route.kind === "writing" && !writingWords?.length) {
+            dispatchSetup({ type: "setWriting" });
+            navigate(REVIEW_ROUTE_PATHS.training, { replace: true });
+        }
+    }, [route.kind, writingWords, navigate]);
+
+    const startTraining = () => {
+        if (!setup.writing) {
+            training.startConfiguredTraining();
+            return;
+        }
+        const words = getSelectedReviewWritingWords(catalog, setup.selectedTopicIds);
+        if (!words.length) return;
+        setWritingWords(words);
+        navigate(REVIEW_ROUTE_PATHS.writing);
+    };
 
     // Страница соответствует тренировке: идёт — карточки, завершена — результаты, нет — выбор топиков.
     useEffect(() => {
@@ -171,7 +191,12 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
         return (
             <div className="container review-page">
                 <Suspense fallback={<Loading />}>
-                    <ReviewWritingTrainer catalog={catalog} onBack={() => navigate(REVIEW_ROUTE_PATHS.training)} />
+                    {writingWords && writingWords.length > 0 && (
+                        <ReviewWritingTrainer
+                            words={writingWords}
+                            onBack={() => navigate(REVIEW_ROUTE_PATHS.training)}
+                        />
+                    )}
                 </Suspense>
             </div>
         );
@@ -193,8 +218,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                                 setup={setup}
                                 dispatch={dispatchSetup}
                                 memoryStateError={training.memoryStateError}
-                                onStart={training.startConfiguredTraining}
-                                onWriting={() => navigate(REVIEW_ROUTE_PATHS.writing)}
+                                onStart={startTraining}
                             />
                         )}
 

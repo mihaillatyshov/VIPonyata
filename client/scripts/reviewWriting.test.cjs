@@ -9,7 +9,12 @@ const load = (path, imports = {}) => {
     const exports = {};
     vm.runInNewContext(
         ts.transpileModule(readFileSync(resolve(__dirname, path), "utf8"), {
-            compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+            fileName: path,
+            compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                target: ts.ScriptTarget.ES2022,
+                jsx: ts.JsxEmit.ReactJSX,
+            },
         }).outputText,
         {
             exports,
@@ -23,13 +28,113 @@ const load = (path, imports = {}) => {
     return exports;
 };
 const comparison = load("../src/components/Quizlet/writingComparison.ts");
-const { getReviewWritingWords, getReviewWritingStats, toggleReviewWritingTopics, getReviewWritingSlotCount } = load(
-    "../src/components/Review/Writing/reviewWritingModel.ts",
-    {
-        "components/Quizlet/writingComparison": comparison,
-    },
-);
+const {
+    getReviewWritingWords,
+    getSelectedReviewWritingWords,
+    getReviewWritingStats,
+    toggleReviewWritingTopics,
+    getReviewWritingSlotCount,
+    getReviewWritingAutoRecognizeSlots,
+} = load("../src/components/Review/Writing/reviewWritingModel.ts", {
+    "components/Quizlet/writingComparison": comparison,
+});
 const { readKoreanUnit, readJapaneseUnit } = load("../src/components/Handwriting/handwritingUnits.ts");
+
+test("Japanese kana recognize automatically while kanji wait for confirmation, including mixed words", () => {
+    assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("食べる", "ja")), [false, true, true]);
+    assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("カタカナ", "ja")), [true, true, true, true]);
+    assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("日本語", "ja")), [false, false, false]);
+    assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("行く / ゆく", "ja")), [false, true]);
+    assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("한글", "ko")), [true, true]);
+    assert.equal(comparison.shouldAutoRecognizeUnit("が", "ja"), true);
+    assert.equal(comparison.shouldAutoRecognizeUnit("ガ", "ja"), true);
+    assert.equal(comparison.shouldAutoRecognizeUnit("々", "ja"), false);
+});
+
+test("writing uses the shared topic selection and inherits each dictionary's language", () => {
+    const catalog = {
+        dictionaries: [
+            { id: 1, language: "ko" },
+            { id: 2, language: "ja" },
+        ],
+        topics: [
+            { id: 10, dictionary_id: 1 },
+            { id: 20, dictionary_id: 2 },
+        ],
+        words: [
+            { id: 1, topic_id: 10, word_jp: "한", ru: "один" },
+            { id: 2, topic_id: 20, word_jp: "日", ru: "день" },
+            { id: 3, topic_id: 20, word_jp: "", ru: "пусто" },
+        ],
+    };
+    assert.deepEqual(
+        Array.from(getSelectedReviewWritingWords(catalog, [10, 20]), (word) => [word.id, word.language]),
+        [
+            [2, "ja"],
+            [1, "ko"],
+        ],
+    );
+    assert.deepEqual(
+        Array.from(getSelectedReviewWritingWords(catalog, [20]), (word) => word.id),
+        [2],
+    );
+    assert.equal(getSelectedReviewWritingWords(catalog, []).length, 0);
+});
+
+test("Writing selects a mode without starting; the existing Start button launches it and topics persist", () => {
+    const training = load("../src/components/Review/reviewTraining.ts");
+    const { initialReviewSetupState, reviewSetupReducer } = load("../src/components/Review/reviewSetupReducer.ts", {
+        "./reviewTraining": training,
+    });
+    const { default: Setup } = load("../src/components/Review/ReviewTrainingSetup.tsx", {
+        "react/jsx-runtime": require("react/jsx-runtime"),
+        "./reviewTraining": training,
+        "./Writing/reviewWritingModel": { getSelectedReviewWritingWords },
+    });
+    const catalog = {
+        dictionaries: [{ id: 1, language: "ja" }],
+        topics: [{ id: 10, dictionary_id: 1 }],
+        words: [{ id: 1, topic_id: 10, word_jp: "日", ru: "день" }],
+    };
+    let setup = reviewSetupReducer(initialReviewSetupState, { type: "toggleTopic", topicId: 10 });
+    let starts = 0;
+    const render = () =>
+        Setup({
+            catalog,
+            setup,
+            dispatch: (action) => {
+                setup = reviewSetupReducer(setup, action);
+            },
+            memoryStateError: null,
+            onStart: () => starts++,
+        });
+    const nodes = (tree) => {
+        if (!tree || typeof tree !== "object") return [];
+        if (Array.isArray(tree)) return tree.flatMap(nodes);
+        return [tree, ...nodes(tree.props?.children)];
+    };
+    const button = (tree, label) => nodes(tree).find((node) => node.type === "button" && node.props.children === label);
+    button(render(), "Письмо").props.onClick();
+    assert.equal(starts, 0);
+    assert.equal(setup.writing, true);
+    assert.deepEqual(Array.from(setup.selectedTopicIds), [10]);
+    const writingTree = render();
+    assert.equal(button(writingTree, "Письмо").props["aria-pressed"], true);
+    assert(nodes(writingTree).some((node) => node.props?.selectedTopicIds === setup.selectedTopicIds));
+    assert.equal(
+        nodes(writingTree).some((node) => node.type === "select"),
+        false,
+    );
+    assert.equal(button(writingTree, "Начать тренировку").props.disabled, false);
+    button(writingTree, "Начать тренировку").props.onClick();
+    assert.equal(starts, 1);
+    button(render(), "По топикам").props.onClick();
+    assert.equal(setup.writing, false);
+    assert.deepEqual(Array.from(setup.selectedTopicIds), [10]);
+    button(render(), "Письмо").props.onClick();
+    setup = reviewSetupReducer(setup, { type: "toggleTopic", topicId: 10 });
+    assert.equal(button(render(), "Начать тренировку").props.disabled, true);
+});
 
 test("Japanese units retain kanji, small kana, dakuten and long vowels", () => {
     for (const input of ["日", "あ", "ア", "っ", "ゃ", "ー", "々", "が", "ヴ"]) {

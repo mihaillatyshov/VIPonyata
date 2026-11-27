@@ -5,6 +5,7 @@ export type ReviewRandomSessionSize = (typeof REVIEW_RANDOM_SESSION_SIZES)[numbe
 /** Настройки тренировки; живут, пока открыт раздел, и переживают переходы между вкладками. */
 export interface ReviewSetupState {
     mode: ReviewTrainingMode;
+    writing: boolean;
     randomCount: ReviewRandomSessionSize;
     direction: TrainingSession["direction"];
     speakJpAfterFlip: boolean;
@@ -15,6 +16,7 @@ export interface ReviewSetupState {
 
 export type ReviewSetupAction =
     | { type: "setMode"; mode: ReviewTrainingMode }
+    | { type: "setWriting" }
     | { type: "setRandomCount"; count: ReviewRandomSessionSize }
     | { type: "setDirection"; direction: TrainingSession["direction"] }
     | { type: "setSpeakJpAfterFlip"; enabled: boolean }
@@ -27,6 +29,7 @@ export type ReviewSetupAction =
 
 export const initialReviewSetupState: ReviewSetupState = {
     mode: "topics",
+    writing: false,
     randomCount: 50,
     direction: "jp_to_ru",
     speakJpAfterFlip: false,
@@ -38,7 +41,9 @@ export const initialReviewSetupState: ReviewSetupState = {
 export const reviewSetupReducer = (state: ReviewSetupState, action: ReviewSetupAction): ReviewSetupState => {
     switch (action.type) {
         case "setMode":
-            return { ...state, mode: action.mode };
+            return { ...state, mode: action.mode, writing: false };
+        case "setWriting":
+            return { ...state, writing: true };
         case "setRandomCount":
             return { ...state, randomCount: action.count };
         case "toggleExcludedDictionary":

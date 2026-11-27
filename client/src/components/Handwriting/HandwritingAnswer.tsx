@@ -6,6 +6,7 @@ import CanvasGuides from "./CanvasGuides";
 import HandwritingSuccessCheck from "./HandwritingSuccessCheck";
 import { drawInkStroke, type InkPoint } from "./inkStroke";
 import type { HandwritingLanguage } from "./languages";
+import TracingGuide from "./TracingGuide";
 import { useDrawingCanvas } from "./useDrawingCanvas";
 import { useInkUndo } from "./useInkUndo";
 import { useRecognition } from "./useRecognition";
@@ -26,10 +27,13 @@ export default function HandwritingAnswer({
     language,
     engine,
     slotCount,
+    autoRecognizeSlots,
     action,
     prepareSubmitRef,
     correctionAccepted,
     correctionSlots,
+    correctionTargets,
+    correction,
     feedback,
 }: Props) {
     const [slots, setSlots] = useState<Slot[]>(() =>
@@ -71,6 +75,7 @@ export default function HandwritingAnswer({
         setRevision(nextRevision);
     });
     const blocked = readOnly || busy || drawing.drawing || slots[active].locked;
+    const autoRecognizeSlot = (index: number) => autoRecognizeSlots?.[index] ?? language.autoRecognize;
     useInkUndo(drawing.undo, !blocked && drawing.count > 0);
     const complete = slots.every((slot, index) =>
         Boolean(slot.text || (index === active ? drawing.count > 0 : slot.strokes.length > 0)),
@@ -184,7 +189,11 @@ export default function HandwritingAnswer({
             if (readOnly || busy || drawing.drawing || pending.current || engine.status !== "ready") return;
             const candidates = snapshot();
             const dirty = (slot: Slot, index: number) =>
-                !slot.locked && !slot.text && slot.strokes.length > 0 && attempted.current.get(index) !== slot.revision;
+                autoRecognizeSlot(index) &&
+                !slot.locked &&
+                !slot.text &&
+                slot.strokes.length > 0 &&
+                attempted.current.get(index) !== slot.revision;
             const index = dirty(candidates[activeRef.current], activeRef.current)
                 ? activeRef.current
                 : candidates.findIndex(dirty);
@@ -197,10 +206,11 @@ export default function HandwritingAnswer({
 
     useEffect(() => {
         if (engine.status === "loading") attempted.current.clear();
+        if (!language.autoRecognize && !autoRecognizeSlots?.some(Boolean)) return;
         if (readOnly || busy || drawing.drawing || engine.status !== "ready") return;
         const timer = window.setTimeout(() => automatic.current(), 500);
         return () => window.clearTimeout(timer);
-    }, [revision, active, drawing.drawing, busy, readOnly, engine.status]);
+    }, [revision, active, drawing.drawing, busy, readOnly, engine.status, language.autoRecognize, autoRecognizeSlots]);
 
     const selectSlot = (index: number) => {
         if (blocked || slots[index].locked || index === active) return;
@@ -211,7 +221,17 @@ export default function HandwritingAnswer({
         setWarning("");
     };
 
-    const nextSlot = () => {
+    const nextSlot = async () => {
+        if (blocked) return;
+        if (!language.autoRecognize) {
+            if (engine.status !== "ready") return;
+            setBusy(true);
+            try {
+                if (!(await recognizeIndex(activeRef.current)) || !mounted.current) return;
+            } finally {
+                if (mounted.current) setBusy(false);
+            }
+        }
         const next = slotsRef.current.findIndex((slot, index) => index > active && !slot.locked);
         selectSlot(next < 0 ? slotsRef.current.findIndex((slot) => !slot.locked) : next);
     };
@@ -277,6 +297,9 @@ export default function HandwritingAnswer({
                         aria-disabled={readOnly || busy || slots[active].locked}
                     />
                     <CanvasGuides />
+                    {correction && !correctionAccepted && !slots[active].locked && correctionTargets?.[active] && (
+                        <TracingGuide text={correctionTargets[active]} language={language.id} />
+                    )}
                 </div>
                 <div className="handwriting-controls">
                     <button
@@ -301,7 +324,11 @@ export default function HandwritingAnswer({
                             type="button"
                             className="btn handwriting-next"
                             onClick={nextSlot}
-                            disabled={blocked || (!drawing.count && !slots[active].text)}
+                            disabled={
+                                blocked ||
+                                (!drawing.count && !slots[active].text) ||
+                                (!language.autoRecognize && engine.status !== "ready")
+                            }
                         >
                             Следующий
                         </button>

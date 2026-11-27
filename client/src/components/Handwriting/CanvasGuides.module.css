@@ -8,3 +8,6 @@
     pointer-events: none;
     user-select: none;
 }
+.tracing {
+    opacity: 0.16;
+}

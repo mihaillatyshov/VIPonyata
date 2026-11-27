@@ -7,12 +7,9 @@ const vm = require("node:vm");
 const ts = require("typescript");
 const exportsObject = {};
 vm.runInNewContext(
-    ts.transpileModule(
-        readFileSync(resolve(__dirname, "../src/components/Quizlet/writingComparison.ts"), "utf8"),
-        {
-            compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-        },
-    ).outputText,
+    ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Quizlet/writingComparison.ts"), "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
     { exports: exportsObject },
 );
 const { compareWritingAnswer, getWritingComparison, isWritingCorrectionCorrect } = exportsObject;
@@ -91,11 +88,12 @@ test("empty answers and missing or extra suffixes retain all symbols", () => {
 
 // Exercise the actual component handlers with a minimal hook/JSX host. No DOM
 // emulation or additional runner is needed for these state-transition checks.
-const writingExercise = (isCorrect = false, isLastWord = true, instruction) => {
+const writingExercise = (isCorrect = false, isLastWord = true, instruction, handwriting = false) => {
     const state = [];
     let cursor = 0;
     let calls = 0;
     let completed = 0;
+    let handwritingProps;
     const react = {
         useState(initial) {
             const index = cursor++;
@@ -114,16 +112,13 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction) => {
     const jsx = (type, props) => ({ type, props });
     const component = {};
     vm.runInNewContext(
-        ts.transpileModule(
-            readFileSync(resolve(__dirname, "../src/components/Quizlet/WritingExercise.tsx"), "utf8"),
-            {
-                compilerOptions: {
-                    module: ts.ModuleKind.CommonJS,
-                    target: ts.ScriptTarget.ES2022,
-                    jsx: ts.JsxEmit.ReactJSX,
-                },
+        ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Quizlet/WritingExercise.tsx"), "utf8"), {
+            compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                target: ts.ScriptTarget.ES2022,
+                jsx: ts.JsxEmit.ReactJSX,
             },
-        ).outputText,
+        }).outputText,
         {
             exports: component,
             require: (name) => {
@@ -136,6 +131,14 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction) => {
         },
     );
     const props = {
+        ...(handwriting
+            ? {
+                  renderInput: (inputProps) => {
+                      handwritingProps = inputProps;
+                      return null;
+                  },
+              }
+            : {}),
         instruction,
         words: [{ id: 1, ru: "убираться", word_jp: "そうじする", char_jp: "掃除する", is_correct: false }],
         queue: [1],
@@ -171,18 +174,25 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction) => {
     };
     render();
     return {
-        submittedAnswer: () => find((node) => node.props?.symbols)?.props.symbols.map(({ text }) => text).join(""),
+        handwriting: () => handwritingProps,
+        submittedAnswer: () =>
+            find((node) => node.props?.symbols)
+                ?.props.symbols.map(({ text }) => text)
+                .join(""),
         instruction: () => find((node) => node.props?.className === "writing-card-instruction").props.children,
         input: () => find((node) => node.type === "input")?.props,
         next: () => find((node) => node.type === "button" && node.props.type === "button")?.props,
-        nextInCorrectionRow: () => Boolean(find(
-            (node) => node.type === "button" && node.props.type === "button",
-            find((node) => node.props?.className === "writing-entry-row writing-correction-row") ?? null,
-        )),
-        shake: () =>
-            find((node) => node.props?.className?.startsWith("writing-input-wrapper")).props.className,
+        nextInCorrectionRow: () =>
+            Boolean(
+                find(
+                    (node) => node.type === "button" && node.props.type === "button",
+                    find((node) => node.props?.className === "writing-entry-row writing-correction-row") ?? null,
+                ),
+            ),
+        shake: () => find((node) => node.props?.className?.startsWith("writing-input-wrapper")).props.className,
         change(value) {
-            this.input().onChange({ target: { value } });
+            if (handwriting) handwritingProps.onChange(value);
+            else this.input().onChange({ target: { value } });
             render();
         },
         async submit() {
@@ -198,6 +208,21 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction) => {
         },
     };
 };
+
+test("tracing hints appear only during correction and do not fill mistaken answer slots", async () => {
+    const exercise = writingExercise(false, true, undefined, true);
+    assert.equal(exercise.handwriting().correctionTargets, null);
+    exercise.change("そうちする");
+    await exercise.submit();
+    assert.equal(exercise.handwriting().correction, true);
+    assert.equal(exercise.handwriting().correctionTargets.join(""), "そうじする");
+    assert.equal(exercise.handwriting().correctionSlots[2], null);
+    assert.equal(exercise.handwriting().value, "");
+    exercise.change("そうじする");
+    await exercise.submit();
+    assert.equal(exercise.handwriting().correctionAccepted, true);
+    assert.equal(exercise.handwriting().correctionTargets, null);
+});
 
 test("teacher instruction replaces the default and remains visible after checking", async () => {
     assert.equal(writingExercise().instruction(), "переведи");

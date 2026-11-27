@@ -9,6 +9,7 @@ import {
     ReviewTrainingMode,
     TrainingSession,
 } from "./reviewTraining";
+import { getSelectedReviewWritingWords } from "./Writing/reviewWritingModel";
 
 const MODE_OPTIONS: Array<{ mode: ReviewTrainingMode; label: string }> = [
     { mode: "topics", label: "По топикам" },
@@ -112,22 +113,15 @@ interface ReviewTrainingSetupProps {
     dispatch: Dispatch<ReviewSetupAction>;
     memoryStateError: string | null;
     onStart: () => void;
-    onWriting: () => void;
 }
 
-const ReviewTrainingSetup = ({
-    catalog,
-    setup,
-    dispatch,
-    memoryStateError,
-    onStart,
-    onWriting,
-}: ReviewTrainingSetupProps) => {
+const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onStart }: ReviewTrainingSetupProps) => {
     const nonFrozenWordsCount = getRandomReviewWords(catalog.words, catalog.topics, setup.excludedDictionaryIds).length;
-    const trainingWordCount =
-        setup.mode === "topics"
-            ? catalog.words.filter((word) => setup.selectedTopicIds.includes(word.topic_id)).length
-            : Math.min(setup.randomCount, nonFrozenWordsCount);
+    const trainingWordCount = setup.writing
+        ? getSelectedReviewWritingWords(catalog, setup.selectedTopicIds).length
+        : setup.mode === "topics"
+          ? catalog.words.filter((word) => setup.selectedTopicIds.includes(word.topic_id)).length
+          : Math.min(setup.randomCount, nonFrozenWordsCount);
 
     return (
         <>
@@ -137,66 +131,81 @@ const ReviewTrainingSetup = ({
                         <button
                             key={option.mode}
                             type="button"
-                            className={toggleButtonClass(setup.mode === option.mode)}
+                            className={toggleButtonClass(!setup.writing && setup.mode === option.mode)}
+                            aria-pressed={!setup.writing && setup.mode === option.mode}
                             onClick={() => dispatch({ type: "setMode", mode: option.mode })}
                         >
                             {option.label}
                         </button>
                     ))}
-                    <button type="button" className={toggleButtonClass(false)} onClick={onWriting}>
+                    <button
+                        type="button"
+                        className={toggleButtonClass(setup.writing)}
+                        aria-pressed={setup.writing}
+                        onClick={() => dispatch({ type: "setWriting" })}
+                    >
                         Письмо
                     </button>
                 </div>
 
-                <div className="review-direction-toggle">
-                    {DIRECTION_OPTIONS.map((option) => (
-                        <button
-                            key={option.direction}
-                            type="button"
-                            className={toggleButtonClass(setup.direction === option.direction)}
-                            onClick={() => dispatch({ type: "setDirection", direction: option.direction })}
-                        >
-                            {option.label}
-                        </button>
-                    ))}
-                </div>
+                {!setup.writing && (
+                    <>
+                        <div className="review-direction-toggle">
+                            {DIRECTION_OPTIONS.map((option) => (
+                                <button
+                                    key={option.direction}
+                                    type="button"
+                                    className={toggleButtonClass(setup.direction === option.direction)}
+                                    onClick={() => dispatch({ type: "setDirection", direction: option.direction })}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
 
-                <div className="form-check mt-3 mb-0">
-                    <input
-                        className="form-check-input"
-                        id="reviewSpeakJpAfterFlip"
-                        type="checkbox"
-                        checked={setup.speakJpAfterFlip}
-                        onChange={(event) => {
-                            dispatch({ type: "setSpeakJpAfterFlip", enabled: event.target.checked });
-                            event.target.blur();
-                        }}
-                    />
-                    <label className="form-check-label" htmlFor="reviewSpeakJpAfterFlip">
-                        Озвучка слова после переворота
-                    </label>
-                </div>
+                        <div className="form-check mt-3 mb-0">
+                            <input
+                                className="form-check-input"
+                                id="reviewSpeakJpAfterFlip"
+                                type="checkbox"
+                                checked={setup.speakJpAfterFlip}
+                                onChange={(event) => {
+                                    dispatch({ type: "setSpeakJpAfterFlip", enabled: event.target.checked });
+                                    event.target.blur();
+                                }}
+                            />
+                            <label className="form-check-label" htmlFor="reviewSpeakJpAfterFlip">
+                                Озвучка слова после переворота
+                            </label>
+                        </div>
 
-                <div className="form-check mt-2 mb-0">
-                    <input
-                        className="form-check-input"
-                        id="reviewAutoSpeakCards"
-                        type="checkbox"
-                        checked={setup.autoSpeakCards}
-                        onChange={(event) => {
-                            dispatch({ type: "setAutoSpeakCards", enabled: event.target.checked });
-                            event.target.blur();
-                        }}
-                    />
-                    <label className="form-check-label" htmlFor="reviewAutoSpeakCards">
-                        Автоозвучка
-                    </label>
-                </div>
-
+                        <div className="form-check mt-2 mb-0">
+                            <input
+                                className="form-check-input"
+                                id="reviewAutoSpeakCards"
+                                type="checkbox"
+                                checked={setup.autoSpeakCards}
+                                onChange={(event) => {
+                                    dispatch({ type: "setAutoSpeakCards", enabled: event.target.checked });
+                                    event.target.blur();
+                                }}
+                            />
+                            <label className="form-check-label" htmlFor="reviewAutoSpeakCards">
+                                Автоозвучка
+                            </label>
+                        </div>
+                    </>
+                )}
+                {setup.writing && (
+                    <p className="small text-muted mt-3 mb-0">
+                        Напишите ответ по одному символу. Язык распознавания определяется по словарю каждого слова. Для
+                        корейского один символ — целый слоговой блок.
+                    </p>
+                )}
                 {memoryStateError && <div className="alert alert-warning mt-3 mb-0">{memoryStateError}</div>}
             </section>
 
-            {setup.mode === "topics" ? (
+            {setup.writing || setup.mode === "topics" ? (
                 <TopicsPicker catalog={catalog} selectedTopicIds={setup.selectedTopicIds} dispatch={dispatch} />
             ) : (
                 <section className="review-training-panel">
@@ -259,7 +268,7 @@ const ReviewTrainingSetup = ({
                         Начать тренировку
                     </button>
                     <div className="review-training-selected-count">
-                        {setup.mode === "topics" ? "Выбрано карточек:" : "Размер сессии:"}{" "}
+                        {setup.writing || setup.mode === "topics" ? "Выбрано карточек:" : "Размер сессии:"}{" "}
                         <span>{trainingWordCount}</span>
                     </div>
                 </div>
