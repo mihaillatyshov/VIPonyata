@@ -3,6 +3,12 @@
 Browser-only recognition used by Review's writing mode
 at `/review/training/writing`. Drawing/recognition lives in `components/Handwriting/`.
 
+Unfinished writing sessions, including current strokes, recognized slots, first
+answers, correction state, word order and elapsed active time, are saved in the
+browser's localStorage under `review_active_writing_v1`. Review offers Continue
+or Finish after reloading. Finishing removes the active saved session. These
+snapshots stay on the device; they are not uploaded for recognition.
+
 Correction tracing uses a separate, transparent display-only canvas above the ink
 canvas. The current correct symbol is shown in light gray for the user to trace.
 Neither the guide pixels nor the reference text are sent to the recognition

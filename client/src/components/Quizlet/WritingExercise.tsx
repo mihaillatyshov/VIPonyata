@@ -50,6 +50,13 @@ type WritingFeedback = TQuizletWritingAnswerResult & {
     isLastWord: boolean;
 };
 
+export interface WritingExerciseSnapshot {
+    answer: string;
+    feedback: WritingFeedback | null;
+    correctionAccepted: boolean;
+    lastAnsweredId: number | null;
+}
+
 /** Подсказка, почему ответ не отправлен (не засчитывается как ошибка). */
 const getInputWarning = (answer: string): string | null => {
     if (KANJI_RE.test(answer)) {
@@ -62,6 +69,8 @@ const getInputWarning = (answer: string): string | null => {
 };
 
 interface Props {
+    initialSnapshot?: WritingExerciseSnapshot;
+    onSnapshot?: (snapshot: WritingExerciseSnapshot) => void;
     instruction?: string | null;
     words: WritingWord[];
     queue: number[];
@@ -99,6 +108,8 @@ const HighlightedAnswer = ({ symbols, language }: { symbols: WritingSymbol[]; la
 );
 
 const WritingExercise = ({
+    initialSnapshot,
+    onSnapshot,
     instruction = "переведи",
     words,
     queue,
@@ -117,16 +128,16 @@ const WritingExercise = ({
     validateInput = getInputWarning,
     language = "ja",
 }: Props) => {
-    const [answer, setAnswer] = useState("");
-    const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
+    const [answer, setAnswer] = useState(initialSnapshot?.answer ?? "");
+    const [feedback, setFeedback] = useState<WritingFeedback | null>(initialSnapshot?.feedback ?? null);
     const [warning, setWarning] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
     const [inputReady, setInputReady] = useState(true);
-    const [correctionAccepted, setCorrectionAccepted] = useState(false);
+    const [correctionAccepted, setCorrectionAccepted] = useState(initialSnapshot?.correctionAccepted ?? false);
     const [retryFailed, setRetryFailed] = useState(false);
     const [shake, setShake] = useState(0);
     // Слово, на которое только что ответили: пока сессия перезапрашивается, оно ещё может стоять первым в очереди.
-    const [lastAnsweredId, setLastAnsweredId] = useState<number | null>(null);
+    const [lastAnsweredId, setLastAnsweredId] = useState<number | null>(initialSnapshot?.lastAnsweredId ?? null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const nextButtonRef = useRef<HTMLButtonElement | null>(null);
     const prepareSubmitRef = useRef<(() => Promise<string | null>) | null>(null);
@@ -143,6 +154,10 @@ const WritingExercise = ({
         () => (feedback === null ? null : getWritingComparison(feedback.answer, feedback.word_jp, feedback.char_jp)),
         [feedback],
     );
+
+    useEffect(() => {
+        onSnapshot?.({ answer, feedback, correctionAccepted, lastAnsweredId });
+    }, [answer, feedback, correctionAccepted, lastAnsweredId, onSnapshot]);
 
     useEffect(() => {
         if (feedback !== null && !needsCorrection) {

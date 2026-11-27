@@ -38,7 +38,10 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
     );
 
     return (
-        <div className="quizlet-session-shell p-3 " {...state.interactionProps}>
+        <div
+            className={`quizlet-session-shell ${session.is_finished ? "quizlet-session-results" : "p-3"}`}
+            {...state.interactionProps}
+        >
             {!session.is_finished && !KNOWN_QUIZ_TYPES.includes(session.quiz_type) && (
                 <div className="mb-3">
                     <div className="training-session-header-shell">{header}</div>

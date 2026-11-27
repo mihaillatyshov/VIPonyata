@@ -1,26 +1,41 @@
 import type { TQuizletSessionWord } from "models/TQuizlet";
 
 import styles from "./shared/TrainingResults.module.css";
+import { useExpandableMistakes } from "./shared/useExpandableMistakes";
 import { getWritingComparison } from "./writingComparison";
 
 export default function QuizletWritingMistakes({ words }: { words: TQuizletSessionWord[] }) {
+    const { visibleItems, bodyId, moreButton } = useExpandableMistakes(words);
     return (
         <div className={styles.mistakes}>
-            <table aria-label="Ошибки и невыполненные задания">
+            <h3 className={styles.mistakesTitle}>Твои ошибки ({words.length})</h3>
+            <table className={styles.dictionaryMistakes} aria-label="Ошибки и невыполненные задания">
                 <thead>
                     <tr>
-                        <th scope="col">Перевод</th>
+                        <th scope="col">Кана</th>
                         <th scope="col">Твой ответ</th>
-                        <th scope="col">Верно</th>
+                        <th scope="col">Перевод</th>
+                        <th scope="col">Кандзи</th>
                     </tr>
                 </thead>
-                <tbody>
-                    {words.map((word) => {
+                <tbody id={bodyId}>
+                    {visibleItems.map((word) => {
                         const hasAnswer = word.writing_answer != null;
                         const comparison = getWritingComparison(word.writing_answer ?? "", word.word_jp, null);
                         return (
                             <tr key={word.id}>
-                                <td>{word.ru}</td>
+                                <td lang="ja">
+                                    {comparison.target.length
+                                        ? comparison.target.map((symbol, index) => (
+                                              <span
+                                                  key={index}
+                                                  className={symbol.correct ? undefined : styles.correctSymbol}
+                                              >
+                                                  {symbol.text}
+                                              </span>
+                                          ))
+                                        : "—"}
+                                </td>
                                 <td lang="ja">
                                     {hasAnswer ? (
                                         comparison.entered.length > 0 ? (
@@ -43,18 +58,14 @@ export default function QuizletWritingMistakes({ words }: { words: TQuizletSessi
                                         </span>
                                     )}
                                 </td>
-                                <td lang="ja">
-                                    {comparison.target.map((symbol, index) => (
-                                        <span key={index} className={symbol.correct ? undefined : styles.correctSymbol}>
-                                            {symbol.text}
-                                        </span>
-                                    ))}
-                                </td>
+                                <td>{word.ru}</td>
+                                <td lang="ja">{word.char_jp || "—"}</td>
                             </tr>
                         );
                     })}
                 </tbody>
             </table>
+            {moreButton}
         </div>
     );
 }

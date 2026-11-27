@@ -17,7 +17,8 @@ import { formatSessionStartDateTime, getReviewTrainingModeLabel, getReviewWordLa
 import ReviewTrainingResults from "./ReviewTrainingResults";
 import ReviewTrainingSetup from "./ReviewTrainingSetup";
 import { ReviewTrainingState, useReviewTraining } from "./useReviewTraining";
-import { getSelectedReviewWritingWords, type ReviewWritingWord } from "./Writing/reviewWritingModel";
+import { getSelectedReviewWritingWords } from "./Writing/reviewWritingModel";
+import { useReviewWritingTraining } from "./Writing/useReviewWritingTraining";
 
 import "components/Quizlet/FlashcardExercise.css";
 import "components/Quizlet/QuizletSessionResults.css";
@@ -56,15 +57,35 @@ const ReviewModeTabs = ({ activeKind }: { activeKind: ReviewRoute["kind"] }) => 
     );
 };
 
-const ReviewResumeBanner = ({ training, catalog }: { training: ReviewTrainingState; catalog: TReviewCatalog }) => {
-    const saved = training.savedTrainingSession;
+const ReviewResumeBanner = ({
+    training,
+    catalog,
+    writing,
+    onResumeWriting,
+}: {
+    training: ReviewTrainingState;
+    catalog: TReviewCatalog;
+    writing?: ReturnType<typeof useReviewWritingTraining>;
+    onResumeWriting?: (finish: boolean) => void;
+}) => {
+    const saved = writing
+        ? writing.savedSession && {
+              isFinished: false,
+              startedAt: writing.savedSession.startedAt,
+              topicIds: writing.savedSession.topicIds,
+              openedWordIds: writing.savedSession.answers.map((answer) => answer.wordId),
+              initialWordIds: writing.savedSession.words.map((word) => word.id),
+              mode: "topics" as const,
+          }
+        : training.savedTrainingSession;
+    const hasError = writing ? writing.hasError : training.hasSavedTrainingSessionError;
 
     if (training.trainingSession !== null) {
         return null;
     }
 
     if (saved === null || saved.isFinished) {
-        return training.hasSavedTrainingSessionError ? (
+        return hasError ? (
             <div className="review-library-container review-resume-banner">
                 <div className="alert alert-warning mb-0">Не удалось восстановить незавершенное повторение</div>
             </div>
@@ -83,23 +104,31 @@ const ReviewResumeBanner = ({ training, catalog }: { training: ReviewTrainingSta
                     <div>
                         <div className="fw-semibold mb-1">Есть незавершенное повторение</div>
                         <div className="small">
-                            Тип: {getReviewTrainingModeLabel(saved.mode)} • Прогресс: {saved.openedWordIds.length}/
-                            {saved.initialWordIds.length}
+                            Тип: {writing ? "Письмо" : getReviewTrainingModeLabel(saved.mode)} • Прогресс:{" "}
+                            {saved.openedWordIds.length}/{saved.initialWordIds.length}
                         </div>
                         <div className="small">Начало: {formatSessionStartDateTime(saved.startedAt)}</div>
                         {topicTitles.length > 0 && <div className="small">Темы: {topicTitles.join(", ")}</div>}
                     </div>
                     <div className="d-flex gap-2">
-                        <button type="button" className="btn btn-warning" onClick={training.continueSavedTraining}>
+                        <button
+                            type="button"
+                            className="btn btn-warning"
+                            onClick={writing ? () => onResumeWriting?.(false) : training.continueSavedTraining}
+                        >
                             Продолжить
                         </button>
-                        <button type="button" className="btn btn-outline-danger" onClick={training.finishSavedTraining}>
+                        <button
+                            type="button"
+                            className="btn btn-outline-danger"
+                            onClick={writing ? () => onResumeWriting?.(true) : training.finishSavedTraining}
+                        >
                             Завершить
                         </button>
                     </div>
                 </div>
             </div>
-            {training.hasSavedTrainingSessionError && (
+            {hasError && (
                 <div className="review-library-container review-resume-banner">
                     <div className="alert alert-warning mb-0">Не удалось восстановить незавершенное повторение</div>
                 </div>
@@ -112,19 +141,25 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const navigate = useNavigate();
     const { pathname, route } = useReviewRoute();
     const [setup, dispatchSetup] = useReducer(reviewSetupReducer, initialReviewSetupState);
-    const [writingWords, setWritingWords] = useState<ReviewWritingWord[] | null>(null);
     const [expandedHistoryEntryId, setExpandedHistoryEntryId] = useState<string | null>(null);
     const training = useReviewTraining(catalog, setup);
+    const writing = useReviewWritingTraining(catalog);
     const { trainingSession, currentWord } = training;
 
     const isSessionRoute = route.kind === "flashcards" || route.kind === "results";
 
     useEffect(() => {
-        if (route.kind === "writing" && !writingWords?.length) {
+        if (route.kind === "writing" && !writing.session) {
             dispatchSetup({ type: "setWriting" });
             navigate(REVIEW_ROUTE_PATHS.training, { replace: true });
         }
-    }, [route.kind, writingWords, navigate]);
+    }, [route.kind, writing.session, navigate]);
+
+    const resumeWriting = (finish: boolean) => {
+        writing.resume(finish);
+        dispatchSetup({ type: "setWriting" });
+        navigate(REVIEW_ROUTE_PATHS.writing);
+    };
 
     const startTraining = () => {
         if (!setup.writing) {
@@ -133,7 +168,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
         }
         const words = getSelectedReviewWritingWords(catalog, setup.selectedTopicIds);
         if (!words.length) return;
-        setWritingWords(words);
+        writing.start(words, setup.selectedTopicIds);
         navigate(REVIEW_ROUTE_PATHS.writing);
     };
 
@@ -191,13 +226,23 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
         return (
             <div className="container review-page">
                 <Suspense fallback={<Loading />}>
-                    {writingWords && writingWords.length > 0 && (
+                    {writing.session && (
                         <ReviewWritingTrainer
-                            words={writingWords}
-                            onBack={() => navigate(REVIEW_ROUTE_PATHS.training)}
+                            key={writing.session.startedAt}
+                            initialProgress={writing.session}
+                            onProgress={writing.persist}
+                            onBack={() => {
+                                writing.close();
+                                navigate(REVIEW_ROUTE_PATHS.training);
+                            }}
                         />
                     )}
                 </Suspense>
+                {writing.hasError && (
+                    <p className="alert alert-warning" role="alert">
+                        Не удалось сохранить прогресс письма. Не закрывайте страницу до завершения тренировки.
+                    </p>
+                )}
             </div>
         );
     }
@@ -206,6 +251,14 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
         <div className="container review-page">
             {!isSessionRoute && <ReviewModeTabs activeKind={route.kind} />}
             {!isSessionRoute && <ReviewResumeBanner training={training} catalog={catalog} />}
+            {!isSessionRoute && (
+                <ReviewResumeBanner
+                    training={training}
+                    catalog={catalog}
+                    writing={writing}
+                    onResumeWriting={resumeWriting}
+                />
+            )}
 
             {renderLibrary()}
 

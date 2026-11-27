@@ -39,7 +39,7 @@ test("empty and fully correct sessions have no words to retry", () => {
     }
 });
 
-test("writing results show the entered answer and reading without kanji", () => {
+test("Quizlet results separate dictionary columns and retain entered writing answers", () => {
     const React = require("react");
     const { renderToStaticMarkup } = require("react-dom/server");
     const load = (file, imports = {}) => {
@@ -57,7 +57,11 @@ test("writing results show the entered answer and reading without kanji", () => 
         return exports;
     };
     const comparison = load("../src/components/Quizlet/writingComparison.ts");
+    const expandable = load("../src/components/Quizlet/shared/useExpandableMistakes.tsx", {
+        "./TrainingResults.module.css": { default: {} },
+    });
     const { default: Mistakes } = load("../src/components/Quizlet/QuizletWritingMistakes.tsx", {
+        "./shared/useExpandableMistakes": expandable,
         "./writingComparison": comparison,
         "./shared/TrainingResults.module.css": { default: {} },
     });
@@ -72,9 +76,33 @@ test("writing results show the entered answer and reading without kanji", () => 
     };
     const html = renderToStaticMarkup(React.createElement(Mistakes, { words: [word] }));
     const plain = html.replace(/<[^>]+>/g, "");
-    assert.match(plain, /ПереводТвой ответВерно/);
-    assert.match(plain, /естьたべたたべる/);
-    assert.doesNotMatch(plain, /食べる/);
+    assert.match(plain, /КанаТвой ответПереводКандзи/);
+    assert.match(plain, /たべるたべたесть食べる/);
+
+    const { default: Results } = load("../src/components/Quizlet/QuizletSessionResults.tsx", {
+        "./QuizletWritingMistakes": { __esModule: true, default: Mistakes },
+        "./sessionResultsModel": { getQuizletResultsStats },
+        "./shared/TrainingResults": { __esModule: true, default: ({ details }) => details },
+        "./shared/TrainingResults.module.css": { default: {} },
+        "./shared/useExpandableMistakes": expandable,
+    });
+    for (const quizType of ["flashcards", "pair"]) {
+        const output = renderToStaticMarkup(React.createElement(Results, { quizType, words: [word] }));
+        assert.match(output.replace(/<[^>]+>/g, ""), /КандзиКанаПеревод/);
+        assert.match(output, /bi-x-lg/);
+        assert.doesNotMatch(output.replace(/<span class="visually-hidden">.*?<\/span>/g, ""), /Результат|>Ошибка<|>Не выполнено</);
+        assert.match(output.replace(/<[^>]+>/g, ""), /食べるたべるесть/);
+    }
+
+    const many = renderToStaticMarkup(
+        React.createElement(Mistakes, {
+            words: Array.from({ length: 7 }, (_, index) => ({ ...word, id: index + 1 })),
+        }),
+    );
+    assert.equal((many.match(/<tr>/g) ?? []).length, 7); // Header plus six visible mistakes.
+    assert.match(many, /Ещё/);
+    assert.match(many, /aria-expanded="false"/);
+    assert.doesNotMatch(html, /Ещё/);
 
     for (const [answer, attempts, expected] of [
         [null, 1, "Ответ не сохранён"],
@@ -88,4 +116,49 @@ test("writing results show the entered answer and reading without kanji", () => 
         );
         assert.ok(output.includes(expected));
     }
+});
+
+test("mistakes expand beyond six and collapse without changing the source list", () => {
+    let expanded = false;
+    const exports = {};
+    vm.runInNewContext(
+        ts.transpileModule(
+            readFileSync(resolve(__dirname, "../src/components/Quizlet/shared/useExpandableMistakes.tsx"), "utf8"),
+            { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+        ).outputText,
+        {
+            exports,
+            require: (name) => {
+                if (name === "react")
+                    return {
+                        useId: () => "mistakes-body",
+                        useState: () => [
+                            expanded,
+                            (update) => {
+                                expanded = update(expanded);
+                            },
+                        ],
+                    };
+                if (name.endsWith(".css")) return { default: {} };
+                return require(name);
+            },
+        },
+    );
+    const { useExpandableMistakes } = exports;
+    for (const length of [0, 6]) {
+        const result = useExpandableMistakes(Array.from({ length }, (_, i) => i));
+        assert.equal(result.visibleItems.length, length);
+        assert.equal(result.moreButton, null);
+    }
+    const words = Array.from({ length: 9 }, (_, i) => i);
+    let result = useExpandableMistakes(words);
+    assert.equal(result.visibleItems.length, 6);
+    assert.equal(result.moreButton.props["aria-controls"], result.bodyId);
+    result.moreButton.props.onClick();
+    result = useExpandableMistakes(words);
+    assert.equal(result.visibleItems.length, 9);
+    assert.equal(result.moreButton.props["aria-expanded"], true);
+    result.moreButton.props.onClick();
+    assert.equal(useExpandableMistakes(words).visibleItems.length, 6);
+    assert.equal(words.length, 9);
 });

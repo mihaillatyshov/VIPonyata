@@ -15,9 +15,15 @@ interface Props extends WritingInputProps {
     language: HandwritingLanguage;
     engine: ReturnType<typeof useRecognition>;
     slotCount: number;
+    initialDraft?: HandwritingDraft;
+    onDraft?: (draft: HandwritingDraft) => void;
 }
 
 type Slot = { text: string; strokes: InkPoint[][]; locked: boolean; revision: number };
+export interface HandwritingDraft {
+    slots: Slot[];
+    active: number;
+}
 const answerOf = (slots: Slot[]) => slots.map((slot) => slot.text).join("");
 
 export default function HandwritingAnswer({
@@ -27,6 +33,8 @@ export default function HandwritingAnswer({
     language,
     engine,
     slotCount,
+    initialDraft,
+    onDraft,
     autoRecognizeSlots,
     action,
     prepareSubmitRef,
@@ -36,21 +44,25 @@ export default function HandwritingAnswer({
     correction,
     feedback,
 }: Props) {
-    const [slots, setSlots] = useState<Slot[]>(() =>
-        correctionSlots
-            ? correctionSlots.map((text) => ({ text: text ?? "", strokes: [], locked: text !== null, revision: 0 }))
-            : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false, revision: 0 })),
+    const [slots, setSlots] = useState<Slot[]>(
+        () =>
+            initialDraft?.slots ??
+            (correctionSlots
+                ? correctionSlots.map((text) => ({ text: text ?? "", strokes: [], locked: text !== null, revision: 0 }))
+                : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false, revision: 0 }))),
     );
-    const [active, setActive] = useState(() =>
-        Math.max(
-            0,
-            slots.findIndex((slot) => !slot.locked),
-        ),
+    const [active, setActive] = useState(
+        () =>
+            initialDraft?.active ??
+            Math.max(
+                0,
+                slots.findIndex((slot) => !slot.locked),
+            ),
     );
     const [warning, setWarning] = useState("");
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
-    const sequence = useRef(0);
+    const sequence = useRef(Math.max(0, ...slots.map((slot) => slot.revision)));
     const slotsRef = useRef(slots);
     const activeRef = useRef(active);
     const pending = useRef<Promise<string | null> | null>(null);
@@ -74,6 +86,26 @@ export default function HandwritingAnswer({
         updateSlots(updated);
         setRevision(nextRevision);
     });
+    const drawingRef = useRef(drawing);
+    const initialDraftRef = useRef(initialDraft);
+    useLayoutEffect(() => {
+        drawingRef.current = drawing;
+    });
+    useEffect(() => {
+        const saved = initialDraftRef.current;
+        if (saved) drawingRef.current.restoreStrokes(saved.slots[saved.active].strokes);
+        // Restore once; subsequent updates are owned by the drawing canvas.
+    }, []);
+    useEffect(() => {
+        if (!drawing.drawing) {
+            onDraft?.({
+                slots: slots.map((slot, index) =>
+                    index === active ? { ...slot, strokes: drawingRef.current.getStrokes() } : slot,
+                ),
+                active,
+            });
+        }
+    }, [slots, active, drawing.drawing, onDraft]);
     const blocked = readOnly || busy || drawing.drawing || slots[active].locked;
     const autoRecognizeSlot = (index: number) => autoRecognizeSlots?.[index] ?? language.autoRecognize;
     useInkUndo(drawing.undo, !blocked && drawing.count > 0);

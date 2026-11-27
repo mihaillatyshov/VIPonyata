@@ -29,7 +29,6 @@ const PAGE_TITLES: Partial<Record<StudentQuizletRoute["kind"], string>> = {
     setup: "トレーニング",
     progress: "私の結果",
     flashcards: "フラッシュカード",
-    results: "スコア",
     pairs: "ペア",
     writing: "書き取り",
 };
@@ -198,7 +197,7 @@ const StudentQuizlet = () => {
 
     return (
         <div className="container">
-            {!isDictionaryRoute && (
+            {!isDictionaryRoute && route.kind !== "results" && !session?.is_finished && (
                 <PageTitle title={PAGE_TITLES[route.kind] ?? "ワードラボ"} urlBack={getPageBackUrl(route)} />
             )}
 

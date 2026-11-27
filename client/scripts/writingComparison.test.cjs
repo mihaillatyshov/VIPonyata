@@ -88,7 +88,7 @@ test("empty answers and missing or extra suffixes retain all symbols", () => {
 
 // Exercise the actual component handlers with a minimal hook/JSX host. No DOM
 // emulation or additional runner is needed for these state-transition checks.
-const writingExercise = (isCorrect = false, isLastWord = true, instruction, handwriting = false) => {
+const writingExercise = (isCorrect = false, isLastWord = true, instruction, handwriting = false, initialSnapshot) => {
     const state = [];
     let cursor = 0;
     let calls = 0;
@@ -131,6 +131,7 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction, hand
         },
     );
     const props = {
+        initialSnapshot,
         ...(handwriting
             ? {
                   renderInput: (inputProps) => {
@@ -208,6 +209,33 @@ const writingExercise = (isCorrect = false, isLastWord = true, instruction, hand
         },
     };
 };
+
+test("a resumed writing correction retains the first answer and can be completed without submitting it again", async () => {
+    const snapshot = {
+        answer: "",
+        correctionAccepted: false,
+        lastAnsweredId: 1,
+        feedback: {
+            word: { id: 1, ru: "убираться", is_correct: false },
+            answer: "そうちする",
+            word_jp: "そうじする",
+            char_jp: null,
+            is_correct: false,
+            isLastWord: true,
+        },
+    };
+    const exercise = writingExercise(false, true, undefined, true, snapshot);
+    assert.equal(exercise.handwriting().correction, true);
+    assert.equal(exercise.handwriting().correctionTargets.join(""), "そうじする");
+    exercise.change("そうじする");
+    await exercise.submit();
+    assert.equal(exercise.handwriting().correctionAccepted, true);
+    assert.equal(exercise.calls, 0);
+    const accepted = writingExercise(false, true, undefined, true, { ...snapshot, correctionAccepted: true });
+    await accepted.submit();
+    assert.equal(accepted.completed, 1);
+    assert.equal(accepted.calls, 0);
+});
 
 test("tracing hints appear only during correction and do not fill mistaken answer slots", async () => {
     const exercise = writingExercise(false, true, undefined, true);

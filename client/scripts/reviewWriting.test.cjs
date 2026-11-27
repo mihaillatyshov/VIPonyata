@@ -5,7 +5,7 @@ const { resolve } = require("node:path");
 const vm = require("node:vm");
 const ts = require("typescript");
 
-const load = (path, imports = {}) => {
+const load = (path, imports = {}, globals = {}) => {
     const exports = {};
     vm.runInNewContext(
         ts.transpileModule(readFileSync(resolve(__dirname, path), "utf8"), {
@@ -23,6 +23,7 @@ const load = (path, imports = {}) => {
                 throw new Error(`Unexpected import: ${name}`);
             },
             Intl,
+            ...globals,
         },
     );
     return exports;
@@ -39,6 +40,163 @@ const {
     "components/Quizlet/writingComparison": comparison,
 });
 const { readKoreanUnit, readJapaneseUnit } = load("../src/components/Handwriting/handwritingUnits.ts");
+
+const storageModel = load("../src/components/Review/Writing/reviewWritingStorage.ts", {
+    "./reviewWritingModel": { getSelectedReviewWritingWords },
+});
+
+const writingCatalog = () => ({
+    dictionaries: [
+        { id: 1, language: "ja" },
+        { id: 2, language: "ko" },
+    ],
+    topics: [
+        { id: 10, dictionary_id: 1 },
+        { id: 20, dictionary_id: 2 },
+    ],
+    words: [
+        { id: 1, topic_id: 10, word_jp: "日", ru: "день" },
+        { id: 2, topic_id: 20, word_jp: "한", ru: "один" },
+    ],
+});
+const writingProgress = () => ({
+    words: [
+        { id: 1, word_jp: "日", ru: "день", language: "ja" },
+        { id: 2, word_jp: "한", ru: "один", language: "ko" },
+    ],
+    topicIds: [10, 20],
+    index: 0,
+    answers: [],
+    elapsed: 12,
+    startedAt: 1000,
+    finished: false,
+    exercise: { answer: "", feedback: null, correctionAccepted: false, lastAnsweredId: null },
+    draft: {
+        wordId: 1,
+        correction: false,
+        drawing: {
+            active: 0,
+            slots: [
+                {
+                    text: "",
+                    locked: false,
+                    revision: 1,
+                    strokes: [
+                        [
+                            { x: 10, y: 20 },
+                            { x: 100, y: 200 },
+                        ],
+                    ],
+                },
+            ],
+        },
+    },
+});
+
+test("writing persistence restores mixed-language order, elapsed time, correction and real strokes", () => {
+    const progress = writingProgress();
+    progress.answers = [{ wordId: 1, answer: "目", isCorrect: false }];
+    progress.exercise = undefined; // Interrupted between saving the first answer and displaying feedback.
+    const restored = storageModel.sanitizeWritingProgress(JSON.parse(JSON.stringify(progress)), writingCatalog());
+    assert.deepEqual(
+        Array.from(restored.words, (word) => [word.id, word.language]),
+        [
+            [1, "ja"],
+            [2, "ko"],
+        ],
+    );
+    assert.equal(restored.elapsed, 12);
+    assert.equal(restored.answers.length, 1);
+    assert.equal(restored.exercise.feedback.answer, "目");
+    assert.equal(restored.exercise.correctionAccepted, false);
+    const beforeFeedback = { ...progress, exercise: writingProgress().exercise };
+    assert.equal(storageModel.sanitizeWritingProgress(beforeFeedback, writingCatalog()).exercise.feedback.answer, "目");
+    assert.equal(restored.draft.drawing.slots[0].strokes[0][1].x, 100);
+    restored.exercise.correctionAccepted = true;
+    assert.equal(
+        storageModel.sanitizeWritingProgress(JSON.parse(JSON.stringify(restored)), writingCatalog()).exercise
+            .correctionAccepted,
+        true,
+    );
+});
+
+test("writing resume drops removed words and unsafe drawings, rejects corrupt records and clears finished runs", () => {
+    const progress = writingProgress();
+    const catalog = writingCatalog();
+    catalog.words.shift();
+    const restored = storageModel.sanitizeWritingProgress(progress, catalog);
+    assert.equal(restored.words[0].id, 2);
+    assert.equal(restored.index, 0);
+    assert.equal(restored.draft, undefined);
+    assert.equal(restored.exercise, undefined);
+    progress.draft.drawing.slots[0].strokes[0][0].x = Infinity;
+    assert.equal(storageModel.sanitizeWritingProgress(progress, writingCatalog()).draft, undefined);
+    assert.equal(storageModel.sanitizeWritingProgress({ ...progress, finished: true }, writingCatalog()), null);
+    for (const value of [null, {}, { ...progress, index: -1 }, { ...progress, elapsed: NaN }]) {
+        assert.throws(() => storageModel.sanitizeWritingProgress(value, writingCatalog()));
+    }
+});
+
+test("writing uses Continue/Finish after reload and keeps the active run usable if localStorage fails", () => {
+    const values = new Map();
+    const localStorage = {
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, value),
+        removeItem: (key) => values.delete(key),
+    };
+    const mount = () => {
+        const state = [];
+        let cursor = 0;
+        const { useReviewWritingTraining } = load(
+            "../src/components/Review/Writing/useReviewWritingTraining.ts",
+            {
+                react: {
+                    useCallback: (fn) => fn,
+                    useState: (initial) => {
+                        const index = cursor++;
+                        if (!(index in state)) state[index] = typeof initial === "function" ? initial() : initial;
+                        return [
+                            state[index],
+                            (value) => {
+                                state[index] = typeof value === "function" ? value(state[index]) : value;
+                            },
+                        ];
+                    },
+                },
+                "../reviewTraining": { shuffleArray: (words) => [...words] },
+                "./reviewWritingStorage": storageModel,
+            },
+            { localStorage },
+        );
+        return () => {
+            cursor = 0;
+            return useReviewWritingTraining(writingCatalog());
+        };
+    };
+    let render = mount();
+    render().start(writingProgress().words, [10, 20]);
+    render().persist(writingProgress());
+    assert.equal(render().savedSession.elapsed, 12);
+    assert.equal(render().session.elapsed, 12);
+    render = mount(); // New page load.
+    assert.equal(render().session, null);
+    assert.equal(render().savedSession.elapsed, 12);
+    render().resume();
+    assert.equal(render().session.draft.drawing.slots[0].strokes.length, 1);
+    render().close();
+    assert.equal(render().session, null);
+    render().resume();
+    assert.equal(render().session.elapsed, 12);
+    render().resume(true);
+    assert.equal(render().session.finished, true);
+    assert.equal(values.has(storageModel.REVIEW_WRITING_STORAGE_KEY), false);
+    localStorage.setItem = () => {
+        throw new Error("Storage full");
+    };
+    render().start(writingProgress().words, [10, 20]);
+    assert.equal(render().hasError, true);
+    assert.equal(render().session.words.length, 2);
+});
 
 test("Japanese kana recognize automatically while kanji wait for confirmation, including mixed words", () => {
     assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("食べる", "ja")), [false, true, true]);

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 
-import HandwritingAnswer from "components/Handwriting/HandwritingAnswer";
+import HandwritingAnswer, { type HandwritingDraft } from "components/Handwriting/HandwritingAnswer";
 import { getHandwritingLanguage, type HandwritingLanguage } from "components/Handwriting/languages";
 import { useRecognition } from "components/Handwriting/useRecognition";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
-import WritingExercise from "components/Quizlet/WritingExercise";
+import WritingExercise, { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
 
 import ReviewWritingFeedback from "./ReviewWritingFeedback";
 import {
@@ -14,29 +14,53 @@ import {
     type ReviewWritingWord,
 } from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
+import type { ReviewWritingProgress } from "./reviewWritingStorage";
 
 interface Props {
-    words: ReviewWritingWord[];
+    initialProgress: ReviewWritingProgress;
+    onProgress: (progress: ReviewWritingProgress) => void;
     onRestart: (words: ReviewWritingWord[]) => void;
     onSetup: () => void;
 }
 
-export default function ReviewWritingSession({ words, onRestart, onSetup }: Props) {
-    const [index, setIndex] = useState(0);
-    const [answers, setAnswers] = useState<ReviewWritingAnswer[]>([]);
-    const [finished, setFinished] = useState(false);
-    const [startedAt] = useState(Date.now);
-    const [elapsed, setElapsed] = useState(0);
+export default function ReviewWritingSession({ initialProgress, onProgress, onRestart, onSetup }: Props) {
+    const [words] = useState(initialProgress.words);
+    const [index, setIndex] = useState(initialProgress.index);
+    const [answers, setAnswers] = useState<ReviewWritingAnswer[]>(initialProgress.answers);
+    const [finished, setFinished] = useState(initialProgress.finished);
+    const [resumedAt] = useState(Date.now);
+    const [elapsed, setElapsed] = useState(initialProgress.elapsed);
+    const [exercise, setExercise] = useState(initialProgress.exercise);
+    const [draft, setDraft] = useState(initialProgress.draft);
+    const saveExercise = useCallback((snapshot: WritingExerciseSnapshot) => setExercise(snapshot), []);
+    const saveDraft = useCallback((snapshot: NonNullable<ReviewWritingProgress["draft"]>) => setDraft(snapshot), []);
+    const currentElapsed = useCallback(
+        () => initialProgress.elapsed + Math.floor((Date.now() - resumedAt) / 1000),
+        [initialProgress.elapsed, resumedAt],
+    );
     const finish = useCallback(() => {
-        setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+        setElapsed(currentElapsed());
         setFinished(true);
-    }, [startedAt]);
+    }, [currentElapsed]);
 
     useEffect(() => {
         if (finished) return;
-        const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+        const timer = window.setInterval(() => setElapsed(currentElapsed()), 1000);
         return () => window.clearInterval(timer);
-    }, [startedAt, finished]);
+    }, [currentElapsed, finished]);
+
+    useEffect(() => {
+        onProgress({
+            ...initialProgress,
+            index,
+            answers,
+            elapsed,
+            finished,
+            exercise:
+                exercise?.lastAnsweredId == null || exercise.lastAnsweredId === words[index].id ? exercise : undefined,
+            draft: draft?.wordId === words[index].id ? draft : undefined,
+        });
+    }, [index, answers, elapsed, finished, exercise, draft, words, initialProgress, onProgress]);
 
     if (finished) {
         return (
@@ -54,6 +78,10 @@ export default function ReviewWritingSession({ words, onRestart, onSetup }: Prop
     return (
         <ActiveWritingSession
             key={language.id}
+            initialExercise={index === initialProgress.index ? initialProgress.exercise : undefined}
+            initialDraft={index === initialProgress.index ? initialProgress.draft : undefined}
+            onExercise={saveExercise}
+            onDraft={saveDraft}
             words={words}
             language={language}
             index={index}
@@ -82,6 +110,10 @@ export default function ReviewWritingSession({ words, onRestart, onSetup }: Prop
 }
 
 function ActiveWritingSession({
+    initialExercise,
+    initialDraft,
+    onExercise,
+    onDraft,
     words,
     language,
     index,
@@ -91,6 +123,10 @@ function ActiveWritingSession({
     onAdvance,
     onAnswer,
 }: {
+    initialExercise?: WritingExerciseSnapshot;
+    initialDraft?: ReviewWritingProgress["draft"];
+    onExercise: (snapshot: WritingExerciseSnapshot) => void;
+    onDraft: (snapshot: NonNullable<ReviewWritingProgress["draft"]>) => void;
     words: ReviewWritingWord[];
     language: HandwritingLanguage;
     index: number;
@@ -105,6 +141,8 @@ function ActiveWritingSession({
     return (
         <div className="quizlet-session-shell review-handwriting">
             <WritingExercise
+                initialSnapshot={initialExercise}
+                onSnapshot={onExercise}
                 instruction={null}
                 words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
                 queue={words.slice(index).map((word) => word.id)}
@@ -124,11 +162,13 @@ function ActiveWritingSession({
                     <ReviewWritingFeedback {...comparison} language={language.id} stacked={feedbackBesideCanvas} />
                 )}
                 renderInput={(props) => (
-                    <HandwritingAnswer
-                        key={props.wordId}
+                    <PersistedHandwritingAnswer
+                        key={`${props.wordId}:${props.correctionSlots ? "correction" : "answer"}`}
                         {...props}
                         language={language}
                         engine={engine}
+                        initialDraft={initialDraft}
+                        onSaveDraft={onDraft}
                         autoRecognizeSlots={
                             props.autoRecognizeSlots ??
                             getReviewWritingAutoRecognizeSlots(
@@ -158,5 +198,33 @@ function ActiveWritingSession({
                 </div>
             )}
         </div>
+    );
+}
+
+function PersistedHandwritingAnswer({
+    initialDraft,
+    onSaveDraft,
+    ...props
+}: Omit<Parameters<typeof HandwritingAnswer>[0], "initialDraft" | "onDraft"> & {
+    initialDraft?: ReviewWritingProgress["draft"];
+    onSaveDraft: (snapshot: NonNullable<ReviewWritingProgress["draft"]>) => void;
+}) {
+    const correction = props.correctionSlots !== null;
+    const onDraft = useCallback(
+        (drawing: HandwritingDraft) => {
+            onSaveDraft({ wordId: props.wordId, correction, drawing });
+        },
+        [props.wordId, correction, onSaveDraft],
+    );
+    return (
+        <HandwritingAnswer
+            {...props}
+            initialDraft={
+                initialDraft?.wordId === props.wordId && initialDraft.correction === correction
+                    ? initialDraft.drawing
+                    : undefined
+            }
+            onDraft={onDraft}
+        />
     );
 }

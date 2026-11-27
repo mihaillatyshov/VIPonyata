@@ -4,6 +4,7 @@ import QuizletWritingMistakes from "./QuizletWritingMistakes";
 import { getQuizletResultsStats } from "./sessionResultsModel";
 import TrainingResults from "./shared/TrainingResults";
 import styles from "./shared/TrainingResults.module.css";
+import { useExpandableMistakes } from "./shared/useExpandableMistakes";
 
 interface Props {
     quizType: TQuizletQuizType;
@@ -25,6 +26,7 @@ const QuizletSessionResults = ({
     onFinish,
 }: Props) => {
     const stats = getQuizletResultsStats(words);
+    const { visibleItems, bodyId, moreButton } = useExpandableMistakes(stats.retry);
 
     return (
         <TrainingResults
@@ -41,35 +43,38 @@ const QuizletSessionResults = ({
                     <QuizletWritingMistakes words={stats.retry} />
                 ) : (
                     <div className={styles.mistakes}>
-                        <table aria-label="Ошибки и невыполненные задания">
+                        <h3 className={styles.mistakesTitle}>Твои ошибки ({stats.retry.length})</h3>
+                        <table className={styles.dictionaryMistakes} aria-label="Ошибки и невыполненные задания">
                             <thead>
                                 <tr>
+                                    <th scope="col">Кандзи</th>
+                                    <th scope="col">Кана</th>
                                     <th scope="col">Перевод</th>
-                                    <th scope="col">Верно</th>
-                                    <th scope="col">Результат</th>
+                                    <th scope="col" className={styles.mistakeStatus}>
+                                        <span className="visually-hidden">Ошибка</span>
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {stats.retry.map((word) => (
+                            <tbody id={bodyId}>
+                                {visibleItems.map((word) => (
                                     <tr key={word.id}>
+                                        <td lang="ja">{word.char_jp || "—"}</td>
+                                        <td lang="ja">{word.word_jp || "—"}</td>
                                         <td>{word.ru}</td>
-                                        <td lang="ja">
-                                            {word.char_jp || word.word_jp}
-                                            {word.char_jp && word.word_jp && word.char_jp !== word.word_jp && (
-                                                <div>{word.word_jp}</div>
-                                            )}
-                                        </td>
-                                        <td>
-                                            {word.incorrect_attempts > 0 ? (
-                                                <span className={styles.errorSymbol}>Ошибка</span>
-                                            ) : (
-                                                <span className={styles.unanswered}>Не выполнено</span>
-                                            )}
+                                        <td className={styles.mistakeStatus}>
+                                            <span
+                                                className={styles.mistakeCross}
+                                                role="img"
+                                                aria-label={word.incorrect_attempts > 0 ? "Ошибка" : "Не выполнено"}
+                                            >
+                                                <i className="bi bi-x-lg" aria-hidden="true" />
+                                            </span>
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
+                        {moreButton}
                     </div>
                 ))
             }

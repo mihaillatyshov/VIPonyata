@@ -1,31 +1,33 @@
 .card {
-    width: min(100%, 760px);
-    margin: clamp(24px, 4vw, 48px) auto 24px;
-    padding: 28px;
+    width: min(100%, 680px);
+    margin: 40px auto 24px;
+    padding: 22px;
     border: 1px solid #e0e1e9;
-    border-radius: 22px;
+    border-radius: 18px;
     background: linear-gradient(155deg, #fff 0%, #f8f9fd 100%);
     box-shadow: 0 12px 32px #2835520c;
     color: #252d40;
+    font-size: 0.9rem;
 }
 .title {
-    margin: 0 0 24px;
+    margin: 0 0 18px;
     text-align: center;
-    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    font-size: clamp(1.3rem, 2.6vw, 1.65rem);
     font-weight: 700;
 }
 .summary {
     display: grid;
-    grid-template-columns: 320px minmax(0, 1fr);
-    gap: 28px;
-    align-items: center;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
 }
 .summary.onlyChart {
     grid-template-columns: minmax(0, 1fr);
 }
 .circle {
     position: relative;
-    width: 320px;
+    margin-top: 24px;
+    width: 270px;
     max-width: 100%;
     aspect-ratio: 1;
     justify-self: center;
@@ -56,7 +58,7 @@
 }
 .percentage {
     color: #252d40;
-    font-size: 3rem;
+    font-size: 2.5rem;
     font-weight: 700;
     line-height: 1.1;
 }
@@ -67,7 +69,7 @@
     width: 100%;
     margin: 0;
     border-top: 1px solid #dedfe9;
-    padding-top: 14px;
+    padding-top: 10px;
 }
 .stats > div {
     display: flex;
@@ -76,6 +78,12 @@
     gap: 2px;
     min-width: 0;
 }
+.reviewStats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid #dedfe9;
+}
 .stats dt {
     color: #85869a;
     font-size: 0.75rem;
@@ -83,7 +91,7 @@
 }
 .stats dd {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.3rem;
     font-weight: 600;
     line-height: 1.2;
 }
@@ -111,15 +119,44 @@
     min-width: 0;
     width: 100%;
 }
+.mistakesTitle {
+    margin: 0 0 12px;
+    color: #85869a;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: center;
+}
+.moreMistakes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    margin: 8px auto 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #76658f;
+    font: inherit;
+    cursor: pointer;
+}
+.moreMistakes:hover {
+    background: #eee9f6;
+}
+.moreMistakes:focus-visible {
+    outline: 2px solid #9d8ac4;
+    outline-offset: 2px;
+}
 .mistakes table {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
 }
 .mistakes th,
 .mistakes td {
-    padding: 9px 6px 9px 24px;
+    padding: 8px 6px 8px 14px;
     border-bottom: 1px solid #e2e3eb;
     text-align: left;
     vertical-align: top;
@@ -127,6 +164,17 @@
 }
 .mistakes th {
     font-weight: 600;
+}
+.dictionaryMistakes th,
+.dictionaryMistakes td {
+    padding: 8px 6px;
+}
+.dictionaryMistakes .mistakeStatus {
+    width: 28px;
+    text-align: center;
+}
+.mistakeCross {
+    color: #b4465c;
 }
 .errorSymbol {
     color: #b4465c;
@@ -144,18 +192,19 @@
 }
 .actions {
     display: grid;
-    gap: 12px;
-    margin-top: 24px;
+    gap: 10px;
+    margin-top: 18px;
 }
 .primary,
 .secondary,
 .outline {
     width: 100%;
-    min-height: 46px;
-    padding: 10px 14px;
+    min-height: 40px;
+    padding: 8px 12px;
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: 10px;
     font: inherit;
+    font-size: 0.9rem;
     font-weight: 600;
     line-height: 1.35;
     cursor: pointer;
@@ -202,11 +251,15 @@
 .bottomActions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 10px;
 }
-@media (max-width: 700px) {
+@media (max-width: 620px) {
+    .reviewStats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 16px;
+    }
     .card {
-        padding: 22px 16px;
+        padding: 18px 14px;
         border-radius: 16px;
     }
     .title {
@@ -214,7 +267,7 @@
     }
     .summary {
         grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
+        gap: 16px;
     }
     .percentage {
         font-size: 2.5rem;

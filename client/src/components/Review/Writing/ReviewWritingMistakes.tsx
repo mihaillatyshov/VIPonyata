@@ -1,3 +1,4 @@
+import { useExpandableMistakes } from "components/Quizlet/shared/useExpandableMistakes";
 import { getWritingComparison } from "components/Quizlet/writingComparison";
 
 import styles from "../../Quizlet/shared/TrainingResults.module.css";
@@ -11,8 +12,10 @@ export default function ReviewWritingMistakes({
     answers: ReviewWritingAnswer[];
 }) {
     const answered = new Map(answers.map((answer) => [answer.wordId, answer]));
+    const { visibleItems, bodyId, moreButton } = useExpandableMistakes(words);
     return (
         <div className={styles.mistakes}>
+            <h3 className={styles.mistakesTitle}>Твои ошибки ({words.length})</h3>
             <table aria-label="Ошибки и невыполненные задания">
                 <thead>
                     <tr>
@@ -21,8 +24,8 @@ export default function ReviewWritingMistakes({
                         <th scope="col">Верно</th>
                     </tr>
                 </thead>
-                <tbody>
-                    {words.map((word) => {
+                <tbody id={bodyId}>
+                    {visibleItems.map((word) => {
                         const answer = answered.get(word.id);
                         const comparison = getWritingComparison(answer?.answer ?? "", word.word_jp, null);
                         return (
@@ -54,6 +57,7 @@ export default function ReviewWritingMistakes({
                     })}
                 </tbody>
             </table>
+            {moreButton}
         </div>
     );
 }
