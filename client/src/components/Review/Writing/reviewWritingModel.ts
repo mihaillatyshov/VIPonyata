@@ -1,5 +1,5 @@
 import type { TReviewCatalog } from "api/review";
-import { getWritingVariants } from "components/Quizlet/writingComparison";
+import { getWritingVariants, normalizeWritingAnswer } from "components/Quizlet/writingComparison";
 import type { TReviewWord } from "models/TReview";
 
 export type ReviewWritingWord = Pick<TReviewWord, "id" | "word_jp" | "ru">;
@@ -7,6 +7,12 @@ export interface ReviewWritingAnswer {
     wordId: number;
     answer: string;
     isCorrect: boolean;
+}
+
+// Use the first dictionary variant for the length hint; recognition never sees it.
+export function getReviewWritingSlotCount(word: string, language: string) {
+    const first = normalizeWritingAnswer(getWritingVariants(word, null)[0] ?? "");
+    return Math.max(1, Array.from(new Intl.Segmenter(language, { granularity: "grapheme" }).segment(first)).length);
 }
 
 export function getReviewWritingWords(catalog: TReviewCatalog, language: string, topicIds: number[]) {

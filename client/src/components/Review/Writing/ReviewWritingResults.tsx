@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { getWritingComparison } from "components/Quizlet/writingComparison";
+
 import { getReviewWritingStats, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 
 interface Props {
@@ -62,11 +64,36 @@ export default function ReviewWritingResults({ words, answers, elapsed, onRestar
                                 .filter((answer) => !answer.isCorrect)
                                 .map((answer) => {
                                     const word = words.find((item) => item.id === answer.wordId)!;
+                                    const comparison = getWritingComparison(answer.answer, word.word_jp, null);
                                     return (
                                         <tr key={answer.wordId}>
                                             <td>{word.ru}</td>
-                                            <td>{answer.answer}</td>
-                                            <td>{word.word_jp}</td>
+                                            <td>
+                                                {comparison.entered.map((symbol, index) => (
+                                                    <span
+                                                        key={index}
+                                                        className={
+                                                            symbol.correct ? undefined : "review-writing-result-error"
+                                                        }
+                                                    >
+                                                        {symbol.text}
+                                                    </span>
+                                                ))}
+                                            </td>
+                                            <td>
+                                                {comparison.target.map((symbol, index) => (
+                                                    <span
+                                                        key={index}
+                                                        className={
+                                                            symbol.correct
+                                                                ? undefined
+                                                                : "review-writing-result-correction"
+                                                        }
+                                                    >
+                                                        {symbol.text}
+                                                    </span>
+                                                ))}
+                                            </td>
                                         </tr>
                                     );
                                 })}

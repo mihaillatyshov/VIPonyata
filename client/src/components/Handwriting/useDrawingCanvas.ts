@@ -95,6 +95,13 @@ export function useDrawingCanvas(onChange: () => void) {
         canvasRef,
         count,
         drawing,
+        getStrokes: () => strokes.current.map((stroke) => stroke.map((point) => ({ ...point }))),
+        restoreStrokes: (value: InkPoint[][]) => {
+            if (activePointer.current !== null) return;
+            strokes.current = value.map((stroke) => stroke.map((point) => ({ ...point })));
+            setCount(strokes.current.length);
+            redraw();
+        },
         clear: () => changeStrokes(true),
         undo: () => changeStrokes(false),
         events: {

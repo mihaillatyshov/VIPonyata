@@ -23,13 +23,23 @@ const load = (path, imports = {}) => {
     return exports;
 };
 const comparison = load("../src/components/Quizlet/writingComparison.ts");
-const { getReviewWritingWords, getReviewWritingStats, toggleReviewWritingTopics } = load(
+const { getReviewWritingWords, getReviewWritingStats, toggleReviewWritingTopics, getReviewWritingSlotCount } = load(
     "../src/components/Review/Writing/reviewWritingModel.ts",
     {
         "components/Quizlet/writingComparison": comparison,
     },
 );
 const { readKoreanUnit } = load("../src/components/Handwriting/handwritingUnits.ts");
+
+test("slots count whole syllable blocks, ignoring spaces and punctuation, using the first variant", () => {
+    assert.equal(getReviewWritingSlotCount("가", "ko"), 1);
+    assert.equal(getReviewWritingSlotCount("가나다", "ko"), 3);
+    assert.equal(getReviewWritingSlotCount("가 나 다!", "ko"), 3);
+    assert.equal(getReviewWritingSlotCount("\u1100\u1161", "ko"), 1);
+    assert.equal(getReviewWritingSlotCount("가나다 / 나", "ko"), 3);
+    assert.equal(getReviewWritingSlotCount("", "ko"), 1);
+    assert.equal(getReviewWritingSlotCount("かな", "ja"), 2);
+});
 
 test("only selected topics participate, excluding Japanese topics and empty entries", () => {
     const catalog = {

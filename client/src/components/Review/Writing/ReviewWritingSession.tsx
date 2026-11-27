@@ -6,7 +6,8 @@ import { useRecognition } from "components/Handwriting/useRecognition";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
 import WritingExercise from "components/Quizlet/WritingExercise";
 
-import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
+import ReviewWritingFeedback from "./ReviewWritingFeedback";
+import { getReviewWritingSlotCount, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
 
 interface Props {
@@ -97,7 +98,7 @@ function ActiveWritingSession({
     return (
         <div className="quizlet-session-shell review-handwriting">
             <WritingExercise
-                instruction="переведи · письмо"
+                instruction={null}
                 words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
                 queue={words.slice(index).map((word) => word.id)}
                 totalWords={words.length}
@@ -110,28 +111,35 @@ function ActiveWritingSession({
                 onFinishTraining={onFinish}
                 language={language.id}
                 validateInput={() => null}
+                correctionPrompt="Напиши правильно"
+                renderFeedback={(comparison) => <ReviewWritingFeedback {...comparison} language={language.id} />}
                 renderInput={(props) => (
                     <HandwritingAnswer
-                        key={`${props.wordId}:${props.correction}`}
+                        key={props.wordId}
                         {...props}
                         language={language}
                         engine={engine}
+                        slotCount={getReviewWritingSlotCount(
+                            words.find((word) => word.id === props.wordId)?.word_jp ?? "",
+                            language.id,
+                        )}
                     />
                 )}
             />
-            <div className="writing-footer handwriting-model-status" role="status">
-                {engine.status === "loading" && "Загружаем модель распознавания…"}
-                {engine.status === "ready" && "Модель готова"}
-                {engine.status === "recognizing" && "Распознаём символ…"}
-                {engine.status === "error" && (
-                    <>
-                        <p className="text-danger">Не удалось запустить распознавание. Ваш рисунок сохранён.</p>
-                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={engine.retry}>
-                            Повторить загрузку модели
-                        </button>
-                    </>
-                )}
-            </div>
+            {engine.status !== "ready" && (
+                <div className="writing-footer handwriting-model-status" role="status">
+                    {engine.status === "loading" && "Загружаем модель распознавания…"}
+                    {engine.status === "recognizing" && "Распознаём символ…"}
+                    {engine.status === "error" && (
+                        <>
+                            <p className="text-danger">Не удалось запустить распознавание. Ваш рисунок сохранён.</p>
+                            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={engine.retry}>
+                                Повторить загрузку модели
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
