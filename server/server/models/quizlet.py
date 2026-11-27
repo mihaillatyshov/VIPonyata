@@ -1,13 +1,15 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, model_validator
 
 from server.models.utils import StrExtraSpaceRemove, StrStrip
 
-QUIZLET_QUIZ_TYPES = ["pair", "flashcards", "writing"]
+QUIZLET_QUIZ_TYPES = ["pair", "flashcards", "writing", "drawing"]
 
 
 def _apply_writing_defaults(model: "QuizletStartSessionReq | QuizletAssignmentCreateReq"):
-    # «Пишем»: всегда рус → яп (хираганой), чтения-подсказки выдали бы ответ.
-    if model.quiz_type == "writing":
+    # Письменные режимы используют собственное задание; общие подсказки выдали бы ответ.
+    if model.quiz_type in ("writing", "drawing"):
         model.translation_direction = "ru_to_jp"
         model.show_hints = False
 
@@ -65,6 +67,7 @@ class QuizletStartSessionReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     max_words: int | None = None
+    drawing_mode: Literal["kanji_kana", "kana_translation", "kanji_translation"] = "kanji_kana"
     instruction: StrStrip = Field(default="переведи", max_length=1000)
 
     @model_validator(mode="after")
@@ -128,6 +131,7 @@ class QuizletAssignmentCreateReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     student_ids: list[int] = []
+    drawing_mode: Literal["kanji_kana", "kana_translation", "kanji_translation"] = "kanji_kana"
     instruction: StrStrip = Field(default="переведи", max_length=1000)
 
     @model_validator(mode="after")

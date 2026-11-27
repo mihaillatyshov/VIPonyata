@@ -33,6 +33,7 @@ const QUIZLET_MODE_LABELS: Record<TQuizletQuizType, string> = {
     flashcards: "Карточки",
     pair: "Пары",
     writing: "Пишем",
+    drawing: "Нарисуй",
 };
 
 const DIRECTION_LABELS: Record<string, string> = {

@@ -12,6 +12,8 @@ import { getApiErrorMessage } from "libs/ServerAPI";
 
 import { useMutation, useQueries, useQuery, useQueryClient, UseQueryResult } from "@tanstack/react-query";
 
+import { isDrawingWordEligible } from "../drawingModel";
+import DrawingModeSelect from "../shared/DrawingModeSelect";
 import { AssignmentFormAction, assignmentFormReducer, initialAssignmentFormState } from "./assignmentFormReducer";
 import { countWordsByGroup, countWordsBySubgroup } from "./teacherQuizletUtils";
 
@@ -272,6 +274,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
     const queryClient = useQueryClient();
     const [form, dispatch] = useReducer(assignmentFormReducer, initialAssignmentFormState);
     const [error, setError] = useState<string | null>(null);
+    const isDrawing = form.quizType === "drawing";
     const isWriting = form.quizType === "writing";
 
     const optionsQuery = useQuery(quizletQueries.assignmentOptions());
@@ -300,12 +303,18 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             if (dictionary === undefined || selectedIds.length === 0) {
                 return;
             }
-            personalWordsCount += dictionary.words.filter((word) =>
-                selectedIds.includes(word.subgroup_id ?? -1),
+            personalWordsCount += dictionary.words.filter(
+                (word) =>
+                    selectedIds.includes(word.subgroup_id ?? -1) &&
+                    (!isDrawing || isDrawingWordEligible(word, form.drawingMode)),
             ).length;
         });
 
-        return selectedWordIds.size + personalWordsCount;
+        return (
+            catalog.words.filter(
+                (word) => selectedWordIds.has(word.id) && (!isDrawing || isDrawingWordEligible(word, form.drawingMode)),
+            ).length + personalWordsCount
+        );
     })();
 
     const createMutation = useMutation({
@@ -345,10 +354,11 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
         createMutation.mutate({
             title: form.title.trim(),
             quiz_type: form.quizType,
+            drawing_mode: form.drawingMode,
             subgroup_ids: form.subgroupIds,
             personal_targets: personalTargets,
-            show_hints: isWriting ? false : form.showHints,
-            translation_direction: isWriting ? "ru_to_jp" : form.direction,
+            show_hints: isWriting || isDrawing ? false : form.showHints,
+            translation_direction: isWriting || isDrawing ? "ru_to_jp" : form.direction,
             student_ids: form.studentIds,
             instruction: isWriting ? form.instruction.trim() || "переведи" : undefined,
         });
@@ -369,6 +379,13 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
 
                     <div>
                         <div className="row g-2">
+                            <QuizTypeOption
+                                isSelected={isDrawing}
+                                icon="bi-pencil"
+                                title="Нарисуй"
+                                description="Ученик пишет от руки и исправляет ошибки."
+                                onSelect={() => dispatch({ type: "setQuizType", quizType: "drawing" })}
+                            />
                             <QuizTypeOption
                                 isSelected={form.quizType === "flashcards"}
                                 icon="bi-card-text"
@@ -393,7 +410,12 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                         </div>
                     </div>
 
-                    {isWriting ? (
+                    {isDrawing ? (
+                        <DrawingModeSelect
+                            value={form.drawingMode}
+                            onChange={(drawingMode) => dispatch({ type: "setDrawingMode", drawingMode })}
+                        />
+                    ) : isWriting ? (
                         <>
                             <div>
                                 <label className="form-label" htmlFor="writing-assignment-instruction">

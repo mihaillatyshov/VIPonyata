@@ -104,7 +104,7 @@ const ReviewResumeBanner = ({
                     <div>
                         <div className="fw-semibold mb-1">Есть незавершенное повторение</div>
                         <div className="small">
-                            Тип: {writing ? "Письмо" : getReviewTrainingModeLabel(saved.mode)} • Прогресс:{" "}
+                            Тип: {writing ? "Нарисуй" : getReviewTrainingModeLabel(saved.mode)} • Прогресс:{" "}
                             {saved.openedWordIds.length}/{saved.initialWordIds.length}
                         </div>
                         <div className="small">Начало: {formatSessionStartDateTime(saved.startedAt)}</div>

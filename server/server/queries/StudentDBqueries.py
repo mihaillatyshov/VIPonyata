@@ -26,6 +26,7 @@ from server.models.quizlet import (QuizletEndSessionReq, QuizletFlashcardAnswerR
                                    QuizletRetryIncorrectReq, QuizletSaveProgressReq, QuizletStartSessionReq,
                                    QuizletSubgroupCreateReq, QuizletWordCreateReq, QuizletWordUpdateReq,
                                    QuizletWritingAnswerReq)
+from server.quizlet_drawing import drawing_fields, is_drawing_word_eligible
 from server.quizlet_writing import is_writing_answer_correct
 from server.study_time import QUIZLET_IDLE_SECONDS, TEST_IDLE_SECONDS, elapsed_seconds
 
@@ -784,7 +785,14 @@ def _create_quizlet_session(session,
                             data: QuizletStartSessionReq,
                             assignment_id: int | None = None,
                             enforce_limit: bool = True) -> QuizletSession:
-    if len(words_data) < 2:
+    if data.quiz_type == "drawing":
+        words_data = [
+            word for word in words_data
+            if is_drawing_word_eligible(data.drawing_mode, word[2], word[3], word[4])
+        ]
+        if not words_data:
+            raise InvalidAPIUsage("В выбранных темах нет слов для этого варианта «Нарисуй»", 400)
+    if len(words_data) < (1 if data.quiz_type == "drawing" else 2):
         raise InvalidAPIUsage("At least 2 words are required", 400)
 
     if enforce_limit and data.max_words is not None and len(words_data) > data.max_words:
@@ -800,6 +808,7 @@ def _create_quizlet_session(session,
                                   queue_state="[]",
                                   subgroup_ids=_dump_ids_state(data.subgroup_ids),
                                   user_subgroup_ids=_dump_ids_state(data.user_subgroup_ids))
+    quiz_session.drawing_mode = data.drawing_mode
     session.add(quiz_session)
     session.flush()
 
@@ -1129,6 +1138,7 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
             raise InvalidAPIUsage("Assignment has no dictionaries", 400)
 
         start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
+                                            drawing_mode=assignment.drawing_mode,
                                             instruction=assignment.instruction,
                                             subgroup_ids=subgroup_ids,
                                             user_subgroup_ids=personal_subgroup_ids,
@@ -1307,18 +1317,22 @@ def mark_quizlet_flashcard_answer(user_id: int, session_id: int, data: QuizletFl
 def mark_quizlet_writing_answer(user_id: int, session_id: int, data: QuizletWritingAnswerReq) -> dict:
     with DBsession.begin() as session:
         quiz_session, word = _get_quizlet_session_with_word(session, user_id, session_id, data.session_word_id)
-        if quiz_session.quiz_type != QuizletSession.Type.WRITING:
+        if quiz_session.quiz_type not in (QuizletSession.Type.WRITING, QuizletSession.Type.DRAWING):
             raise InvalidAPIUsage("Сессия не в режиме «Пишем»", 400)
         if quiz_session.is_finished:
             raise InvalidAPIUsage("Тренировка уже завершена", 400)
 
-        is_correct = is_writing_answer_correct(data.answer, word.word_jp, word.char_jp)
+        target, alternative = word.word_jp, word.char_jp
+        if quiz_session.quiz_type == QuizletSession.Type.DRAWING:
+            target, _ = drawing_fields(quiz_session.drawing_mode, word.char_jp, word.word_jp, word.ru)
+            alternative = None
+        is_correct = is_writing_answer_correct(data.answer, target, alternative)
         # Keep the first answer: results report words answered correctly on the first attempt.
         if word.correct_attempts + word.incorrect_attempts == 0:
             word.writing_answer = data.answer
         _apply_quizlet_card_answer(session, quiz_session, word, is_correct)
 
-        return {"is_correct": is_correct, "word_jp": word.word_jp, "char_jp": word.char_jp}
+        return {"is_correct": is_correct, "word_jp": target, "char_jp": alternative}
 
 
 def mark_quizlet_flashcard_viewed(user_id: int, session_id: int, session_word_id: int):
@@ -1445,6 +1459,7 @@ def retry_quizlet_incorrect_words(user_id: int, data: QuizletRetryIncorrectReq) 
                                        queue_state="[]",
                                        subgroup_ids=source_session.subgroup_ids,
                                        user_subgroup_ids=source_session.user_subgroup_ids)
+        retry_session.drawing_mode = source_session.drawing_mode
         session.add(retry_session)
         session.flush()
 
@@ -1498,6 +1513,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
                 raise InvalidAPIUsage("Assignment has no dictionaries", 400)
 
             start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
+                                                drawing_mode=assignment.drawing_mode,
                                                 instruction=assignment.instruction,
                                                 subgroup_ids=subgroup_ids,
                                                 user_subgroup_ids=personal_subgroup_ids,
@@ -1527,6 +1543,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
                                        queue_state="[]",
                                        subgroup_ids=source_session.subgroup_ids,
                                        user_subgroup_ids=source_session.user_subgroup_ids)
+        retry_session.drawing_mode = source_session.drawing_mode
         session.add(retry_session)
         session.flush()
 

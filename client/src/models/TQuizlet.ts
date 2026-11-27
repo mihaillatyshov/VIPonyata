@@ -37,12 +37,15 @@ export interface TQuizletLesson {
     created_at: string;
 }
 
-/** Режим тренировки: пары, карточки или «Пишем» (перевод с русского, ответ хираганой). */
-export type TQuizletQuizType = "pair" | "flashcards" | "writing";
+/** «Пишем» — ввод каной с клавиатуры; «Нарисуй» — рукописный ответ. */
+export type TQuizletQuizType = "pair" | "flashcards" | "writing" | "drawing";
+
+export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation";
 
 export interface TQuizletSession {
     id: number;
     quiz_type: TQuizletQuizType;
+    drawing_mode: TQuizletDrawingMode;
     instruction: string;
     show_hints: boolean;
     translation_direction: "jp_to_ru" | "ru_to_jp";
@@ -81,6 +84,7 @@ export interface TQuizletAssignment {
     id: number;
     title: string;
     quiz_type: TQuizletQuizType;
+    drawing_mode: TQuizletDrawingMode;
     instruction: string;
     show_hints: boolean;
     translation_direction: "jp_to_ru" | "ru_to_jp";

@@ -1,6 +1,8 @@
 import { TQuizletCatalog } from "api/quizlet";
 import { TQuizletAssignment, TQuizletAssignmentTarget, TQuizletWord } from "models/TQuizlet";
 
+import { DRAWING_MODE_LABELS } from "../drawingModel";
+
 export const QUIZLET_SORT_STEP = 10;
 
 export const getNextSort = (items: Array<{ sort: number }>) => {
@@ -76,6 +78,10 @@ export const getAssignmentModeLabel = (item: TQuizletAssignment) => {
 
     if (item.quiz_type === "writing") {
         return "Пишем (рус → хирагана)";
+    }
+
+    if (item.quiz_type === "drawing") {
+        return `Нарисуй (${DRAWING_MODE_LABELS[item.drawing_mode]})`;
     }
 
     const directionLabel = item.translation_direction === "ru_to_jp" ? "рус-яп" : "яп-рус";

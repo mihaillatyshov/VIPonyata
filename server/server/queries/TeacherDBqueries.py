@@ -5,6 +5,7 @@ from typing import Any, Generic, Type, TypedDict
 from sqlalchemy import Delete, Select, delete, func, select, update
 from sqlalchemy.orm import selectinload
 
+from server.quizlet_drawing import is_drawing_word_eligible
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.assessment import AssessmentCreateReqStr
@@ -1185,7 +1186,13 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
             assignment_word_keys.update(
                 _collect_personal_assignment_word_keys(session, personal_subgroup_ids_by_student.get(student_id, [])))
 
-            if len(assignment_word_keys) < 2:
+            if data.quiz_type == "drawing":
+                assignment_word_keys = {
+                    key for key in assignment_word_keys if is_drawing_word_eligible(data.drawing_mode, *key)
+                }
+                if not assignment_word_keys:
+                    raise InvalidAPIUsage("У каждого выбранного ученика должно быть хотя бы одно слово для этого варианта «Нарисуй»", 400)
+            if len(assignment_word_keys) < (1 if data.quiz_type == "drawing" else 2):
                 raise InvalidAPIUsage("At least 2 words are required for each selected student", 400)
 
             max_words = max(max_words, len(assignment_word_keys))
@@ -1197,6 +1204,7 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
                                        translation_direction=data.translation_direction,
                                        max_words=max_words,
                                        created_by_id=teacher_id)
+        assignment.drawing_mode = data.drawing_mode
         session.add(assignment)
         session.flush()
 

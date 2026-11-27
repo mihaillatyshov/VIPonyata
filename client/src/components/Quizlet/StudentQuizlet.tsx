@@ -31,6 +31,7 @@ const PAGE_TITLES: Partial<Record<StudentQuizletRoute["kind"], string>> = {
     flashcards: "フラッシュカード",
     pairs: "ペア",
     writing: "書き取り",
+    drawing: "Нарисуй",
 };
 
 const getPageBackUrl = (route: StudentQuizletRoute) => {
@@ -40,6 +41,7 @@ const getPageBackUrl = (route: StudentQuizletRoute) => {
             return studentQuizletPaths.modeSelection;
         case "flashcards":
         case "pairs":
+        case "drawing":
         case "writing":
         case "results":
             return undefined;
@@ -102,6 +104,7 @@ const StudentQuizlet = () => {
             route.kind === "flashcards" ||
             route.kind === "pairs" ||
             route.kind === "writing" ||
+            route.kind === "drawing" ||
             route.kind === "results"
         ) {
             navigate(studentQuizletPaths.setup, { replace: true });

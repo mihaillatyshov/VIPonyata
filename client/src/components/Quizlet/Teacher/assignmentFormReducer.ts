@@ -1,9 +1,10 @@
-import { TQuizletQuizType } from "models/TQuizlet";
+import { TQuizletDrawingMode, TQuizletQuizType } from "models/TQuizlet";
 
 export interface AssignmentFormState {
     title: string;
     instruction: string;
     quizType: TQuizletQuizType;
+    drawingMode: TQuizletDrawingMode;
     showHints: boolean;
     direction: "jp_to_ru" | "ru_to_jp";
     subgroupIds: number[];
@@ -16,6 +17,7 @@ export interface AssignmentFormState {
 export type AssignmentFormAction =
     | { type: "setTitle"; title: string }
     | { type: "setInstruction"; instruction: string }
+    | { type: "setDrawingMode"; drawingMode: TQuizletDrawingMode }
     | { type: "setQuizType"; quizType: AssignmentFormState["quizType"] }
     | { type: "setShowHints"; showHints: boolean }
     | { type: "setDirection"; direction: AssignmentFormState["direction"] }
@@ -32,6 +34,7 @@ export const initialAssignmentFormState: AssignmentFormState = {
     title: "",
     instruction: "переведи",
     quizType: "flashcards",
+    drawingMode: "kanji_kana",
     showHints: false,
     direction: "jp_to_ru",
     subgroupIds: [],
@@ -51,6 +54,8 @@ export const assignmentFormReducer = (
             return { ...state, title: action.title };
         case "setInstruction":
             return { ...state, instruction: action.instruction };
+        case "setDrawingMode":
+            return { ...state, drawingMode: action.drawingMode };
         case "setQuizType":
             return { ...state, quizType: action.quizType };
         case "setShowHints":

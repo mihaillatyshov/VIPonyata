@@ -1,5 +1,6 @@
-import type { TQuizletQuizType, TQuizletSessionWord } from "models/TQuizlet";
+import type { TQuizletDrawingMode, TQuizletQuizType, TQuizletSessionWord } from "models/TQuizlet";
 
+import { getDrawingFields } from "./drawingModel";
 import QuizletWritingMistakes from "./QuizletWritingMistakes";
 import { getQuizletResultsStats } from "./sessionResultsModel";
 import TrainingResults from "./shared/TrainingResults";
@@ -8,6 +9,7 @@ import { useExpandableMistakes } from "./shared/useExpandableMistakes";
 
 interface Props {
     quizType: TQuizletQuizType;
+    drawingMode?: TQuizletDrawingMode;
     words: TQuizletSessionWord[];
     elapsedSeconds: number;
     onRetryAll: () => void;
@@ -18,6 +20,7 @@ interface Props {
 
 const QuizletSessionResults = ({
     quizType,
+    drawingMode = "kanji_kana",
     words,
     elapsedSeconds,
     onRetryAll,
@@ -39,8 +42,18 @@ const QuizletSessionResults = ({
             retryCount={stats.retry.length}
             details={
                 stats.retry.length > 0 &&
-                (quizType === "writing" ? (
-                    <QuizletWritingMistakes words={stats.retry} />
+                (quizType === "writing" || quizType === "drawing" ? (
+                    <QuizletWritingMistakes
+                        words={
+                            quizType === "drawing"
+                                ? stats.retry.map((word) => ({
+                                      ...word,
+                                      word_jp: getDrawingFields(word, drawingMode).target,
+                                  }))
+                                : stats.retry
+                        }
+                        drawing={quizType === "drawing"}
+                    />
                 ) : (
                     <div className={styles.mistakes}>
                         <h3 className={styles.mistakesTitle}>Твои ошибки ({stats.retry.length})</h3>

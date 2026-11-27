@@ -80,12 +80,18 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
     assert.match(plain, /たべるたべたесть食べる/);
 
     const { default: Results } = load("../src/components/Quizlet/QuizletSessionResults.tsx", {
+        "./drawingModel": load("../src/components/Quizlet/drawingModel.ts"),
         "./QuizletWritingMistakes": { __esModule: true, default: Mistakes },
         "./sessionResultsModel": { getQuizletResultsStats },
         "./shared/TrainingResults": { __esModule: true, default: ({ details }) => details },
         "./shared/TrainingResults.module.css": { default: {} },
         "./shared/useExpandableMistakes": expandable,
     });
+    const drawing = renderToStaticMarkup(React.createElement(Results, {
+        quizType: "drawing", drawingMode: "kanji_kana", words: [word],
+    }));
+    assert.match(drawing.replace(/<[^>]+>/g, ""), /Правильный ответТвой ответПереводКандзи/);
+    assert.match(drawing.replace(/<[^>]+>/g, ""), /食べるたべたесть食べる/);
     for (const quizType of ["flashcards", "pair"]) {
         const output = renderToStaticMarkup(React.createElement(Results, { quizType, words: [word] }));
         assert.match(output.replace(/<[^>]+>/g, ""), /КандзиКанаПеревод/);

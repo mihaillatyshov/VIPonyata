@@ -272,12 +272,12 @@ test("Writing selects a mode without starting; the existing Start button launche
         return [tree, ...nodes(tree.props?.children)];
     };
     const button = (tree, label) => nodes(tree).find((node) => node.type === "button" && node.props.children === label);
-    button(render(), "Письмо").props.onClick();
+    button(render(), "Нарисуй").props.onClick();
     assert.equal(starts, 0);
     assert.equal(setup.writing, true);
     assert.deepEqual(Array.from(setup.selectedTopicIds), [10]);
     const writingTree = render();
-    assert.equal(button(writingTree, "Письмо").props["aria-pressed"], true);
+    assert.equal(button(writingTree, "Нарисуй").props["aria-pressed"], true);
     assert(nodes(writingTree).some((node) => node.props?.selectedTopicIds === setup.selectedTopicIds));
     assert.equal(
         nodes(writingTree).some((node) => node.type === "select"),
@@ -289,7 +289,7 @@ test("Writing selects a mode without starting; the existing Start button launche
     button(render(), "По топикам").props.onClick();
     assert.equal(setup.writing, false);
     assert.deepEqual(Array.from(setup.selectedTopicIds), [10]);
-    button(render(), "Письмо").props.onClick();
+    button(render(), "Нарисуй").props.onClick();
     setup = reviewSetupReducer(setup, { type: "toggleTopic", topicId: 10 });
     assert.equal(button(render(), "Начать тренировку").props.disabled, true);
 });

@@ -1,18 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 
-import HandwritingAnswer, { type HandwritingDraft } from "components/Handwriting/HandwritingAnswer";
-import { getHandwritingLanguage, type HandwritingLanguage } from "components/Handwriting/languages";
-import { useRecognition } from "components/Handwriting/useRecognition";
+import HandwritingExercise from "components/Handwriting/HandwritingExercise";
+import { getHandwritingLanguage } from "components/Handwriting/languages";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
-import WritingExercise, { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
+import { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
 
-import ReviewWritingFeedback from "./ReviewWritingFeedback";
-import {
-    getReviewWritingAutoRecognizeSlots,
-    getReviewWritingSlotCount,
-    type ReviewWritingAnswer,
-    type ReviewWritingWord,
-} from "./reviewWritingModel";
+import { type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
 import type { ReviewWritingProgress } from "./reviewWritingStorage";
 
@@ -76,18 +69,23 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
 
     const language = getHandwritingLanguage(words[index].language)!;
     return (
-        <ActiveWritingSession
+        <HandwritingExercise
             key={language.id}
-            initialExercise={index === initialProgress.index ? initialProgress.exercise : undefined}
+            initialSnapshot={index === initialProgress.index ? initialProgress.exercise : undefined}
             initialDraft={index === initialProgress.index ? initialProgress.draft : undefined}
-            onExercise={saveExercise}
+            onSnapshot={saveExercise}
             onDraft={saveDraft}
-            words={words}
+            instruction={null}
+            words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
+            queue={words.slice(index).map((word) => word.id)}
+            totalWords={words.length}
+            unresolvedCount={words.length - index}
+            targets={Object.fromEntries(words.map((word) => [word.id, word.word_jp]))}
             language={language}
-            index={index}
-            elapsed={elapsed}
-            incorrect={answers.filter((answer) => !answer.isCorrect).length}
-            onFinish={finish}
+            elapsedSeconds={elapsed}
+            incorrectAnswers={answers.filter((answer) => !answer.isCorrect).length}
+            onComplete={finish}
+            onFinishTraining={finish}
             onAdvance={() => setIndex((value) => value + 1)}
             onAnswer={async (id, answer) => {
                 const word = words[index];
@@ -105,126 +103,6 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
                     isLastWord: index === words.length - 1,
                 };
             }}
-        />
-    );
-}
-
-function ActiveWritingSession({
-    initialExercise,
-    initialDraft,
-    onExercise,
-    onDraft,
-    words,
-    language,
-    index,
-    elapsed,
-    incorrect,
-    onFinish,
-    onAdvance,
-    onAnswer,
-}: {
-    initialExercise?: WritingExerciseSnapshot;
-    initialDraft?: ReviewWritingProgress["draft"];
-    onExercise: (snapshot: WritingExerciseSnapshot) => void;
-    onDraft: (snapshot: NonNullable<ReviewWritingProgress["draft"]>) => void;
-    words: ReviewWritingWord[];
-    language: HandwritingLanguage;
-    index: number;
-    elapsed: number;
-    incorrect: number;
-    onFinish: () => void;
-    onAdvance: () => void;
-    onAnswer: Parameters<typeof WritingExercise>[0]["onAnswer"];
-}) {
-    const engine = useRecognition(language.id);
-    const feedbackBesideCanvas = getReviewWritingSlotCount(words[index].word_jp, language.id) <= 3;
-    return (
-        <div className="quizlet-session-shell review-handwriting">
-            <WritingExercise
-                initialSnapshot={initialExercise}
-                onSnapshot={onExercise}
-                instruction={null}
-                words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
-                queue={words.slice(index).map((word) => word.id)}
-                totalWords={words.length}
-                unresolvedCount={words.length - index}
-                elapsedSeconds={elapsed}
-                incorrectAnswers={incorrect}
-                onAnswer={onAnswer}
-                onAdvance={onAdvance}
-                onComplete={onFinish}
-                onFinishTraining={onFinish}
-                language={language.id}
-                validateInput={() => null}
-                correctionPrompt="Напиши правильно"
-                feedbackInInput={feedbackBesideCanvas}
-                renderFeedback={(comparison) => (
-                    <ReviewWritingFeedback {...comparison} language={language.id} stacked={feedbackBesideCanvas} />
-                )}
-                renderInput={(props) => (
-                    <PersistedHandwritingAnswer
-                        key={`${props.wordId}:${props.correctionSlots ? "correction" : "answer"}`}
-                        {...props}
-                        language={language}
-                        engine={engine}
-                        initialDraft={initialDraft}
-                        onSaveDraft={onDraft}
-                        autoRecognizeSlots={
-                            props.autoRecognizeSlots ??
-                            getReviewWritingAutoRecognizeSlots(
-                                words.find((word) => word.id === props.wordId)?.word_jp ?? "",
-                                language.id,
-                            )
-                        }
-                        slotCount={getReviewWritingSlotCount(
-                            words.find((word) => word.id === props.wordId)?.word_jp ?? "",
-                            language.id,
-                        )}
-                    />
-                )}
-            />
-            {engine.status !== "ready" && (
-                <div className="writing-footer handwriting-model-status" role="status">
-                    {engine.status === "loading" && "Загружаем модель распознавания…"}
-                    {engine.status === "recognizing" && "Распознаём символ…"}
-                    {engine.status === "error" && (
-                        <>
-                            <p className="text-danger">Не удалось запустить распознавание. Ваш рисунок сохранён.</p>
-                            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={engine.retry}>
-                                Повторить загрузку модели
-                            </button>
-                        </>
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
-
-function PersistedHandwritingAnswer({
-    initialDraft,
-    onSaveDraft,
-    ...props
-}: Omit<Parameters<typeof HandwritingAnswer>[0], "initialDraft" | "onDraft"> & {
-    initialDraft?: ReviewWritingProgress["draft"];
-    onSaveDraft: (snapshot: NonNullable<ReviewWritingProgress["draft"]>) => void;
-}) {
-    const correction = props.correctionSlots !== null;
-    const onDraft = useCallback(
-        (drawing: HandwritingDraft) => {
-            onSaveDraft({ wordId: props.wordId, correction, drawing });
-        },
-        [props.wordId, correction, onSaveDraft],
-    );
-    return (
-        <HandwritingAnswer
-            {...props}
-            initialDraft={
-                initialDraft?.wordId === props.wordId && initialDraft.correction === correction
-                    ? initialDraft.drawing
-                    : undefined
-            }
-            onDraft={onDraft}
         />
     );
 }

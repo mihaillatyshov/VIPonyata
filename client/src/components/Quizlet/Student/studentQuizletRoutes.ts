@@ -8,6 +8,7 @@ export const studentQuizletPaths = {
     flashcards: "/quizlet/flashcards",
     pairs: "/quizlet/pairs",
     writing: "/quizlet/writing",
+    drawing: "/quizlet/drawing",
     results: "/quizlet/results",
     view: "/quizlet/view",
     viewLesson: (lessonId: number) => `/quizlet/view/lessons/${lessonId}`,
@@ -22,6 +23,8 @@ export const getExercisePath = (quizType: TQuizletQuizType) => {
     switch (quizType) {
         case "flashcards":
             return studentQuizletPaths.flashcards;
+        case "drawing":
+            return studentQuizletPaths.drawing;
         case "writing":
             return studentQuizletPaths.writing;
         default:
@@ -35,6 +38,7 @@ export type StudentQuizletRoute =
     | { kind: "flashcards" }
     | { kind: "pairs" }
     | { kind: "writing" }
+    | { kind: "drawing" }
     | { kind: "results" }
     /** Словари учителя: список уроков, темы урока или слова темы. */
     | { kind: "view"; lessonId: number | null; topicId: number | null }
@@ -53,6 +57,8 @@ const parseStudentQuizletRoute = (pathname: string): StudentQuizletRoute => {
             return { kind: "flashcards" };
         case studentQuizletPaths.pairs:
             return { kind: "pairs" };
+        case studentQuizletPaths.drawing:
+            return { kind: "drawing" };
         case studentQuizletPaths.writing:
             return { kind: "writing" };
         case studentQuizletPaths.results:

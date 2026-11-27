@@ -6,10 +6,11 @@ import MatchingExercise from "../MatchingExercise";
 import QuizletSessionResults from "../QuizletSessionResults";
 import TrainingSessionHeader from "../TrainingSessionHeader";
 import WritingExercise from "../WritingExercise";
+import QuizletDrawingExercise from "./QuizletDrawingExercise";
 import { QuizletSessionState } from "./useQuizletSession";
 
 const MATCHING_PAGE_SIZE = 12;
-const KNOWN_QUIZ_TYPES: TQuizletQuizType[] = ["pair", "flashcards", "writing"];
+const KNOWN_QUIZ_TYPES: TQuizletQuizType[] = ["pair", "flashcards", "writing", "drawing"];
 
 interface QuizletTrainingSessionProps {
     session: TQuizletSessionWithQueue;
@@ -77,6 +78,10 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
                 />
             )}
 
+            {!session.is_finished && session.quiz_type === "drawing" && (
+                <QuizletDrawingExercise key={session.id} session={session} state={state} />
+            )}
+
             {!session.is_finished && session.quiz_type === "writing" && (
                 <WritingExercise
                     instruction={session.instruction}
@@ -95,6 +100,7 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
             {session.is_finished && (
                 <QuizletSessionResults
                     quizType={session.quiz_type}
+                    drawingMode={session.drawing_mode}
                     words={state.orderedSessionWords}
                     elapsedSeconds={session.elapsed_seconds}
                     onRetryAll={state.retryAll}

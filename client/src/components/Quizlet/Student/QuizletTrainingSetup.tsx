@@ -18,6 +18,7 @@ const QUIZ_TYPE_LABELS: Record<TQuizletQuizType, string> = {
     flashcards: "Карточки",
     pair: "Пары",
     writing: "Пишем",
+    drawing: "Нарисуй",
 };
 
 const formatSessionStartDateTime = (value: string): string => {

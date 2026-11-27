@@ -4,7 +4,13 @@ import styles from "./shared/TrainingResults.module.css";
 import { useExpandableMistakes } from "./shared/useExpandableMistakes";
 import { getWritingComparison } from "./writingComparison";
 
-export default function QuizletWritingMistakes({ words }: { words: TQuizletSessionWord[] }) {
+export default function QuizletWritingMistakes({
+    words,
+    drawing = false,
+}: {
+    words: TQuizletSessionWord[];
+    drawing?: boolean;
+}) {
     const { visibleItems, bodyId, moreButton } = useExpandableMistakes(words);
     return (
         <div className={styles.mistakes}>
@@ -12,7 +18,7 @@ export default function QuizletWritingMistakes({ words }: { words: TQuizletSessi
             <table className={styles.dictionaryMistakes} aria-label="Ошибки и невыполненные задания">
                 <thead>
                     <tr>
-                        <th scope="col">Кана</th>
+                        <th scope="col">{drawing ? "Правильный ответ" : "Кана"}</th>
                         <th scope="col">Твой ответ</th>
                         <th scope="col">Перевод</th>
                         <th scope="col">Кандзи</th>

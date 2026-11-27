@@ -18,7 +18,7 @@ export default function ReviewWritingResults({ words, answers, elapsed, onRestar
 
     return (
         <TrainingResults
-            title="Результаты · письмо"
+            title="Результаты · нарисуй"
             correct={stats.correct}
             incorrect={stats.incorrect}
             skipped={stats.skipped}

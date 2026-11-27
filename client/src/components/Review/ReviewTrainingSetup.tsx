@@ -144,7 +144,7 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                         aria-pressed={setup.writing}
                         onClick={() => dispatch({ type: "setWriting" })}
                     >
-                        Письмо
+                        Нарисуй
                     </button>
                 </div>
 

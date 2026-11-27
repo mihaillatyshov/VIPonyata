@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { TQuizletGroup, TQuizletLesson, TQuizletSubgroup, TQuizletSubgroupWord, TQuizletWord } from "models/TQuizlet";
+import {
+    TQuizletDrawingMode,
+    TQuizletGroup,
+    TQuizletLesson,
+    TQuizletQuizType,
+    TQuizletSubgroup,
+    TQuizletSubgroupWord,
+    TQuizletWord,
+} from "models/TQuizlet";
+
+import { isDrawingWordEligible } from "./drawingModel";
+import DrawingModeSelect from "./shared/DrawingModeSelect";
 
 import "./QuizletShared.css";
 
 export interface StartPayload {
-    quiz_type: "pair" | "flashcards";
+    quiz_type: TQuizletQuizType;
+    drawing_mode?: TQuizletDrawingMode;
     subgroup_ids: number[];
     user_subgroup_ids: number[];
     show_hints: boolean;
@@ -37,7 +49,8 @@ const QuizletQuizStart = ({
     personalWords,
     onStart,
 }: Props) => {
-    const [quizType, setQuizType] = useState<"pair" | "flashcards" | null>(null);
+    const [quizType, setQuizType] = useState<TQuizletQuizType | null>(null);
+    const [drawingMode, setDrawingMode] = useState<TQuizletDrawingMode>("kanji_kana");
     const [showQuizTypeError, setShowQuizTypeError] = useState<boolean>(false);
     const [showDictionariesError, setShowDictionariesError] = useState<boolean>(false);
     const [showHints, setShowHints] = useState<boolean>(false);
@@ -106,14 +119,23 @@ const QuizletQuizStart = ({
 
         const uniqueWords = new Set<string>();
         [...teacherWords, ...selectedPersonalWords].forEach((word) => {
+            if (quizType === "drawing" && !isDrawingWordEligible(word, drawingMode)) return;
             const ensuredChar = word.char_jp !== null && word.char_jp !== "" ? word.char_jp : word.word_jp;
             uniqueWords.add(`${ensuredChar}|${word.word_jp}|${word.ru}`);
         });
 
         return uniqueWords.size;
-    }, [subgroupWords, selectedTeacherSubgroups, words, personalWords, selectedPersonalSubgroups]);
+    }, [
+        subgroupWords,
+        selectedTeacherSubgroups,
+        words,
+        personalWords,
+        selectedPersonalSubgroups,
+        quizType,
+        drawingMode,
+    ]);
 
-    const hasValidWordsCount = selectedWordsCount >= 2;
+    const hasValidWordsCount = selectedWordsCount >= (quizType === "drawing" ? 1 : 2);
 
     useEffect(() => {
         if (selectedDictionariesCount > 0 && showDictionariesError) {
@@ -218,9 +240,10 @@ const QuizletQuizStart = ({
 
         onStart({
             quiz_type: quizType,
+            drawing_mode: drawingMode,
             subgroup_ids: selectedTeacherSubgroups,
             user_subgroup_ids: selectedPersonalSubgroups,
-            show_hints: showHints,
+            show_hints: quizType === "drawing" ? false : showHints,
             translation_direction: direction,
             max_words: selectedWordsCount,
             auto_speak_after_flip: quizType === "flashcards" ? autoSpeakAfterFlip : false,
@@ -230,6 +253,29 @@ const QuizletQuizStart = ({
     return (
         <div className="quizlet-main-container">
             <h4 className="mb-3">Выбери упражнение</h4>
+
+            <button
+                type="button"
+                className={`w-100 text-start border rounded p-3 bg-white mb-2 ${quizType === "drawing" ? "border-primary shadow-sm" : "border-light"}`}
+                onClick={() => {
+                    setQuizType("drawing");
+                    setShowQuizTypeError(false);
+                }}
+            >
+                <div className="fw-semibold">
+                    <i className="bi bi-pencil me-2" />
+                    Нарисуй
+                </div>
+                <div className="small text-muted">Пиши от руки и исправляй ошибки.</div>
+            </button>
+            {quizType === "drawing" && (
+                <div className="mb-3">
+                    <DrawingModeSelect value={drawingMode} onChange={setDrawingMode} />
+                    {!hasValidWordsCount && selectedDictionariesCount > 0 && (
+                        <div className="text-danger small mt-2">В выбранных темах нет слов для этого варианта.</div>
+                    )}
+                </div>
+            )}
 
             <div className="mb-3">
                 <div className="row g-2">
@@ -312,21 +358,23 @@ const QuizletQuizStart = ({
                 </div>
             </div>
 
-            <div className="form-check quizlet-setup-check mb-3">
-                <input
-                    className="form-check-input"
-                    id="quizletShowHints"
-                    type="checkbox"
-                    checked={showHints}
-                    onChange={(e) => {
-                        setShowHints(e.target.checked);
-                        e.target.blur();
-                    }}
-                />
-                <label className="form-check-label" htmlFor="quizletShowHints">
-                    Показывать чтения для иероглифов
-                </label>
-            </div>
+            {quizType !== "drawing" && (
+                <div className="form-check quizlet-setup-check mb-3">
+                    <input
+                        className="form-check-input"
+                        id="quizletShowHints"
+                        type="checkbox"
+                        checked={showHints}
+                        onChange={(e) => {
+                            setShowHints(e.target.checked);
+                            e.target.blur();
+                        }}
+                    />
+                    <label className="form-check-label" htmlFor="quizletShowHints">
+                        Показывать чтения для иероглифов
+                    </label>
+                </div>
+            )}
 
             <div className="d-flex align-items-center justify-content-between gap-2 mt-4 mb-3 flex-wrap">
                 <h4 className="mb-0">Выбери словари</h4>
@@ -543,16 +591,14 @@ const QuizletQuizStart = ({
                 {showQuizTypeError && <span className="text-danger small">выбери упражнение!</span>}
                 <span
                     className={`quizlet-selected-words-counter ${
-                        selectedWordsCount > RECOMMENDED_WORDS_PER_SESSION ? "quizlet-selected-words-counter-overlimit" : ""
+                        selectedWordsCount > RECOMMENDED_WORDS_PER_SESSION
+                            ? "quizlet-selected-words-counter-overlimit"
+                            : ""
                     }`}
                 >
                     {selectedWordsCount} / {RECOMMENDED_WORDS_PER_SESSION}
                 </span>
-                <button
-                    type="button"
-                    className="btn btn-primary quizlet-start-training-btn"
-                    onClick={start}
-                >
+                <button type="button" className="btn btn-primary quizlet-start-training-btn" onClick={start}>
                     Начать тренировку
                 </button>
             </div>

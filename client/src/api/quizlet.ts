@@ -3,6 +3,7 @@ import {
     TQuizletAssignment,
     TQuizletAssignmentResult,
     TQuizletAssignmentTarget,
+    TQuizletDrawingMode,
     TQuizletGroup,
     TQuizletLesson,
     TQuizletQuizType,
@@ -41,7 +42,8 @@ export interface TQuizletSessionDetails {
 export type TQuizletMistakeWord = Pick<TQuizletSessionWord, "id" | "char_jp" | "word_jp" | "ru">;
 
 export interface TQuizletStartSessionPayload {
-    quiz_type: "pair" | "flashcards";
+    quiz_type: TQuizletQuizType;
+    drawing_mode?: TQuizletDrawingMode;
     subgroup_ids: number[];
     user_subgroup_ids: number[];
     show_hints: boolean;
@@ -84,6 +86,7 @@ export interface TQuizletCreateAssignmentPayload {
     translation_direction: "jp_to_ru" | "ru_to_jp";
     student_ids: number[];
     instruction?: string;
+    drawing_mode?: TQuizletDrawingMode;
 }
 
 export interface TQuizletStudentCard {

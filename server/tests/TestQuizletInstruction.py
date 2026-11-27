@@ -39,6 +39,8 @@ class TestQuizletInstruction(unittest.TestCase):
         # the legacy ORM annotations incorrectly infer NOT NULL for these.
         for name in ("course_id", "lesson_id", "assessment_try_id", "final_boss_try_id"):
             metadata.tables["notifications_teacher_to_student"].c[name].nullable = True
+        for name in ("message", "drilling_try_id", "hieroglyph_try_id", "assessment_try_id", "final_boss_try_id"):
+            metadata.tables["notifications_student_to_teacher"].c[name].nullable = True
         metadata.create_all(self.engine)
         self.db = sessionmaker(bind=self.engine, expire_on_commit=False)
         self.db_patch = patch.object(DBsession, "session", self.db, create=True)
