@@ -216,6 +216,18 @@ export default function HandwritingAnswer({
         selectSlot(next < 0 ? slotsRef.current.findIndex((slot) => !slot.locked) : next);
     };
 
+    const insertSymbol = (text: string) => {
+        if (blocked || engine.status !== "ready" || pending.current) return;
+        drawing.clear();
+        const revision = ++sequence.current;
+        updateSlots(
+            slotsRef.current.map((slot, index) =>
+                index === activeRef.current ? { ...slot, text, strokes: [], revision } : slot,
+            ),
+        );
+        setWarning("");
+    };
+
     return (
         <div className="handwriting-answer">
             <div className={`handwriting-slots-result ${correctionAccepted ? "is-accepted" : ""}`}>
@@ -223,7 +235,7 @@ export default function HandwritingAnswer({
                     id="writing-answer"
                     className="handwriting-slots"
                     role="group"
-                    aria-label="Слоги ответа"
+                    aria-label={language.slotsLabel}
                     lang={language.id}
                 >
                     {slots.map((slot, index) => (
@@ -231,7 +243,7 @@ export default function HandwritingAnswer({
                             key={index}
                             type="button"
                             className={`handwriting-slot ${index === active ? "is-active" : ""} ${slot.locked ? "is-locked" : ""}`}
-                            aria-label={`Слог ${index + 1}${slot.text ? `: ${slot.text}` : ""}`}
+                            aria-label={`${language.slotLabel} ${index + 1}${slot.text ? `: ${slot.text}` : ""}`}
                             aria-pressed={index === active}
                             disabled={blocked || slot.locked}
                             onClick={() => selectSlot(index)}
@@ -271,7 +283,7 @@ export default function HandwritingAnswer({
                         type="button"
                         className="btn btn-outline-secondary handwriting-clear"
                         onClick={drawing.clear}
-                        disabled={blocked || !drawing.count}
+                        disabled={blocked || (!drawing.count && !slots[active].text)}
                     >
                         <i className="bi bi-eraser" aria-hidden="true" /> Очистить
                     </button>
@@ -289,7 +301,7 @@ export default function HandwritingAnswer({
                             type="button"
                             className="btn handwriting-next"
                             onClick={nextSlot}
-                            disabled={blocked || !drawing.count}
+                            disabled={blocked || (!drawing.count && !slots[active].text)}
                         >
                             Следующий
                         </button>
@@ -297,6 +309,28 @@ export default function HandwritingAnswer({
                     {(complete || correctionAccepted) && action}
                 </div>
             </div>
+            {language.extraSymbols && (
+                <details className="handwriting-extra-symbols">
+                    <summary>Знаки вне словаря модели</summary>
+                    <p className="small text-muted">
+                        DaKanji не распознаёт эти знаки. Выберите знак для текущей ячейки.
+                    </p>
+                    <div className="d-flex flex-wrap gap-2" lang={language.id}>
+                        {Array.from(language.extraSymbols).map((symbol) => (
+                            <button
+                                key={symbol}
+                                type="button"
+                                className="btn btn-outline-secondary"
+                                aria-label={`Вставить ${symbol}`}
+                                disabled={blocked || engine.status !== "ready"}
+                                onClick={() => insertSymbol(symbol)}
+                            >
+                                {symbol}
+                            </button>
+                        ))}
+                    </div>
+                </details>
+            )}
             {warning && (
                 <p className="text-danger handwriting-warning" role="alert">
                     {warning}

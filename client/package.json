@@ -40,7 +40,7 @@
         "test:writing": "node --test scripts/writingComparison.test.cjs",
         "build": "vite build",
         "preview": "vite preview --port 3000",
-        "test:handwriting": "node --test scripts/handwritingRecognition.test.cjs",
+        "test:handwriting": "node --test scripts/handwritingRecognition.test.cjs scripts/japaneseRecognition.test.cjs",
         "test:review-writing": "node --test scripts/reviewWriting.test.cjs"
     },
     "browserslist": {

@@ -1,4 +1,5 @@
-import { readKoreanUnit } from "./handwritingUnits";
+import { readJapaneseUnit, readKoreanUnit } from "./handwritingUnits";
+import { prepareJapaneseImage } from "./japaneseRecognition";
 import { prepareImage } from "./recognition";
 
 export interface HandwritingLanguage {
@@ -6,6 +7,9 @@ export interface HandwritingLanguage {
     label: string;
     unitLabel: string;
     deleteUnitLabel: string;
+    slotLabel: string;
+    slotsLabel: string;
+    extraSymbols?: string;
     prepareImage: typeof prepareImage;
     createWorker: () => Worker;
     readUnit: (text: string) => string | null;
@@ -19,9 +23,24 @@ export const handwritingLanguages: readonly HandwritingLanguage[] = [
         label: "Корейский",
         unitLabel: "слоговой блок",
         deleteUnitLabel: "Удалить последний слог",
+        slotLabel: "Слог",
+        slotsLabel: "Слоги ответа",
         prepareImage,
         createWorker: () => new Worker(new URL("./recognition.worker.ts", import.meta.url), { type: "module" }),
         readUnit: readKoreanUnit,
+    },
+    {
+        id: "ja",
+        label: "Японский",
+        unitLabel: "символ",
+        deleteUnitLabel: "Удалить последний символ",
+        slotLabel: "Символ",
+        slotsLabel: "Символы ответа",
+        // These common signs are absent from the released model's 6507 classes.
+        extraSymbols: "ぁぃぅぇぉゎゕゖゔァゥォャュョッヮヵヶヴー々〆〇",
+        prepareImage: prepareJapaneseImage,
+        createWorker: () => new Worker(new URL("./japaneseRecognition.worker.ts", import.meta.url), { type: "module" }),
+        readUnit: readJapaneseUnit,
     },
 ];
 

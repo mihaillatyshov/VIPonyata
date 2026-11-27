@@ -29,7 +29,18 @@ const { getReviewWritingWords, getReviewWritingStats, toggleReviewWritingTopics,
         "components/Quizlet/writingComparison": comparison,
     },
 );
-const { readKoreanUnit } = load("../src/components/Handwriting/handwritingUnits.ts");
+const { readKoreanUnit, readJapaneseUnit } = load("../src/components/Handwriting/handwritingUnits.ts");
+
+test("Japanese units retain kanji, small kana, dakuten and long vowels", () => {
+    for (const input of ["日", "あ", "ア", "っ", "ゃ", "ー", "々", "が", "ヴ"]) {
+        assert.equal(readJapaneseUnit(input), input);
+    }
+    assert.equal(readJapaneseUnit(" か\u3099 "), "が");
+    for (const input of ["", " ", "日本", "きゃ", "abc", "한", "\u3099"]) assert.equal(readJapaneseUnit(input), null);
+    assert.equal(getReviewWritingSlotCount("がっこう / 学校", "ja"), 4);
+    assert.equal(getReviewWritingSlotCount("スーパー", "ja"), 4);
+    assert.equal(getReviewWritingSlotCount("か\u3099", "ja"), 1);
+});
 
 test("slots count whole syllable blocks, ignoring spaces and punctuation, using the first variant", () => {
     assert.equal(getReviewWritingSlotCount("가", "ko"), 1);
@@ -74,6 +85,10 @@ test("only selected topics participate, excluding Japanese topics and empty entr
         [2],
     );
     assert.equal(getReviewWritingWords(catalog, "ko", [20]).length, 0);
+    assert.deepEqual(
+        Array.from(getReviewWritingWords(catalog, "ja", [10, 20]), (word) => word.id),
+        [3],
+    );
     assert.equal(JSON.stringify(catalog), original);
 });
 

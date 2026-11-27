@@ -5,3 +5,11 @@ export function readKoreanUnit(text: string): string | null {
     if (units.length !== 1 || /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]/u.test(normalized)) return null;
     return normalized;
 }
+
+export function readJapaneseUnit(text: string): string | null {
+    const normalized = text.trim().normalize("NFC");
+    const units = Array.from(new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(normalized));
+    return units.length === 1 && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆〇]/u.test(normalized)
+        ? normalized
+        : null;
+}

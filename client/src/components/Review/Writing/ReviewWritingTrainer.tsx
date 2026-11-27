@@ -43,7 +43,7 @@ export default function ReviewWritingTrainer({ catalog, onBack }: { catalog: TRe
             <h2>Письмо</h2>
             <p>
                 Посмотрите на перевод и напишите ответ по одному символу. Для корейского один символ — целый слоговой
-                блок.
+                блок. Для японского — один знак кандзи, хираганы или катаканы.
             </p>
             <label className="form-label" htmlFor="review-writing-language">
                 Язык
@@ -63,6 +63,20 @@ export default function ReviewWritingTrainer({ catalog, onBack }: { catalog: TRe
                     </option>
                 ))}
             </select>
+            {languageId === "ja" && (
+                <p className="small text-muted">
+                    Распознавание выполняется локально на вашем устройстве, без ограничений на число попыток.{" "}
+                    <a
+                        href="https://github.com/dariyooo/DaKanji-Single-Kanji-Recognition"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Character recognition powered by machine learning from Dariyooo (DaAppLab)
+                    </a>
+                    {" · "}
+                    <a href={`${import.meta.env.BASE_URL}models/japanese-handwriting/LICENSE`}>MIT</a>
+                </p>
+            )}
             <h3>Словари и топики для упражнения</h3>
             {dictionaries.length === 0 && (
                 <p>Пока нет словарей для выбранного языка. Добавьте словарь для этого языка в разделе «Словари».</p>
