@@ -86,6 +86,9 @@ const MainPage = () => {
                 </nav>
             )}
             <CoursesList />
+            <p className="mt-4 mb-4 small">
+                <Link to="/handwriting-test">Тест распознавания рукописного хангыля</Link>
+            </p>
         </div>
     );
 };

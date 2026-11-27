@@ -112,14 +112,18 @@ interface ReviewTrainingSetupProps {
     dispatch: Dispatch<ReviewSetupAction>;
     memoryStateError: string | null;
     onStart: () => void;
+    onWriting: () => void;
 }
 
-const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onStart }: ReviewTrainingSetupProps) => {
-    const nonFrozenWordsCount = getRandomReviewWords(
-        catalog.words,
-        catalog.topics,
-        setup.excludedDictionaryIds,
-    ).length;
+const ReviewTrainingSetup = ({
+    catalog,
+    setup,
+    dispatch,
+    memoryStateError,
+    onStart,
+    onWriting,
+}: ReviewTrainingSetupProps) => {
+    const nonFrozenWordsCount = getRandomReviewWords(catalog.words, catalog.topics, setup.excludedDictionaryIds).length;
     const trainingWordCount =
         setup.mode === "topics"
             ? catalog.words.filter((word) => setup.selectedTopicIds.includes(word.topic_id)).length
@@ -139,6 +143,9 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                             {option.label}
                         </button>
                     ))}
+                    <button type="button" className={toggleButtonClass(false)} onClick={onWriting}>
+                        Письмо
+                    </button>
                 </div>
 
                 <div className="review-direction-toggle">

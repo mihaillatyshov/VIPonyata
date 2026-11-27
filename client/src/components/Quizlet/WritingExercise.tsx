@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { TQuizletWritingAnswerResult } from "api/quizlet";
 import { TQuizletSessionWord } from "models/TQuizlet";
@@ -12,8 +12,19 @@ import "./WritingExercise.css";
 const KANJI_RE = /[㐀-䶿一-鿿豈-﫿々]/;
 const LATIN_RE = /[a-zA-Zа-яА-ЯёЁ]/;
 
+type WritingWord = Pick<TQuizletSessionWord, "id" | "ru" | "is_correct">;
+
+export interface WritingInputProps {
+    value: string;
+    onChange: (value: string) => void;
+    readOnly: boolean;
+    onReadyChange: (ready: boolean) => void;
+    wordId: number;
+    correction: boolean;
+}
+
 type WritingFeedback = TQuizletWritingAnswerResult & {
-    word: TQuizletSessionWord;
+    word: WritingWord;
     answer: string;
     isLastWord: boolean;
 };
@@ -31,7 +42,7 @@ const getInputWarning = (answer: string): string | null => {
 
 interface Props {
     instruction?: string;
-    words: TQuizletSessionWord[];
+    words: WritingWord[];
     queue: number[];
     totalWords: number;
     unresolvedCount: number;
@@ -43,10 +54,14 @@ interface Props {
         answer: string,
     ) => Promise<(TQuizletWritingAnswerResult & { isLastWord: boolean }) | null>;
     onComplete: () => void;
+    onAdvance?: () => void;
+    renderInput?: (props: WritingInputProps) => ReactNode;
+    validateInput?: (answer: string) => string | null;
+    language?: string;
 }
 
-const HighlightedAnswer = ({ symbols }: { symbols: WritingSymbol[] }) => (
-    <span className="writing-highlighted" lang="ja">
+const HighlightedAnswer = ({ symbols, language }: { symbols: WritingSymbol[]; language: string }) => (
+    <span className="writing-highlighted" lang={language}>
         {symbols.map((symbol, index) => (
             <span
                 key={index}
@@ -70,11 +85,16 @@ const WritingExercise = ({
     onFinishTraining,
     onAnswer,
     onComplete,
+    onAdvance,
+    renderInput,
+    validateInput = getInputWarning,
+    language = "ja",
 }: Props) => {
     const [answer, setAnswer] = useState("");
     const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
     const [isSending, setIsSending] = useState(false);
+    const [inputReady, setInputReady] = useState(true);
     const [correctionAccepted, setCorrectionAccepted] = useState(false);
     const [retryFailed, setRetryFailed] = useState(false);
     const [shake, setShake] = useState(0);
@@ -91,10 +111,7 @@ const WritingExercise = ({
     const currentWord = feedback?.word ?? queueWord;
     const needsCorrection = feedback !== null && !feedback.is_correct && !correctionAccepted;
     const comparison = useMemo(
-        () =>
-            feedback === null
-                ? null
-                : getWritingComparison(feedback.answer, feedback.word_jp, feedback.char_jp),
+        () => (feedback === null ? null : getWritingComparison(feedback.answer, feedback.word_jp, feedback.char_jp)),
         [feedback],
     );
 
@@ -119,11 +136,11 @@ const WritingExercise = ({
 
     const submit = async () => {
         const trimmedAnswer = answer.trim();
-        if (isSending || trimmedAnswer === "") {
+        if (isSending || !inputReady || trimmedAnswer === "") {
             return;
         }
 
-        const inputWarning = getInputWarning(trimmedAnswer);
+        const inputWarning = validateInput(trimmedAnswer);
         setWarning(inputWarning);
         if (inputWarning !== null) {
             if (needsCorrection) {
@@ -170,6 +187,7 @@ const WritingExercise = ({
             return;
         }
 
+        onAdvance?.();
         setFeedback(null);
         setAnswer("");
         setWarning(null);
@@ -195,37 +213,51 @@ const WritingExercise = ({
 
     const currentPosition = unresolvedCount > 0 ? totalWords - unresolvedCount + 1 : totalWords;
     const stateClass = feedback === null ? "" : feedback.is_correct ? "is-correct" : "is-incorrect";
-    const inputClass = retryFailed
-        ? "is-incorrect"
-        : correctionAccepted || feedback?.is_correct
-          ? "is-correct"
-          : "";
+    const inputClass = retryFailed ? "is-incorrect" : correctionAccepted || feedback?.is_correct ? "is-correct" : "";
 
     const answerInput = (
-        <div className={`writing-input-wrapper ${retryFailed ? `writing-shake-${shake % 2}` : ""}`}>
-            <input
-                id="writing-answer"
-                ref={inputRef}
-                className={`form-control writing-input ${inputClass}`}
-                value={answer}
-                onChange={(event) => {
-                    setAnswer(event.target.value);
-                    setWarning(null);
-                    setRetryFailed(false);
-                }}
-                onKeyDown={handleKeyDown}
-                readOnly={isSending || (feedback !== null && !needsCorrection)}
-                placeholder="ひらがな・カタカナで…"
-                lang="ja"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                enterKeyHint={feedback === null || needsCorrection ? "done" : "next"}
-                aria-label="Ответ хираганой или катаканой"
-                aria-invalid={retryFailed}
-                aria-describedby={needsCorrection ? "writing-correction-prompt" : undefined}
-            />
+        <div
+            className={`writing-input-wrapper ${retryFailed ? `writing-shake-${shake % 2}` : ""}`}
+            data-feedback={inputClass}
+        >
+            {renderInput ? (
+                renderInput({
+                    value: answer,
+                    onChange: (value) => {
+                        setAnswer(value);
+                        setWarning(null);
+                        setRetryFailed(false);
+                    },
+                    readOnly: isSending || (feedback !== null && !needsCorrection),
+                    onReadyChange: setInputReady,
+                    wordId: currentWord.id,
+                    correction: needsCorrection,
+                })
+            ) : (
+                <input
+                    id="writing-answer"
+                    ref={inputRef}
+                    className={`form-control writing-input ${inputClass}`}
+                    value={answer}
+                    onChange={(event) => {
+                        setAnswer(event.target.value);
+                        setWarning(null);
+                        setRetryFailed(false);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    readOnly={isSending || (feedback !== null && !needsCorrection)}
+                    placeholder="ひらがな・カタカナで…"
+                    lang="ja"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    enterKeyHint={feedback === null || needsCorrection ? "done" : "next"}
+                    aria-label="Ответ хираганой или катаканой"
+                    aria-invalid={retryFailed}
+                    aria-describedby={needsCorrection ? "writing-correction-prompt" : undefined}
+                />
+            )}
         </div>
     );
     const checkAction = (
@@ -234,7 +266,7 @@ const WritingExercise = ({
             <button
                 type="submit"
                 className="btn btn-violet writing-submit-btn"
-                disabled={isSending || answer.trim() === ""}
+                disabled={isSending || !inputReady || answer.trim() === ""}
             >
                 Проверить
             </button>
@@ -286,13 +318,13 @@ const WritingExercise = ({
                                         <i className="bi bi-pencil" /> Твой ответ:
                                     </div>
                                     <div className={`writing-answer-box writing-answer-entered ${stateClass}`}>
-                                        <HighlightedAnswer symbols={comparison!.entered} />
+                                        <HighlightedAnswer symbols={comparison!.entered} language={language} />
                                     </div>
                                     <div className="writing-answer-label">
                                         <i className="bi bi-check-lg" /> Верно:
                                     </div>
                                     <div className="writing-answer-box">
-                                        <HighlightedAnswer symbols={comparison!.target} />
+                                        <HighlightedAnswer symbols={comparison!.target} language={language} />
                                     </div>
                                 </div>
                             </div>

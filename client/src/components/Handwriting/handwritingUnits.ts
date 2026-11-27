@@ -1,0 +1,7 @@
+export function readKoreanUnit(text: string): string | null {
+    const normalized = text.trim().normalize("NFC");
+    const units = Array.from(new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(normalized));
+    // Hangul letters must be combined into a full syllable block before submission.
+    if (units.length !== 1 || /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]/u.test(normalized)) return null;
+    return normalized;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { lazy, Suspense, useEffect, useReducer, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { reviewQueries, TReviewCatalog } from "api/review";
@@ -29,6 +29,8 @@ const MODE_TABS: Array<{ kind: ReviewRoute["kind"]; label: string; path: string 
     { kind: "history", label: "История", path: REVIEW_ROUTE_PATHS.history },
     { kind: "statuses", label: "Статусы", path: REVIEW_ROUTE_PATHS.statuses },
 ];
+
+const ReviewWritingTrainer = lazy(() => import("./Writing/ReviewWritingTrainer"));
 
 const ReviewModeTabs = ({ activeKind }: { activeKind: ReviewRoute["kind"] }) => {
     const navigate = useNavigate();
@@ -165,6 +167,16 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                   0,
               );
 
+    if (route.kind === "writing") {
+        return (
+            <div className="container review-page">
+                <Suspense fallback={<Loading />}>
+                    <ReviewWritingTrainer catalog={catalog} onBack={() => navigate(REVIEW_ROUTE_PATHS.training)} />
+                </Suspense>
+            </div>
+        );
+    }
+
     return (
         <div className="container review-page">
             {!isSessionRoute && <ReviewModeTabs activeKind={route.kind} />}
@@ -182,6 +194,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                                 dispatch={dispatchSetup}
                                 memoryStateError={training.memoryStateError}
                                 onStart={training.startConfiguredTraining}
+                                onWriting={() => navigate(REVIEW_ROUTE_PATHS.writing)}
                             />
                         )}
 

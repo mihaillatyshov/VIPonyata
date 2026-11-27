@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useState } from "react";
+
+import HandwritingAnswer from "components/Handwriting/HandwritingAnswer";
+import type { HandwritingLanguage } from "components/Handwriting/languages";
+import { useRecognition } from "components/Handwriting/useRecognition";
+import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
+import WritingExercise from "components/Quizlet/WritingExercise";
+
+import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
+import ReviewWritingResults from "./ReviewWritingResults";
+
+interface Props {
+    words: ReviewWritingWord[];
+    language: HandwritingLanguage;
+    onRestart: (words: ReviewWritingWord[]) => void;
+    onSetup: () => void;
+}
+
+export default function ReviewWritingSession({ words, language, onRestart, onSetup }: Props) {
+    const [index, setIndex] = useState(0);
+    const [answers, setAnswers] = useState<ReviewWritingAnswer[]>([]);
+    const [finished, setFinished] = useState(false);
+    const [startedAt] = useState(Date.now);
+    const [elapsed, setElapsed] = useState(0);
+    const finish = useCallback(() => {
+        setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+        setFinished(true);
+    }, [startedAt]);
+
+    useEffect(() => {
+        if (finished) return;
+        const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+        return () => window.clearInterval(timer);
+    }, [startedAt, finished]);
+
+    if (finished) {
+        return (
+            <ReviewWritingResults
+                words={words}
+                answers={answers}
+                elapsed={elapsed}
+                onRestart={onRestart}
+                onSetup={onSetup}
+            />
+        );
+    }
+
+    return (
+        <ActiveWritingSession
+            words={words}
+            language={language}
+            index={index}
+            elapsed={elapsed}
+            incorrect={answers.filter((answer) => !answer.isCorrect).length}
+            onFinish={finish}
+            onAdvance={() => setIndex((value) => value + 1)}
+            onAnswer={async (id, answer) => {
+                const word = words[index];
+                if (!word || word.id !== id) return null;
+                const correct = isWritingCorrectionCorrect(answer, word.word_jp, null);
+                setAnswers((current) =>
+                    current.some((item) => item.wordId === id)
+                        ? current
+                        : [...current, { wordId: id, answer, isCorrect: correct }],
+                );
+                return {
+                    is_correct: correct,
+                    word_jp: word.word_jp,
+                    char_jp: null,
+                    isLastWord: index === words.length - 1,
+                };
+            }}
+        />
+    );
+}
+
+function ActiveWritingSession({
+    words,
+    language,
+    index,
+    elapsed,
+    incorrect,
+    onFinish,
+    onAdvance,
+    onAnswer,
+}: {
+    words: ReviewWritingWord[];
+    language: HandwritingLanguage;
+    index: number;
+    elapsed: number;
+    incorrect: number;
+    onFinish: () => void;
+    onAdvance: () => void;
+    onAnswer: Parameters<typeof WritingExercise>[0]["onAnswer"];
+}) {
+    const engine = useRecognition(language.id);
+    return (
+        <div className="quizlet-session-shell review-handwriting">
+            <WritingExercise
+                instruction="переведи · письмо"
+                words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
+                queue={words.slice(index).map((word) => word.id)}
+                totalWords={words.length}
+                unresolvedCount={words.length - index}
+                elapsedSeconds={elapsed}
+                incorrectAnswers={incorrect}
+                onAnswer={onAnswer}
+                onAdvance={onAdvance}
+                onComplete={onFinish}
+                onFinishTraining={onFinish}
+                language={language.id}
+                validateInput={() => null}
+                renderInput={(props) => (
+                    <HandwritingAnswer
+                        key={`${props.wordId}:${props.correction}`}
+                        {...props}
+                        language={language}
+                        engine={engine}
+                    />
+                )}
+            />
+            <div className="writing-footer handwriting-model-status" role="status">
+                {engine.status === "loading" && "Загружаем модель распознавания…"}
+                {engine.status === "ready" && "Модель готова"}
+                {engine.status === "recognizing" && "Распознаём символ…"}
+                {engine.status === "error" && (
+                    <>
+                        <p className="text-danger">Не удалось запустить распознавание. Ваш рисунок сохранён.</p>
+                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={engine.retry}>
+                            Повторить загрузку модели
+                        </button>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}

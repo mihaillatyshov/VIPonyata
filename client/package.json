@@ -18,6 +18,8 @@
         "computed-style": "^0.3.0",
         "crypto-js": "^4.2.0",
         "diff": "^8.0.4",
+        "onnxruntime-web": "1.31.1",
+        "perfect-freehand": "1.2.3",
         "prop-types": "^15.8.1",
         "react": "^19.2.4",
         "react-bootstrap": "^2.10.10",
@@ -37,7 +39,9 @@
         "typecheck": "tsc --noEmit",
         "test:writing": "node --test scripts/writingComparison.test.cjs",
         "build": "vite build",
-        "preview": "vite preview --port 3000"
+        "preview": "vite preview --port 3000",
+        "test:handwriting": "node --test scripts/handwritingRecognition.test.cjs",
+        "test:review-writing": "node --test scripts/reviewWriting.test.cjs"
     },
     "browserslist": {
         "production": [
