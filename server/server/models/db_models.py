@@ -897,6 +897,7 @@ class QuizletSessionWord(Base):
     is_skipped: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     incorrect_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     correct_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    writing_answer: Mapped[Optional[str]] = mapped_column(Text)
 
     session_id: Mapped[int] = mapped_column(Integer, ForeignKey("quizlet_sessions.id"), nullable=False)
     session: Mapped["QuizletSession"] = relationship("QuizletSession", back_populates="words")
@@ -914,6 +915,7 @@ class QuizletSessionWord(Base):
             "is_skipped": self.is_skipped,
             "incorrect_attempts": self.incorrect_attempts,
             "correct_attempts": self.correct_attempts,
+            "writing_answer": self.writing_answer,
             "session_id": self.session_id,
         }
 

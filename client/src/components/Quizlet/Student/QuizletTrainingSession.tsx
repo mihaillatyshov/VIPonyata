@@ -91,14 +91,12 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
 
             {session.is_finished && (
                 <QuizletSessionResults
-                    sessionId={session.id}
-                    correct={session.correct_answers}
-                    incorrect={session.incorrect_answers}
-                    skipped={session.skipped_words}
-                    totalWords={session.total_words}
+                    quizType={session.quiz_type}
+                    words={state.orderedSessionWords}
                     elapsedSeconds={session.elapsed_seconds}
                     onRetryAll={state.retryAll}
                     onRetryIncorrect={state.retryIncorrect}
+                    onRetryRemaining={state.retryRemaining}
                     onFinish={onFinish}
                 />
             )}

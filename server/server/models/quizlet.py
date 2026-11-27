@@ -106,6 +106,7 @@ class QuizletEndSessionReq(BaseModel):
 
 class QuizletRetryIncorrectReq(BaseModel):
     source_session_id: int
+    only_unanswered: bool = False
 
 
 class QuizletAssignmentPersonalTargetReq(BaseModel):

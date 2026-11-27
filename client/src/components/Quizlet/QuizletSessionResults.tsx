@@ -1,118 +1,84 @@
-import { useState } from "react";
+import type { TQuizletQuizType, TQuizletSessionWord } from "models/TQuizlet";
 
-import QuizletMistakesModal from "./QuizletMistakesModal";
-
-import "./QuizletSessionResults.css";
-import "./QuizletShared.css";
+import QuizletWritingMistakes from "./QuizletWritingMistakes";
+import { getQuizletResultsStats } from "./sessionResultsModel";
+import TrainingResults from "./shared/TrainingResults";
+import styles from "./shared/TrainingResults.module.css";
 
 interface Props {
-    sessionId: number;
-    correct: number;
-    incorrect: number;
-    skipped: number;
-    totalWords: number;
+    quizType: TQuizletQuizType;
+    words: TQuizletSessionWord[];
     elapsedSeconds: number;
     onRetryAll: () => void;
     onRetryIncorrect: () => void;
+    onRetryRemaining: () => void;
     onFinish: () => void;
 }
 
 const QuizletSessionResults = ({
-    sessionId,
-    correct,
-    incorrect,
-    skipped,
-    totalWords,
+    quizType,
+    words,
     elapsedSeconds,
     onRetryAll,
     onRetryIncorrect,
+    onRetryRemaining,
     onFinish,
 }: Props) => {
-    const [showMistakes, setShowMistakes] = useState(false);
-    const performanceEmoji = incorrect === 0 ? "😍" : incorrect > correct ? "🙃" : "😊";
-    const viewedCards = correct + incorrect;
-    const shouldShowSkipped = skipped > 0 && viewedCards < totalWords;
-    const shouldShowRetryIncorrect = incorrect > 0 || skipped > 0;
+    const stats = getQuizletResultsStats(words);
 
     return (
-        <div className="quizlet-main-container quizlet-results">
-            <h2 className="quizlet-results-title">
-                Результаты <span aria-hidden>🎉</span>
-            </h2>
-
-            <div className="quizlet-results-stats">
-                <div className="quizlet-results-stat quizlet-results-stat-correct">
-                    <span className="quizlet-results-icon" aria-hidden>
-                        <i className="bi bi-check-circle-fill" />
-                    </span>
-                    <span className="quizlet-results-label">Повторено</span>
-                    <span className="quizlet-results-value">{correct}</span>
-                </div>
-
-                <div className="quizlet-results-time" title="Время">
-                    <span className="quizlet-results-time-value">
-                        {Math.floor(elapsedSeconds / 60)}:{`${elapsedSeconds % 60}`.padStart(2, "0")}
-                    </span>
-                    <i className="bi bi-clock quizlet-results-time-icon" aria-hidden />
-                </div>
-
-                <div className="quizlet-results-stat quizlet-results-stat-incorrect">
-                    <span className="quizlet-results-icon" aria-hidden>
-                        <i className="bi bi-x-circle-fill" />
-                    </span>
-                    <span className="quizlet-results-label">Ошибки</span>
-                    <span className="quizlet-results-value">
-                        {incorrect}
-                        <span className="quizlet-results-perf-emoji" aria-hidden>
-                            {performanceEmoji}
-                        </span>
-                    </span>
-                    {incorrect > 0 && (
-                        <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary mt-2"
-                            onClick={() => setShowMistakes(true)}
-                        >
-                            Показать ошибки
-                        </button>
-                    )}
-                </div>
-
-                {shouldShowSkipped && (
-                    <div className="quizlet-results-stat quizlet-results-stat-skipped">
-                        <span className="quizlet-results-icon" aria-hidden>
-                            <i className="bi bi-dash-circle-fill" />
-                        </span>
-                        <span className="quizlet-results-label">Не выполнено</span>
-                        <span className="quizlet-results-value">{skipped}</span>
+        <TrainingResults
+            title="Результаты"
+            correct={stats.correct}
+            incorrect={stats.incorrect}
+            skipped={stats.skipped}
+            total={words.length}
+            elapsed={elapsedSeconds}
+            retryCount={stats.retry.length}
+            details={
+                stats.retry.length > 0 &&
+                (quizType === "writing" ? (
+                    <QuizletWritingMistakes words={stats.retry} />
+                ) : (
+                    <div className={styles.mistakes}>
+                        <table aria-label="Ошибки и невыполненные задания">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Перевод</th>
+                                    <th scope="col">Верно</th>
+                                    <th scope="col">Результат</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {stats.retry.map((word) => (
+                                    <tr key={word.id}>
+                                        <td>{word.ru}</td>
+                                        <td lang="ja">
+                                            {word.char_jp || word.word_jp}
+                                            {word.char_jp && word.word_jp && word.char_jp !== word.word_jp && (
+                                                <div>{word.word_jp}</div>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {word.incorrect_attempts > 0 ? (
+                                                <span className={styles.errorSymbol}>Ошибка</span>
+                                            ) : (
+                                                <span className={styles.unanswered}>Не выполнено</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
-                )}
-            </div>
-
-            <QuizletMistakesModal sessionId={showMistakes ? sessionId : null} onHide={() => setShowMistakes(false)} />
-
-            <div
-                className={`quizlet-results-actions ${!shouldShowRetryIncorrect ? "quizlet-results-actions-two" : ""}`}
-            >
-                <button className="btn btn-success quizlet-results-action-btn" onClick={onRetryAll}>
-                    <i className="bi bi-arrow-repeat" aria-hidden />
-                    Повторить все
-                </button>
-                {shouldShowRetryIncorrect && (
-                    <button
-                        className="btn btn-warning quizlet-results-action-btn quizlet-btn-orange"
-                        onClick={onRetryIncorrect}
-                    >
-                        <i className="bi bi-exclamation-triangle" aria-hidden />
-                        Повторить ошибки
-                    </button>
-                )}
-                <button className="btn btn-secondary quizlet-results-action-btn" onClick={onFinish}>
-                    <i className="bi bi-box-arrow-right" aria-hidden />
-                    Выйти
-                </button>
-            </div>
-        </div>
+                ))
+            }
+            onRetryRemaining={onRetryRemaining}
+            onRetryIncorrect={onRetryIncorrect}
+            onRetryAll={onRetryAll}
+            onFinish={onFinish}
+            finishLabel="Выйти"
+        />
     );
 };
 

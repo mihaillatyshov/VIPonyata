@@ -290,13 +290,13 @@ export const useQuizletSession = (onHubChanged: () => void) => {
         }
     };
 
-    const retry = async (onlyIncorrect: boolean) => {
+    const retry = async (onlyIncorrect: boolean, onlyUnanswered = false) => {
         if (session === null) {
             return;
         }
 
         try {
-            const json = await retryQuizletSession(session.id, onlyIncorrect);
+            const json = await retryQuizletSession(session.id, onlyIncorrect, onlyUnanswered);
             writeFlashcardAutoSpeakSetting(json.session.id, autoSpeakAfterFlip);
             await loadSession(json.session.id, onlyIncorrect);
         } catch {
@@ -401,6 +401,7 @@ export const useQuizletSession = (onHubChanged: () => void) => {
         continueSession,
         endNow,
         retryIncorrect: () => retry(true),
+        retryRemaining: () => retry(true, true),
         retryAll: () => retry(false),
         submitPairAttempt,
         submitFlashcard,

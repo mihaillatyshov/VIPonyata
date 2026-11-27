@@ -1,14 +1,15 @@
 import unittest
 from unittest.mock import patch
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.schema import CreateTable
 
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.db_models import QuizletSession, QuizletSessionIncorrectWord, QuizletSessionWord
-from server.queries.StudentDBqueries import get_quizlet_session_mistakes
+from server.models.quizlet import QuizletRetryIncorrectReq
+from server.queries.StudentDBqueries import get_quizlet_session_mistakes, retry_quizlet_incorrect_words
 
 
 class TestQuizletMistakes(unittest.TestCase):
@@ -46,7 +47,8 @@ class TestQuizletMistakes(unittest.TestCase):
             ):
                 word = QuizletSessionWord(session_id=quiz_session.id, source_type="shared", source_word_id=1,
                                           char_jp="食べる", word_jp="たべる", ru="есть",
-                                          incorrect_attempts=count, is_correct=correct, is_skipped=skipped)
+                                          incorrect_attempts=count, correct_attempts=int(correct),
+                                          is_correct=correct, is_skipped=skipped)
                 session.add(word)
                 session.flush()
                 if count:
@@ -78,6 +80,31 @@ class TestQuizletMistakes(unittest.TestCase):
 
     def test_session_without_errors_returns_empty_list(self):
         self.assertEqual(get_quizlet_session_mistakes(self.empty_id, 10), [])
+
+    def test_retry_remaining_excludes_errors_even_if_later_corrected(self):
+        for only_unanswered, expected_count in ((True, 1), (False, 2)):
+            with self.subTest(only_unanswered=only_unanswered):
+                retry = retry_quizlet_incorrect_words(
+                    10, QuizletRetryIncorrectReq(source_session_id=self.completed_id,
+                                                only_unanswered=only_unanswered))
+                self.assertEqual(retry.total_words, expected_count)
+                with self.sessions.begin() as session:
+                    words = session.scalars(select(QuizletSessionWord).where(
+                        QuizletSessionWord.session_id == retry.id)).all()
+                    self.assertEqual(len(words), expected_count)
+                    self.assertTrue(all(word.correct_attempts == word.incorrect_attempts == 0 for word in words))
+
+    def test_retry_remaining_checks_session_ownership(self):
+        with self.assertRaises(InvalidAPIUsage) as error:
+            retry_quizlet_incorrect_words(
+                10, QuizletRetryIncorrectReq(source_session_id=self.other_id, only_unanswered=True))
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_retry_remaining_rejects_empty_selection(self):
+        with self.assertRaises(InvalidAPIUsage) as error:
+            retry_quizlet_incorrect_words(
+                10, QuizletRetryIncorrectReq(source_session_id=self.empty_id, only_unanswered=True))
+        self.assertEqual(error.exception.status_code, 400)
 
 
 if __name__ == "__main__":

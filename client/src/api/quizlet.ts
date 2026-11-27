@@ -255,10 +255,10 @@ export const endQuizletSession = (sessionId: number, forceFinish: boolean) =>
         body: { force_finish: forceFinish },
     });
 
-export const retryQuizletSession = (sourceSessionId: number, onlyIncorrect: boolean) =>
+export const retryQuizletSession = (sourceSessionId: number, onlyIncorrect: boolean, onlyUnanswered = false) =>
     AjaxPost<{ session: TQuizletSession }>({
         url: onlyIncorrect ? "/api/quizlet/sessions/retry-incorrect" : "/api/quizlet/sessions/retry-all",
-        body: { source_session_id: sourceSessionId },
+        body: { source_session_id: sourceSessionId, only_unanswered: onlyUnanswered },
     });
 
 export const submitQuizletPairAttempt = (sessionId: number, leftWordId: number, rightWordId: number) =>

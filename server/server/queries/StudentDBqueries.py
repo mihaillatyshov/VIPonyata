@@ -1313,6 +1313,9 @@ def mark_quizlet_writing_answer(user_id: int, session_id: int, data: QuizletWrit
             raise InvalidAPIUsage("Тренировка уже завершена", 400)
 
         is_correct = is_writing_answer_correct(data.answer, word.word_jp, word.char_jp)
+        # Keep the first answer: results report words answered correctly on the first attempt.
+        if word.correct_attempts + word.incorrect_attempts == 0:
+            word.writing_answer = data.answer
         _apply_quizlet_card_answer(session, quiz_session, word, is_correct)
 
         return {"is_correct": is_correct, "word_jp": word.word_jp, "char_jp": word.char_jp}
@@ -1424,7 +1427,8 @@ def retry_quizlet_incorrect_words(user_id: int, data: QuizletRetryIncorrectReq) 
             select(QuizletSessionWord).where(QuizletSessionWord.session_id == source_session.id)).all()
         retry_words = [
             word for word in retry_words
-            if word.incorrect_attempts > 0 or (word.correct_attempts + word.incorrect_attempts) == 0
+            if (word.correct_attempts + word.incorrect_attempts) == 0
+            or (not data.only_unanswered and word.incorrect_attempts > 0)
         ]
 
         if len(retry_words) == 0:

@@ -19,7 +19,7 @@ from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.db_models import (Base, QuizletAssignment, QuizletDictionary, QuizletGroup, QuizletSession, QuizletSessionWord,
                                      QuizletSubgroup, QuizletSubgroupWord, User)
 from server.models.quizlet import (QuizletAssignmentCreateReq, QuizletAssignmentInstructionReq,
-                                   QuizletRetryIncorrectReq, QuizletStartSessionReq)
+                                   QuizletRetryIncorrectReq, QuizletStartSessionReq, QuizletWritingAnswerReq)
 from server.queries import StudentDBqueries, TeacherDBqueries
 
 
@@ -91,6 +91,41 @@ class TestQuizletInstruction(unittest.TestCase):
         self.assertEqual(quiz_session.__json__()["instruction"], "переведи")
         self.assertFalse(quiz_session.show_hints)
         self.assertEqual(quiz_session.translation_direction, "ru_to_jp")
+
+    def test_writing_results_preserve_first_entered_answer_after_correction(self):
+        assignment = self.create_assignment()
+        quiz_session = StudentDBqueries.start_quizlet_assignment_session(self.student.id, assignment.id)
+        word = StudentDBqueries.get_quizlet_session_words(quiz_session.id)[0]
+        wrong_answer = "あいうえお"
+        result = StudentDBqueries.mark_quizlet_writing_answer(
+            self.student.id, quiz_session.id,
+            QuizletWritingAnswerReq(session_word_id=word.id, answer=wrong_answer))
+        self.assertFalse(result["is_correct"])
+        StudentDBqueries.mark_quizlet_writing_answer(
+            self.student.id, quiz_session.id,
+            QuizletWritingAnswerReq(session_word_id=word.id, answer=word.word_jp))
+        saved = next(item for item in StudentDBqueries.get_quizlet_session_words(quiz_session.id) if item.id == word.id)
+        self.assertEqual(saved.__json__()["writing_answer"], wrong_answer)
+        self.assertEqual(saved.incorrect_attempts, 1)
+        self.assertEqual(saved.correct_attempts, 1)
+
+        retry = StudentDBqueries.retry_quizlet_incorrect_words(
+            self.student.id, QuizletRetryIncorrectReq(source_session_id=quiz_session.id))
+        self.assertTrue(all(item.writing_answer is None
+                            for item in StudentDBqueries.get_quizlet_session_words(retry.id)))
+
+    def test_writing_answer_migration_round_trip(self):
+        engine = create_engine("sqlite://")
+        self.addCleanup(engine.dispose)
+        migration = importlib.import_module("migrations.versions.e2f48b36a901_quizlet_writing_answer")
+        with engine.begin() as connection:
+            connection.execute(text("CREATE TABLE quizlet_session_words (id INTEGER PRIMARY KEY)"))
+            connection.execute(text("INSERT INTO quizlet_session_words (id) VALUES (1)"))
+            with Operations.context(MigrationContext.configure(connection)):
+                migration.upgrade()
+                self.assertIsNone(connection.execute(text("SELECT writing_answer FROM quizlet_session_words")).scalar())
+                migration.downgrade()
+                self.assertEqual(connection.execute(text("SELECT id FROM quizlet_session_words")).scalar(), 1)
 
     def test_custom_multiline_instruction_persists_when_session_resumed(self):
         instruction = "Напиши て-форму.\nОбрати внимание на っ."

@@ -73,6 +73,7 @@ export interface TQuizletSessionWord {
     is_skipped: boolean;
     incorrect_attempts: number;
     correct_attempts: number;
+    writing_answer: string | null;
     session_id: number;
 }
 

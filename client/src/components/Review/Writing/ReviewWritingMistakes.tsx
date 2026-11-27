@@ -1,7 +1,7 @@
 import { getWritingComparison } from "components/Quizlet/writingComparison";
 
+import styles from "../../Quizlet/shared/TrainingResults.module.css";
 import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
-import styles from "./ReviewWritingResults.module.css";
 
 export default function ReviewWritingMistakes({
     words,
