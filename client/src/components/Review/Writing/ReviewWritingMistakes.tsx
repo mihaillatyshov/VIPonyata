@@ -1,0 +1,59 @@
+import { getWritingComparison } from "components/Quizlet/writingComparison";
+
+import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
+import styles from "./ReviewWritingResults.module.css";
+
+export default function ReviewWritingMistakes({
+    words,
+    answers,
+}: {
+    words: ReviewWritingWord[];
+    answers: ReviewWritingAnswer[];
+}) {
+    const answered = new Map(answers.map((answer) => [answer.wordId, answer]));
+    return (
+        <div className={styles.mistakes}>
+            <table aria-label="Ошибки и невыполненные задания">
+                <thead>
+                    <tr>
+                        <th scope="col">Перевод</th>
+                        <th scope="col">Твой ответ</th>
+                        <th scope="col">Верно</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {words.map((word) => {
+                        const answer = answered.get(word.id);
+                        const comparison = getWritingComparison(answer?.answer ?? "", word.word_jp, null);
+                        return (
+                            <tr key={word.id}>
+                                <td>{word.ru}</td>
+                                <td>
+                                    {answer ? (
+                                        comparison.entered.map((symbol, index) => (
+                                            <span
+                                                key={index}
+                                                className={symbol.correct ? undefined : styles.errorSymbol}
+                                            >
+                                                {symbol.text}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className={styles.unanswered}>Не выполнено</span>
+                                    )}
+                                </td>
+                                <td>
+                                    {comparison.target.map((symbol, index) => (
+                                        <span key={index} className={symbol.correct ? undefined : styles.correctSymbol}>
+                                            {symbol.text}
+                                        </span>
+                                    ))}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}

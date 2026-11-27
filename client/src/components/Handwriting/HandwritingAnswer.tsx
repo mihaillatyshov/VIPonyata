@@ -7,6 +7,7 @@ import HandwritingSuccessCheck from "./HandwritingSuccessCheck";
 import { drawInkStroke, type InkPoint } from "./inkStroke";
 import type { HandwritingLanguage } from "./languages";
 import { useDrawingCanvas } from "./useDrawingCanvas";
+import { useInkUndo } from "./useInkUndo";
 import { useRecognition } from "./useRecognition";
 
 interface Props extends WritingInputProps {
@@ -15,7 +16,7 @@ interface Props extends WritingInputProps {
     slotCount: number;
 }
 
-type Slot = { text: string; strokes: InkPoint[][]; locked: boolean };
+type Slot = { text: string; strokes: InkPoint[][]; locked: boolean; revision: number };
 const answerOf = (slots: Slot[]) => slots.map((slot) => slot.text).join("");
 
 export default function HandwritingAnswer({
@@ -29,11 +30,12 @@ export default function HandwritingAnswer({
     prepareSubmitRef,
     correctionAccepted,
     correctionSlots,
+    feedback,
 }: Props) {
     const [slots, setSlots] = useState<Slot[]>(() =>
         correctionSlots
-            ? correctionSlots.map((text) => ({ text: text ?? "", strokes: [], locked: text !== null }))
-            : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false })),
+            ? correctionSlots.map((text) => ({ text: text ?? "", strokes: [], locked: text !== null, revision: 0 }))
+            : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false, revision: 0 })),
     );
     const [active, setActive] = useState(() =>
         Math.max(
@@ -43,18 +45,33 @@ export default function HandwritingAnswer({
     );
     const [warning, setWarning] = useState("");
     const [busy, setBusy] = useState(false);
-    const pending = useRef(false);
+    const [revision, setRevision] = useState(0);
+    const sequence = useRef(0);
+    const slotsRef = useRef(slots);
+    const activeRef = useRef(active);
+    const pending = useRef<Promise<string | null> | null>(null);
+    const attempted = useRef(new Map<number, number>());
+    const automatic = useRef<() => void>(() => {});
     const mounted = useRef(true);
+    const updateSlots = (updated: Slot[]) => {
+        slotsRef.current = updated;
+        setSlots(updated);
+        onChange(answerOf(updated));
+    };
     const drawing = useDrawingCanvas(() => {
         setWarning("");
         // Changed ink must be recognized again; other syllables remain untouched.
-        const updated = slots.map((slot, index) =>
-            index === active ? { ...slot, text: "", strokes: drawing.getStrokes() } : slot,
+        const nextRevision = ++sequence.current;
+        const updated = slotsRef.current.map((slot, index) =>
+            index === activeRef.current
+                ? { ...slot, text: "", strokes: drawing.getStrokes(), revision: nextRevision }
+                : slot,
         );
-        setSlots(updated);
-        onChange(answerOf(updated));
+        updateSlots(updated);
+        setRevision(nextRevision);
     });
     const blocked = readOnly || busy || drawing.drawing || slots[active].locked;
+    useInkUndo(drawing.undo, !blocked && drawing.count > 0);
     const complete = slots.every((slot, index) =>
         Boolean(slot.text || (index === active ? drawing.count > 0 : slot.strokes.length > 0)),
     );
@@ -72,7 +89,9 @@ export default function HandwritingAnswer({
     }, [onReadyChange]);
 
     const snapshot = () =>
-        slots.map((slot, index) => (index === active ? { ...slot, strokes: drawing.getStrokes() } : { ...slot }));
+        slotsRef.current.map((slot, index) =>
+            index === activeRef.current ? { ...slot, strokes: drawing.getStrokes() } : { ...slot },
+        );
 
     const recognizeSlot = async (slot: Slot) => {
         // Only actual strokes go into the model, with no target text or slot count.
@@ -91,66 +110,110 @@ export default function HandwritingAnswer({
         return unit;
     };
 
-    const recognize = async (all: boolean): Promise<string | null> => {
-        if (pending.current || drawing.drawing || engine.status !== "ready") return null;
-        pending.current = true;
+    const recognizeIndex = async (index: number): Promise<string | null> => {
+        if (pending.current) await pending.current;
+        if (!mounted.current) return null;
+        const slot = snapshot()[index];
+        if (slot.text || slot.locked) return slot.text;
+        if (!slot.strokes.length) return null;
+        attempted.current.set(index, slot.revision);
+        const request = (async () => {
+            try {
+                const text = await recognizeSlot(slot);
+                if (!mounted.current || slotsRef.current[index].revision !== slot.revision) return null;
+                updateSlots(
+                    slotsRef.current.map((current, position) =>
+                        position === index ? { ...current, text: text ?? "", strokes: slot.strokes } : current,
+                    ),
+                );
+                if (!text && activeRef.current === index)
+                    setWarning(
+                        `Не удалось распознать один ${language.unitLabel}. Продолжите писать или исправьте рисунок.`,
+                    );
+                return text;
+            } catch {
+                if (
+                    mounted.current &&
+                    activeRef.current === index &&
+                    slotsRef.current[index].revision === slot.revision
+                ) {
+                    setWarning(
+                        `Не удалось распознать один ${language.unitLabel}. Продолжите писать или исправьте рисунок.`,
+                    );
+                }
+                return null;
+            }
+        })();
+        pending.current = request;
+        try {
+            return await request;
+        } finally {
+            if (pending.current === request) pending.current = null;
+        }
+    };
+
+    const recognize = async (): Promise<string | null> => {
+        if (busy || drawing.drawing) return null;
         setBusy(true);
         setWarning("");
-        const updated = snapshot();
+        updateSlots(snapshot());
         try {
-            for (let index = 0; index < updated.length; index++) {
-                const slot = updated[index];
-                if ((!all && index !== active) || slot.text || !slot.strokes.length) continue;
-                try {
-                    slot.text = (await recognizeSlot(slot)) ?? "";
-                    if (!slot.text) throw new Error("empty");
-                } catch (error) {
-                    if (mounted.current) {
-                        setActive(index);
-                        drawing.restoreStrokes(slot.strokes);
-                    }
-                    throw error;
-                }
+            if (pending.current) await pending.current;
+            for (let index = 0; index < slotsRef.current.length; index++) {
                 if (!mounted.current) return null;
+                const slot = slotsRef.current[index];
+                if (slot.locked || slot.text) continue;
+                if (!(await recognizeIndex(index))) {
+                    if (!mounted.current) return null;
+                    activeRef.current = index;
+                    setActive(index);
+                    drawing.restoreStrokes(slotsRef.current[index].strokes);
+                    return null;
+                }
             }
-            if (!mounted.current) return null;
-            setSlots(updated);
-            const answer = answerOf(updated);
-            onChange(answer);
-            if (!all) {
-                const next = updated.findIndex((slot, index) => index > active && !slot.locked);
-                const nextIndex = next < 0 ? updated.findIndex((slot) => !slot.locked) : next;
-                setActive(nextIndex);
-                drawing.restoreStrokes(updated[nextIndex].strokes);
-            }
-            return answer;
-        } catch {
-            if (mounted.current) {
-                setSlots(updated);
-                onChange(answerOf(updated));
-                setWarning(`Не удалось распознать один ${language.unitLabel}. Исправьте рисунок и попробуйте снова.`);
-            }
-            return null;
+            return mounted.current ? answerOf(slotsRef.current) : null;
         } finally {
-            pending.current = false;
             if (mounted.current) setBusy(false);
         }
     };
 
     useLayoutEffect(() => {
-        const prepare = () => recognize(true);
+        const prepare = () => recognize();
         prepareSubmitRef.current = prepare;
+        automatic.current = () => {
+            if (readOnly || busy || drawing.drawing || pending.current || engine.status !== "ready") return;
+            const candidates = snapshot();
+            const dirty = (slot: Slot, index: number) =>
+                !slot.locked && !slot.text && slot.strokes.length > 0 && attempted.current.get(index) !== slot.revision;
+            const index = dirty(candidates[activeRef.current], activeRef.current)
+                ? activeRef.current
+                : candidates.findIndex(dirty);
+            if (index >= 0) void recognizeIndex(index);
+        };
         return () => {
             if (prepareSubmitRef.current === prepare) prepareSubmitRef.current = null;
         };
     });
 
+    useEffect(() => {
+        if (engine.status === "loading") attempted.current.clear();
+        if (readOnly || busy || drawing.drawing || engine.status !== "ready") return;
+        const timer = window.setTimeout(() => automatic.current(), 500);
+        return () => window.clearTimeout(timer);
+    }, [revision, active, drawing.drawing, busy, readOnly, engine.status]);
+
     const selectSlot = (index: number) => {
         if (blocked || slots[index].locked || index === active) return;
-        setSlots(snapshot());
+        updateSlots(snapshot());
+        activeRef.current = index;
         setActive(index);
-        drawing.restoreStrokes(slots[index].strokes);
+        drawing.restoreStrokes(slotsRef.current[index].strokes);
         setWarning("");
+    };
+
+    const nextSlot = () => {
+        const next = slotsRef.current.findIndex((slot, index) => index > active && !slot.locked);
+        selectSlot(next < 0 ? slotsRef.current.findIndex((slot) => !slot.locked) : next);
     };
 
     return (
@@ -185,7 +248,12 @@ export default function HandwritingAnswer({
             <output className="visually-hidden" aria-label="Сформированный ответ" aria-live="polite">
                 {answerOf(slots)}
             </output>
-            <div className="handwriting-workspace">
+            <div className={`handwriting-workspace ${feedback ? "with-feedback" : ""}`}>
+                {feedback && (
+                    <div className="handwriting-comparison-panel" aria-live="polite">
+                        {feedback}
+                    </div>
+                )}
                 <div className="handwriting-canvas-surface">
                     <canvas
                         ref={drawing.canvasRef}
@@ -211,6 +279,7 @@ export default function HandwritingAnswer({
                         type="button"
                         className="btn btn-outline-secondary handwriting-undo"
                         onClick={drawing.undo}
+                        title="Отменить последнюю черту (Ctrl+Z / ⌘Z)"
                         disabled={blocked || !drawing.count}
                     >
                         <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Отменить
@@ -219,10 +288,10 @@ export default function HandwritingAnswer({
                         <button
                             type="button"
                             className="btn handwriting-next"
-                            onClick={() => void recognize(false)}
-                            disabled={blocked || !drawing.count || engine.status !== "ready"}
+                            onClick={nextSlot}
+                            disabled={blocked || !drawing.count}
                         >
-                            {busy ? "Распознаём…" : "Следующий"}
+                            Следующий
                         </button>
                     )}
                     {(complete || correctionAccepted) && action}

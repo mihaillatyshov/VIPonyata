@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { prepareImage } from "../Handwriting/recognition";
 import { useDrawingCanvas } from "../Handwriting/useDrawingCanvas";
+import { useInkUndo } from "../Handwriting/useInkUndo";
 import { useRecognition, type RecognitionResult } from "../Handwriting/useRecognition";
 import styles from "./HandwritingTest.module.css";
 import TracingGuide from "./TracingGuide";
@@ -29,6 +30,7 @@ function DrawingPanel({ word, engine }: { word: boolean; engine: Engine }) {
     };
     const drawing = useDrawingCanvas(invalidate);
     const controlsDisabled = drawing.drawing || engine.status === "recognizing";
+    useInkUndo(drawing.undo, !controlsDisabled && drawing.count > 0);
 
     const changeStage = () => {
         drawing.clear();
@@ -177,6 +179,7 @@ function DrawingPanel({ word, engine }: { word: boolean; engine: Engine }) {
                         type="button"
                         className="btn btn-outline-secondary"
                         onClick={drawing.undo}
+                        title="Отменить последнюю черту (Ctrl+Z / ⌘Z)"
                         disabled={!drawing.count || drawing.drawing}
                     >
                         Отменить черту

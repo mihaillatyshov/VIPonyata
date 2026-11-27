@@ -1,0 +1,228 @@
+.card {
+    width: min(100%, 760px);
+    margin: clamp(24px, 4vw, 48px) auto 24px;
+    padding: 28px;
+    border: 1px solid #e0e1e9;
+    border-radius: 22px;
+    background: linear-gradient(155deg, #fff 0%, #f8f9fd 100%);
+    box-shadow: 0 12px 32px #2835520c;
+    color: #252d40;
+}
+.title {
+    margin: 0 0 24px;
+    text-align: center;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    font-weight: 700;
+}
+.summary {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+}
+.summary.onlyChart {
+    grid-template-columns: minmax(0, 1fr);
+}
+.circle {
+    position: relative;
+    width: 320px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    justify-self: center;
+}
+.chart {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.circleContent {
+    position: absolute;
+    inset: 20% 14% 16%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+}
+.score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+.score > span {
+    color: #85869a;
+    font-size: 0.78rem;
+}
+.percentage {
+    color: #252d40;
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    border-top: 1px solid #dedfe9;
+    padding-top: 14px;
+}
+.stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+.stats dt {
+    color: #85869a;
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+.stats dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.correct dd {
+    color: #93ac70;
+}
+.incorrect dd {
+    color: #c18c9c;
+}
+.skipped dd {
+    color: #baa64f;
+}
+.time {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    align-items: center;
+    color: #85869a;
+    font-size: 0.8rem;
+}
+.time i {
+    color: #7a8098;
+}
+.mistakes {
+    min-width: 0;
+    width: 100%;
+}
+.mistakes table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.mistakes th,
+.mistakes td {
+    padding: 9px 6px 9px 24px;
+    border-bottom: 1px solid #e2e3eb;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.mistakes th {
+    font-weight: 600;
+}
+.errorSymbol {
+    color: #b4465c;
+    background: #f8eff0;
+    border-radius: 4px;
+}
+.correctSymbol {
+    color: #4c7651;
+    background: #eef5ea;
+    border-radius: 4px;
+}
+.unanswered {
+    color: #8a7958;
+    font-size: 0.8rem;
+}
+.actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 24px;
+}
+.primary,
+.secondary,
+.outline {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+    transition:
+        background 150ms,
+        border-color 150ms;
+}
+.primary {
+    color: #fff;
+    background: #9d8ac4;
+}
+.primary:hover:not(:disabled) {
+    background: #8c77b6;
+}
+.secondary {
+    color: #76658f;
+    border-color: #d9d1e8;
+    background: #eee9f6;
+}
+.secondary:hover:not(:disabled) {
+    background: #e3daf1;
+}
+.outline {
+    color: #30384b;
+    background: transparent;
+    border-color: #b7b8c9;
+}
+.outline:hover {
+    background: #f0edf7;
+}
+.primary:disabled,
+.secondary:disabled {
+    color: #8b8ca0;
+    background: #e9e7ef;
+    border-color: #dcdae5;
+    cursor: default;
+}
+.primary:focus-visible,
+.secondary:focus-visible,
+.outline:focus-visible {
+    outline: 3px solid #c5b6df;
+    outline-offset: 3px;
+}
+.bottomActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+@media (max-width: 700px) {
+    .card {
+        padding: 22px 16px;
+        border-radius: 16px;
+    }
+    .title {
+        margin-bottom: 16px;
+    }
+    .summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+    .percentage {
+        font-size: 2.5rem;
+    }
+    .stats dd {
+        font-size: 1.3rem;
+    }
+    .bottomActions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

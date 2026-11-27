@@ -45,7 +45,7 @@
     flex-shrink: 0;
 }
 .review-handwriting {
-    margin-top: 16px;
+    margin-top: clamp(24px, 4vw, 48px);
 }
 .review-handwriting .writing-exercise {
     --flashcard-max-width: 720px;
@@ -275,6 +275,14 @@
     display: grid;
     gap: 10px;
 }
+.handwriting-workspace.with-feedback {
+    grid-template-columns: 172px minmax(0, 300px) 152px;
+    width: min(100%, 652px);
+}
+.handwriting-comparison-panel {
+    min-width: 0;
+    padding-top: 10px;
+}
 .handwriting-controls > .btn {
     min-height: 40px;
     border-radius: 9px;
@@ -305,27 +313,6 @@
 .handwriting-model-status {
     margin-top: 12px;
 }
-.review-writing-results {
-    margin-top: 24px;
-}
-.review-writing-results td {
-    overflow-wrap: anywhere;
-}
-.review-writing-result-error {
-    color: #b4465c;
-    background: #f8eff0;
-    border-radius: 4px;
-}
-.review-writing-result-correction {
-    color: #4c7651;
-    background: #eef5ea;
-    border-radius: 4px;
-}
-.review-writing-results .quizlet-results-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-}
 @media (max-width: 700px) {
     .review-handwriting .writing-card-content {
         padding: 76px 16px 20px;
@@ -334,10 +321,16 @@
     .handwriting-answer {
         gap: 16px;
     }
-    .handwriting-workspace {
+    .handwriting-workspace,
+    .handwriting-workspace.with-feedback {
         grid-template-columns: minmax(0, 1fr);
         max-width: 400px;
         gap: 14px;
+    }
+    .handwriting-comparison-panel {
+        padding-top: 0;
+        display: flex;
+        justify-content: center;
     }
     .handwriting-controls {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -370,6 +363,10 @@
     .handwriting-workspace {
         grid-template-columns: minmax(0, 260px) 152px;
         max-width: 426px;
+    }
+    .handwriting-workspace.with-feedback {
+        grid-template-columns: 172px minmax(0, 260px) 152px;
+        max-width: 612px;
     }
     .review-handwriting .writing-card-content {
         padding-top: 76px;

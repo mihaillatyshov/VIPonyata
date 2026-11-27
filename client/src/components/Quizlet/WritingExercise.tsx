@@ -32,6 +32,7 @@ export interface WritingInputProps {
     correction: boolean;
     correctionAccepted: boolean;
     correctionSlots: (string | null)[] | null;
+    feedback?: ReactNode;
     action: ReactNode;
     prepareSubmitRef: RefObject<(() => Promise<string | null>) | null>;
 }
@@ -70,6 +71,7 @@ interface Props {
     onAdvance?: () => void;
     renderInput?: (props: WritingInputProps) => ReactNode;
     renderFeedback?: (comparison: ReturnType<typeof getWritingComparison>) => ReactNode;
+    feedbackInInput?: boolean;
     correctionPrompt?: string;
     validateInput?: (answer: string) => string | null;
     language?: string;
@@ -103,6 +105,7 @@ const WritingExercise = ({
     onAdvance,
     renderInput,
     renderFeedback,
+    feedbackInInput = false,
     correctionPrompt = "Введи верный ответ!",
     validateInput = getInputWarning,
     language = "ja",
@@ -288,6 +291,8 @@ const WritingExercise = ({
                             : null,
                     action: correctionAccepted ? nextAction : checkAction,
                     prepareSubmitRef,
+                    feedback:
+                        feedbackInInput && feedback && !feedback.is_correct ? renderFeedback?.(comparison!) : null,
                 })
             ) : (
                 <input
@@ -343,7 +348,7 @@ const WritingExercise = ({
                                 {answerInput}
                                 {!renderInput && checkAction}
                             </div>
-                        ) : (
+                        ) : feedbackInInput && !feedback.is_correct ? null : (
                             <div className="writing-card-answer" aria-live="polite">
                                 {renderFeedback ? (
                                     renderFeedback(comparison!)

@@ -95,6 +95,7 @@ function ActiveWritingSession({
     onAnswer: Parameters<typeof WritingExercise>[0]["onAnswer"];
 }) {
     const engine = useRecognition(language.id);
+    const feedbackBesideCanvas = getReviewWritingSlotCount(words[index].word_jp, language.id) <= 3;
     return (
         <div className="quizlet-session-shell review-handwriting">
             <WritingExercise
@@ -112,7 +113,10 @@ function ActiveWritingSession({
                 language={language.id}
                 validateInput={() => null}
                 correctionPrompt="Напиши правильно"
-                renderFeedback={(comparison) => <ReviewWritingFeedback {...comparison} language={language.id} />}
+                feedbackInInput={feedbackBesideCanvas}
+                renderFeedback={(comparison) => (
+                    <ReviewWritingFeedback {...comparison} language={language.id} stacked={feedbackBesideCanvas} />
+                )}
                 renderInput={(props) => (
                     <HandwritingAnswer
                         key={props.wordId}
