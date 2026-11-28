@@ -15,7 +15,7 @@ interface Props {
 }
 
 const MAX_BATCH_SIZE = 12;
-const DESKTOP_MAX_FONT_SIZE = 21;
+const DESKTOP_MAX_FONT_SIZE = 18;
 const DESKTOP_MIN_FONT_SIZE = 12;
 const MOBILE_MAX_FONT_SIZE = 18;
 const MOBILE_MIN_FONT_SIZE = 11;
@@ -26,6 +26,7 @@ const VERY_LONG_TEXT_CHAR_COUNT = 22;
 const LONG_TEXT_FONT_REDUCTION = 2;
 const VERY_LONG_TEXT_FONT_REDUCTION = 4;
 const CYRILLIC_TEXT_RE = /[\u0400-\u04FF]/;
+const RUSSIAN_MAX_FONT_SIZE = 13;
 
 const deterministicSortByIdHash = (left: TQuizletSessionWord, right: TQuizletSessionWord) => {
     const leftHash = ((left.id * 1103515245 + 12345) >>> 0) % 2147483647;
@@ -93,7 +94,8 @@ const MatchingCardButton = ({ className, onClick, disabled, mainText, secondaryT
             const measuredTextElement = textElement ?? element;
 
             const fontBounds = getFontBounds();
-            let nextFontSize = getLengthAdjustedMaxFontSize(combinedText, fontBounds.max, fontBounds.min);
+            const maxFontSize = isRussianText ? RUSSIAN_MAX_FONT_SIZE : fontBounds.max;
+            let nextFontSize = getLengthAdjustedMaxFontSize(combinedText, maxFontSize, fontBounds.min);
             element.style.fontSize = `${nextFontSize}px`;
 
             const getLineHeight = () => {
