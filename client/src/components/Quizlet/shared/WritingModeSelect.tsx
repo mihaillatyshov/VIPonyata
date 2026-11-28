@@ -13,7 +13,7 @@ export default function WritingModeSelect({
     value,
     onChange,
 }: {
-    value: TQuizletWritingMode;
+    value: TQuizletWritingMode | null;
     onChange: (mode: TQuizletWritingMode) => void;
 }) {
     const name = useId();

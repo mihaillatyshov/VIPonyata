@@ -17,7 +17,7 @@ export default function DrawingModeSelect({
     value,
     onChange,
 }: {
-    value: TQuizletDrawingMode;
+    value: TQuizletDrawingMode | null;
     onChange: (mode: TQuizletDrawingMode) => void;
 }) {
     const name = useId();
@@ -28,10 +28,7 @@ export default function DrawingModeSelect({
                 Как будем тренировать письмо?
             </div>
             {OPTIONS.map(({ mode, label, prompt, answer }) => (
-                <label
-                    key={mode}
-                    className={`quizlet-drawing-mode-option ${value === mode ? "is-selected" : ""}`}
-                >
+                <label key={mode} className={`quizlet-drawing-mode-option ${value === mode ? "is-selected" : ""}`}>
                     <input
                         type="radio"
                         name={name}
@@ -44,7 +41,9 @@ export default function DrawingModeSelect({
                             {prompt}
                         </span>
                         <span>→</span>
-                        <span className="quizlet-drawing-mode-answer" lang="ja">{answer}</span>
+                        <span className="quizlet-drawing-mode-answer" lang="ja">
+                            {answer}
+                        </span>
                     </span>
                     <span className="quizlet-drawing-mode-description">{label}</span>
                 </label>

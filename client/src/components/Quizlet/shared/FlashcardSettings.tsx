@@ -1,7 +1,7 @@
 import "../QuizletShared.css";
 
 interface FlashcardSettingsProps {
-    direction: "jp_to_ru" | "ru_to_jp";
+    direction: "jp_to_ru" | "ru_to_jp" | null;
     onDirectionChange: (direction: "jp_to_ru" | "ru_to_jp") => void;
     showHints: boolean;
     onShowHintsChange: (showHints: boolean) => void;

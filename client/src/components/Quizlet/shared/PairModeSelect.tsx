@@ -14,7 +14,7 @@ export default function PairModeSelect({
     value,
     onChange,
 }: {
-    value: TQuizletPairMode;
+    value: TQuizletPairMode | null;
     onChange: (mode: TQuizletPairMode) => void;
 }) {
     const name = useId();
