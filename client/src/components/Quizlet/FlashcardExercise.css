@@ -4,6 +4,193 @@
     gap: 8px;
 }
 
+.flashcard-exercise.quizlet-flashcard-exercise {
+    --flashcard-max-width: 560px;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    gap: 24px;
+    padding: 20px 32px 32px;
+    border: 1px solid #eeebf3;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #fcfbff, #f9f8fc);
+    box-shadow: 0 8px 24px rgba(66, 48, 95, 0.06);
+}
+
+.quizlet-flashcard-header {
+    position: relative;
+    min-height: 40px;
+}
+
+.quizlet-flashcard-exercise .quizlet-flashcard-header .flashcard-card-header {
+    inset: 0;
+    min-height: 44px;
+    padding: 0;
+}
+
+.quizlet-flashcard-exercise .training-word-progress {
+    top: 8px;
+    width: 58%;
+    max-width: calc(100% - 100px);
+    min-height: 36px;
+}
+
+.quizlet-flashcard-exercise .training-word-progress-track {
+    height: 9px;
+    background: #ece8f3;
+}
+
+.quizlet-flashcard-exercise .flashcard-header-right {
+    margin: 0;
+}
+
+.quizlet-flashcard-exercise .training-finish-btn {
+    min-height: 36px;
+    padding-inline: 14px;
+    background: #fbf4f7;
+    border-color: #e6ccda;
+    color: #a77992;
+}
+
+.quizlet-flashcard-exercise .flashcard-card {
+    display: block;
+    aspect-ratio: 2 / 1;
+    min-height: 220px;
+    border: 1px solid #e9e5f0;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #f8f5fc, #f5f3fa);
+    box-shadow: inset 0 1px 3px rgba(86, 65, 113, 0.025);
+}
+
+.quizlet-flashcard-exercise .flashcard-speech-actions {
+    top: 14px;
+    bottom: auto;
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    transform: none;
+    justify-content: space-between;
+}
+
+.quizlet-flashcard-exercise .flashcard-speech-btn,
+.quizlet-flashcard-exercise .flashcard-auto-speak-toggle {
+    min-height: 32px;
+    padding: 5px 12px;
+    border-color: #e4ddf2;
+    background: #fdfcff;
+    color: #68677c;
+    box-shadow: 0 2px 5px rgba(67, 50, 99, 0.04);
+}
+
+.quizlet-flashcard-exercise .flashcard-auto-speak-toggle {
+    margin-left: auto;
+}
+
+.quizlet-flashcard-exercise .flashcard-auto-speak-toggle input {
+    border-color: #c9bbdf;
+}
+
+.quizlet-flashcard-exercise .flashcard-auto-speak-toggle input:checked {
+    background-color: #a185c7;
+    border-color: #a185c7;
+}
+
+.quizlet-flashcard-exercise .flashcard-content {
+    padding: 52px 22px 28px;
+}
+
+.quizlet-flashcard-exercise .flashcard-main-word {
+    font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+    color: #20212e;
+}
+
+.quizlet-flashcard-exercise .flashcard-main-word-ru {
+    font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+}
+
+.quizlet-flashcard-exercise .flashcard-translation {
+    margin-top: 10px;
+    font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+    color: #6c6b7a;
+}
+
+.quizlet-flashcard-exercise .flashcard-actions {
+    gap: 18px;
+    flex-wrap: nowrap;
+    min-height: 44px;
+    margin-top: 4px;
+}
+
+.quizlet-flashcard-exercise .flashcard-actions .btn {
+    flex: 1 1 0;
+    max-width: 176px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 400;
+    box-shadow: 0 6px 16px rgba(70, 54, 87, 0.09);
+    transition: filter 160ms ease, transform 160ms ease;
+}
+
+.quizlet-flashcard-exercise .flashcard-actions .btn-danger {
+    background: linear-gradient(145deg, #c09cb7, #ae89a4);
+}
+
+.quizlet-flashcard-exercise .flashcard-actions .btn-success {
+    background: linear-gradient(145deg, #afbf83, #98ac71);
+}
+
+.quizlet-flashcard-exercise .flashcard-actions .btn:hover {
+    filter: brightness(0.96);
+}
+
+.quizlet-flashcard-exercise .flashcard-actions .btn:active {
+    transform: translateY(1px);
+}
+
+.quizlet-flashcard-exercise .flashcard-remaining {
+    flex: 0 0 auto;
+    order: 0;
+    min-width: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ede9f6;
+    color: #6d6980;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 576px) {
+    .flashcard-exercise.quizlet-flashcard-exercise {
+        --flashcard-max-width: 560px;
+        gap: 16px;
+        padding: 12px 12px 20px;
+        border-radius: 20px;
+    }
+
+    .quizlet-flashcard-exercise .flashcard-card {
+        border-radius: 24px;
+    }
+
+    .quizlet-flashcard-exercise .flashcard-actions {
+        gap: 10px;
+        margin-top: 0;
+    }
+
+    .quizlet-flashcard-exercise .flashcard-actions .btn {
+        min-height: 46px;
+        padding: 8px;
+        font-size: 0.95rem;
+    }
+
+    .quizlet-flashcard-exercise .flashcard-remaining {
+        padding: 5px 8px;
+        font-size: 0.8rem;
+    }
+}
+
 .quizlet-session-shell {
     max-width: 920px;
     margin: 0 auto;
@@ -13,7 +200,7 @@
 }
 
 .flashcard-exercise {
-    --flashcard-max-width: 600px;
+    --flashcard-max-width: 480px;
 }
 
 .flashcard-card-shell {
@@ -188,7 +375,8 @@
     --flashcard-swipe-right-opacity: 0;
     --flashcard-swipe-left-opacity: 0;
     width: 100%;
-    aspect-ratio: 5 / 4;
+    aspect-ratio: 3 / 2;
+    min-height: 260px;
     margin: 0;
     position: relative;
     border: 1px solid rgba(0, 0, 0, 0.06);
@@ -339,22 +527,25 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: safe center;
     align-items: center;
     text-align: center;
     box-sizing: border-box;
-    padding: 22px;
+    padding: 64px 20px 52px;
+    overflow-y: auto;
 }
 
 .flashcard-main-word {
-    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-size: clamp(1.75rem, 5vw, 2.6rem);
     line-height: 1.2;
     font-weight: 700;
     color: #132033;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .flashcard-main-word-ru {
-    font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
 }
 
 .flashcard-reading {
@@ -369,10 +560,12 @@
 }
 
 .flashcard-translation {
-    margin-top: 18px;
+    margin-top: 12px;
     min-height: 24px;
     font-size: clamp(1.05rem, 2.8vw, 1.45rem);
     color: #243449;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     opacity: 0;
     transform: translateY(8px);
     transition:
@@ -435,7 +628,7 @@
 
 @media (max-width: 576px) {
     .flashcard-exercise {
-        --flashcard-max-width: min(100%, 460px);
+        --flashcard-max-width: 400px;
     }
 
     .flashcard-meta {

@@ -378,8 +378,8 @@ const FlashcardExercise = ({
     );
 
     return (
-        <div className="flashcard-exercise">
-            <div className={`flashcard-card-shell ${isCardEntering ? "is-card-entering" : ""}`}>
+        <div className="flashcard-exercise quizlet-flashcard-exercise">
+            <div className="quizlet-flashcard-header">
                 <TrainingSessionHeader
                     incorrectAnswers={incorrectAnswers}
                     elapsedSeconds={elapsedSeconds}
@@ -387,7 +387,8 @@ const FlashcardExercise = ({
                     totalWords={totalWords}
                     onFinishTraining={onFinishTraining}
                 />
-
+            </div>
+            <div className={`flashcard-card-shell ${isCardEntering ? "is-card-entering" : ""}`}>
                 <div className="flashcard-speech-actions" aria-label="Настройки озвучки">
                     {shouldShowSpeechButton && (
                         <button
