@@ -355,7 +355,7 @@ const WritingExercise = ({
 
     return (
         <div className="flashcard-exercise writing-exercise">
-            <div className="flashcard-card-shell">
+            <div className={`flashcard-card-shell ${!renderInput ? "writing-typed-shell" : ""}`}>
                 <TrainingSessionHeader
                     incorrectAnswers={incorrectAnswers}
                     elapsedSeconds={elapsedSeconds}
@@ -364,7 +364,11 @@ const WritingExercise = ({
                     onFinishTraining={onFinishTraining}
                 />
 
-                <form key={currentWord.id} className={`writing-card ${stateClass}`} onSubmit={handleSubmit}>
+                <form
+                    key={currentWord.id}
+                    className={`writing-card ${!renderInput ? "writing-card-typed" : ""} ${stateClass}`}
+                    onSubmit={handleSubmit}
+                >
                     {instruction !== null && (
                         <div className="writing-card-instruction">{instruction.trim() || "переведи"}</div>
                     )}
@@ -393,12 +397,32 @@ const WritingExercise = ({
                                         <div className={`writing-answer-box writing-answer-entered ${stateClass}`}>
                                             <HighlightedAnswer symbols={comparison!.entered} language={language} />
                                         </div>
-                                        <div className="writing-answer-label">
-                                            <i className="bi bi-check-lg" /> Верно:
-                                        </div>
-                                        <div className="writing-answer-box">
-                                            <HighlightedAnswer symbols={comparison!.target} language={language} />
-                                        </div>
+                                        {feedback.is_correct ? (
+                                            <div className="writing-success" role="status">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                    <path
+                                                        d="m5 12 4 4 10-10"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="2.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        pathLength="1"
+                                                    />
+                                                </svg>
+                                                Правильно
+                                                {!renderInput && nextAction}
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <div className="writing-answer-label">
+                                                    <i className="bi bi-check-lg" /> Верно:
+                                                </div>
+                                                <div className="writing-answer-box">
+                                                    <HighlightedAnswer symbols={comparison!.target} language={language} />
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -424,7 +448,15 @@ const WritingExercise = ({
                             </div>
                         )}
 
-                        {feedback !== null && !needsCorrection && !correctionAccepted && nextAction}
+                        {!renderInput ? (
+                            !needsCorrection && !correctionAccepted && (
+                                <div className="writing-next-slot">
+                                    {feedback !== null && !feedback.is_correct && nextAction}
+                                </div>
+                            )
+                        ) : (
+                            feedback !== null && !needsCorrection && !correctionAccepted && nextAction
+                        )}
                     </div>
                 </form>
             </div>

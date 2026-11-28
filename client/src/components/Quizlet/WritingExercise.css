@@ -1,6 +1,7 @@
 .writing-exercise {
     --flashcard-max-width: 620px;
     --writing-answer-row-height: calc(clamp(2.1rem, 5.4vw, 3.15rem) + 10px);
+    --writing-answer-row-gap: 12px;
     gap: 12px;
 }
 
@@ -61,7 +62,7 @@
 .writing-entry-row {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) 96px;
-    gap: 12px;
+    gap: var(--writing-answer-row-gap);
     column-gap: 8px;
     width: min(100%, 560px);
     align-items: start;
@@ -74,6 +75,64 @@
 
 .writing-comparison > .writing-answer-box {
     grid-column: 2;
+}
+
+.writing-next-slot {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    min-height: calc(12px + 1.5 * 0.9rem + 14px);
+    margin-top: auto;
+}
+
+.writing-success {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--writing-answer-row-height);
+    color: var(--answer-feedback-correct-text);
+    font-weight: 600;
+    animation: writing-success-enter 280ms ease-out;
+}
+
+.writing-success svg {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.writing-success path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: writing-success-draw 380ms ease-out;
+}
+
+.writing-success .writing-next-action {
+    align-self: center;
+    margin: 0 0 0 8px;
+    padding-top: 0;
+}
+
+@keyframes writing-success-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes writing-success-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 
 .writing-answer-label {
@@ -147,10 +206,14 @@
 
 .writing-key-hint {
     position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
     bottom: calc(100% + 3px);
     font-size: 0.65rem;
-    color: #55657a;
+    font-weight: 400;
+    color: #9ca3af;
     line-height: 1;
+    white-space: nowrap;
 }
 
 .writing-next-action {
@@ -162,6 +225,11 @@
 .writing-next-action .writing-key-hint {
     bottom: auto;
     top: 0;
+}
+
+.writing-success .writing-key-hint {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 .writing-correction-prompt {
@@ -268,6 +336,105 @@
     font-size: clamp(0.78rem, 1.4vw, 0.85rem);
 }
 
+.writing-typed-shell .flashcard-card-header {
+    top: 28px;
+}
+
+.writing-typed-shell .training-word-progress {
+    top: 24px;
+    width: 60%;
+}
+
+.writing-card-typed {
+    min-height: 480px;
+}
+
+.writing-card-typed .writing-card-instruction {
+    padding: 26px 76px 0;
+}
+
+.writing-card-typed .writing-card-content {
+    padding: 58px 18px 24px;
+    gap: 8px;
+}
+
+.writing-card-typed .writing-card-ru {
+    font-size: clamp(1.8rem, 4.5vw, 2.2rem);
+}
+
+.writing-card-typed .writing-comparison,
+.writing-card-typed .writing-entry-row {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    width: min(100%, 460px);
+    gap: 4px 8px;
+    margin-top: 0;
+    align-self: flex-end;
+}
+
+.writing-card-typed .writing-card-answer {
+    align-items: flex-end;
+}
+
+.writing-card-typed .writing-entry-row:not(.writing-correction-row) {
+    grid-template-rows: 14px var(--writing-answer-row-height) 14px var(--writing-answer-row-height);
+}
+
+.writing-card-typed .writing-answer-label {
+    grid-column: 1;
+    justify-content: flex-start;
+    min-height: 14px;
+    padding-left: 10px;
+    font-size: 0.65rem;
+    line-height: 14px;
+    text-align: left;
+}
+
+.writing-card-typed .writing-answer-box {
+    grid-column: 1;
+}
+
+.writing-card-typed .writing-entry-row .writing-input-wrapper {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.writing-card-typed .writing-entry-row .writing-action {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: stretch;
+    margin-top: 0;
+}
+
+.writing-card-typed .writing-entry-row:not(.writing-correction-row) .writing-action {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    justify-self: center;
+    margin-top: 12px;
+}
+
+.writing-card-typed .writing-comparison {
+    grid-template-rows: 14px minmax(var(--writing-answer-row-height), auto) 14px minmax(var(--writing-answer-row-height), auto);
+}
+
+.writing-card-typed .writing-success {
+    grid-column: 1;
+    grid-row: 3 / 5;
+}
+
+.writing-card-typed .writing-correction-row {
+    margin-top: 12px;
+    row-gap: 14px;
+}
+
+.writing-card-typed .writing-correction-prompt {
+    font-size: 1rem;
+    text-align: left;
+}
+
+.writing-card-typed .writing-submit-btn {
+    width: 100%;
+}
+
 @keyframes writing-card-incorrect {
     0%,
     100% {
@@ -288,6 +455,7 @@
 @media (max-width: 576px) {
     .writing-exercise {
         --flashcard-max-width: min(100%, 460px);
+        --writing-answer-row-gap: 10px;
     }
     .writing-card-content {
         padding: 24px 14px 20px;
@@ -295,7 +463,7 @@
     .writing-comparison,
     .writing-entry-row {
         grid-template-columns: max-content minmax(0, 1fr);
-        gap: 10px;
+        gap: var(--writing-answer-row-gap);
         column-gap: 6px;
     }
     .writing-answer-label {
@@ -334,6 +502,8 @@
     .writing-card,
     .writing-card.is-correct,
     .writing-card.is-incorrect,
+    .writing-success,
+    .writing-success path,
     .writing-shake-0,
     .writing-shake-1 {
         animation: none;
