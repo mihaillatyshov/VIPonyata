@@ -45,7 +45,9 @@ const TeacherStudentDictionariesPage = ({
     const students = studentsQuery.data.students;
 
     return (
-        <div className="quizlet-main-container">
+        <div
+            className={`quizlet-main-container quizlet-students-dictionaries${selectedTopicId !== undefined ? " quizlet-students-dictionaries--topic" : ""}`}
+        >
             {selectedStudentId === undefined || dictionaryQuery.data === undefined ? (
                 <StudentsDictionaryList students={students} onToggleHidden={toggleStudentHidden} />
             ) : (
@@ -55,7 +57,6 @@ const TeacherStudentDictionariesPage = ({
                     student={students.find((student) => student.id === selectedStudentId) ?? null}
                     dictionary={dictionaryQuery.data}
                     topicId={selectedTopicId}
-                    onToggleHidden={toggleStudentHidden}
                 />
             )}
         </div>

@@ -27,7 +27,7 @@ const StudentQuizletModeSelection = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="mx-auto mt-5" style={{ maxWidth: "760px" }}>
+        <div className="mx-auto" style={{ maxWidth: "760px" }}>
             <div className="d-flex justify-content-center align-items-center flex-wrap gap-4">
                 {MODES.map((mode) => (
                     <button

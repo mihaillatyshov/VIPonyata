@@ -6,11 +6,11 @@ import {
     deleteQuizletStudentSubgroup,
     quizletKeys,
     quizletQueries,
-    renameQuizletStudentSubgroup,
     saveQuizletStudentLesson,
     saveQuizletStudentWordsBatch,
     TQuizletPersonalDictionary,
     TQuizletStudentCard,
+    updateQuizletStudentSubgroup,
 } from "api/quizlet";
 import { TQuizletSubgroup } from "models/TQuizlet";
 
@@ -18,8 +18,11 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import ConfirmDeleteButton from "../shared/ConfirmDeleteButton";
 import QuizletBreadcrumb from "../shared/QuizletBreadcrumb";
-import { QuizletCardGrid, QuizletTopicCard, WordsCountMeta } from "../shared/QuizletCards";
+import { WordsCountMeta } from "../shared/QuizletCards";
+import { getQuizletWordSearchText } from "../shared/quizletSearchUtils";
 import QuizletWordsEditor, { QuizletWordsChanges } from "../shared/QuizletWordsEditor";
+import EditableCardGrid from "./EditableCardGrid";
+import { getNextSort, QUIZLET_SORT_STEP } from "./teacherQuizletUtils";
 import { teacherQuizletPaths } from "./useTeacherQuizletView";
 
 /** Поле названия, которое сохраняется при потере фокуса (если изменилось). */
@@ -27,10 +30,12 @@ const TitleOnBlurInput = ({
     initialTitle,
     onSave,
     style,
+    ariaLabel = "Название темы",
 }: {
     initialTitle: string;
     onSave: (title: string) => void;
     style?: React.CSSProperties;
+    ariaLabel?: string;
 }) => {
     const [draft, setDraft] = useState(initialTitle);
 
@@ -38,6 +43,7 @@ const TitleOnBlurInput = ({
         <input
             className="form-control"
             style={style}
+            aria-label={ariaLabel}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => {
@@ -47,31 +53,6 @@ const TitleOnBlurInput = ({
                 }
             }}
         />
-    );
-};
-
-const CreateLessonForm = ({ onCreate }: { onCreate: (title: string) => void }) => {
-    const [title, setTitle] = useState("");
-
-    return (
-        <div className="d-flex gap-2 mb-3" style={{ width: "min(100%, 520px)" }}>
-            <input
-                className="form-control"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Название словаря ученика"
-            />
-            <button
-                className="btn btn-outline-primary"
-                onClick={() => {
-                    if (title.trim().length > 0) {
-                        onCreate(title.trim());
-                    }
-                }}
-            >
-                Создать
-            </button>
-        </div>
     );
 };
 
@@ -87,20 +68,28 @@ const CreateTopicForm = ({ onCreate }: { onCreate: (title: string) => Promise<un
     };
 
     return (
-        <div className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row">
+        <div className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row quizlet-student-topic-create">
+            <i className="bi bi-folder-plus quizlet-student-topic-create__icon" aria-hidden="true" />
             <input
                 className="form-control quizlet-personal-topic-create-input"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Новая тема..."
+                aria-label="Название новой темы"
                 onKeyDown={(event) => {
                     if (event.key === "Enter") {
                         handleCreate();
                     }
                 }}
             />
-            <button className="btn btn-success btn-sm quizlet-personal-topic-create-btn" onClick={handleCreate}>
-                + Добавить
+            <button
+                className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
+                onClick={handleCreate}
+                title="Добавить тему"
+                aria-label="Добавить тему"
+            >
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                <span>Добавить</span>
             </button>
         </div>
     );
@@ -111,39 +100,50 @@ interface StudentDictionaryDetailsProps {
     student: TQuizletStudentCard | null;
     dictionary: TQuizletPersonalDictionary;
     topicId?: number;
-    onToggleHidden: (student: TQuizletStudentCard) => void;
 }
 
-const StudentDictionaryDetails = ({
-    studentId,
-    student,
-    dictionary,
-    topicId,
-    onToggleHidden,
-}: StudentDictionaryDetailsProps) => {
+const StudentDictionaryDetails = ({ studentId, student, dictionary, topicId }: StudentDictionaryDetailsProps) => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { lesson, subgroups, words } = dictionary;
     const selectedSubgroup = subgroups.find((subgroup) => subgroup.id === topicId) ?? null;
-    const studentLabel = student?.nickname ?? `Ученик #${studentId}`;
+    const studentName = student?.name.trim();
+    const studentNickname = student?.nickname.trim();
+    const studentLabel =
+        studentName && studentNickname && studentName !== studentNickname
+            ? `${studentName} (${studentNickname})`
+            : studentName || studentNickname || `Ученик #${studentId}`;
 
     const refreshDictionary = () =>
         queryClient.invalidateQueries({ queryKey: quizletKeys.studentDictionary(studentId) });
 
-    const saveLessonTitle = async (title: string) => {
-        await saveQuizletStudentLesson(studentId, title, lesson === null);
-        await refreshDictionary();
-    };
-
     const createSubgroup = async (title: string) => {
-        const response = await createQuizletStudentSubgroup(studentId, title);
+        if (lesson === null) {
+            await saveQuizletStudentLesson(studentId, "Мой словарь", true);
+            await refreshDictionary();
+        }
+        const response = await createQuizletStudentSubgroup(studentId, title, getNextSort(subgroups));
         await refreshDictionary();
         navigate(teacherQuizletPaths.studentTopic(studentId, response.subgroup.id));
     };
 
     const renameSubgroup = async (subgroup: TQuizletSubgroup, title: string) => {
-        await renameQuizletStudentSubgroup(studentId, subgroup.id, title);
+        await updateQuizletStudentSubgroup(studentId, subgroup.id, title, subgroup.sort);
         await refreshDictionary();
+    };
+
+    const reorderSubgroups = async (ordered: TQuizletSubgroup[]) => {
+        const results = await Promise.allSettled(
+            ordered
+                .map((subgroup, index) => ({ subgroup, sort: (index + 1) * QUIZLET_SORT_STEP }))
+                .filter(({ subgroup, sort }) => subgroup.sort !== sort)
+                .map(({ subgroup, sort }) =>
+                    updateQuizletStudentSubgroup(studentId, subgroup.id, subgroup.title, sort),
+                ),
+        );
+        await refreshDictionary();
+        const failure = results.find((result) => result.status === "rejected");
+        if (failure?.status === "rejected") throw failure.reason;
     };
 
     const deleteSubgroup = async (subgroup: TQuizletSubgroup) => {
@@ -162,69 +162,82 @@ const StudentDictionaryDetails = ({
         return fresh.words.filter((word) => word.subgroup_id === subgroup.id);
     };
 
+    const navigation = (
+        <QuizletBreadcrumb
+            className="mb-3 quizlet-teacher-breadcrumb quizlet-catalog-breadcrumb"
+            items={[
+                {
+                    key: "root",
+                    label: (
+                        <>
+                            <i className="bi bi-people" aria-hidden="true" />
+                            <span>Словари учеников</span>
+                        </>
+                    ),
+                    to: teacherQuizletPaths.studentsDictionaries,
+                },
+                {
+                    key: "student",
+                    label: (
+                        <>
+                            <i className="bi bi-person" aria-hidden="true" />
+                            <span>{studentLabel}</span>
+                        </>
+                    ),
+                    to: topicId !== undefined ? teacherQuizletPaths.studentDictionary(studentId) : undefined,
+                    active: topicId === undefined,
+                },
+                ...(topicId !== undefined
+                    ? [
+                          {
+                              key: "topic",
+                              label: (
+                                  <>
+                                      <i className="bi bi-card-text" aria-hidden="true" />
+                                      <span>{selectedSubgroup?.title ?? `Тема #${topicId}`}</span>
+                                  </>
+                              ),
+                              active: true,
+                          },
+                      ]
+                    : []),
+            ]}
+        />
+    );
+
     return (
         <>
-            <QuizletBreadcrumb
-                className="mb-3 quizlet-teacher-breadcrumb quizlet-student-view-breadcrumb"
-                items={[
-                    { key: "root", label: "Словари учеников", to: teacherQuizletPaths.studentsDictionaries },
-                    {
-                        key: "student",
-                        label: studentLabel,
-                        to: topicId !== undefined ? teacherQuizletPaths.studentDictionary(studentId) : undefined,
-                        active: topicId === undefined,
-                    },
-                    ...(topicId !== undefined
-                        ? [{ key: "topic", label: selectedSubgroup?.title ?? `Тема #${topicId}`, active: true }]
-                        : []),
-                ]}
-            />
+            {topicId !== undefined && navigation}
 
-            <div className="mb-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                <div className="fw-semibold">{student?.name ?? ""}</div>
-                {student !== null && (
-                    <button
-                        className={`btn btn-sm ${student.is_hidden ? "btn-outline-primary" : "btn-outline-secondary"}`}
-                        onClick={() => onToggleHidden(student)}
-                    >
-                        {student.is_hidden ? "Показать ученика" : "Скрыть ученика"}
-                    </button>
-                )}
-            </div>
-
-            {lesson === null && <CreateLessonForm onCreate={saveLessonTitle} />}
-
-            {lesson !== null && topicId === undefined && (
-                <>
-                    <div className="d-flex gap-2 mb-3" style={{ width: "min(100%, 560px)" }}>
-                        <TitleOnBlurInput key={lesson.title} initialTitle={lesson.title} onSave={saveLessonTitle} />
-                    </div>
-
-                    <CreateTopicForm onCreate={createSubgroup} />
-
-                    {subgroups.length === 0 && <div className="text-muted">Тем пока нет</div>}
-                    {subgroups.length > 0 && (
-                        <QuizletCardGrid>
-                            {subgroups.map((subgroup) => (
-                                <QuizletTopicCard
-                                    key={subgroup.id}
-                                    title={subgroup.title}
-                                    meta={
-                                        <WordsCountMeta
-                                            count={words.filter((word) => word.subgroup_id === subgroup.id).length}
-                                        />
-                                    }
-                                    onClick={() => navigate(teacherQuizletPaths.studentTopic(studentId, subgroup.id))}
-                                />
-                            ))}
-                        </QuizletCardGrid>
+            {topicId === undefined && (
+                <EditableCardGrid
+                    embedded
+                    navigation={navigation}
+                    items={subgroups}
+                    createButtonLabel="Добавить тему"
+                    getSearchText={(subgroup) =>
+                        getQuizletWordSearchText(words.filter((word) => word.subgroup_id === subgroup.id))
+                    }
+                    createPlaceholder="Новая тема..."
+                    createForm={<CreateTopicForm onCreate={createSubgroup} />}
+                    emptyText="Тем пока нет"
+                    getPreviewWords={(subgroup) =>
+                        words.filter((word) => word.subgroup_id === subgroup.id).map((word) => word.ru)
+                    }
+                    renderMeta={(subgroup) => (
+                        <WordsCountMeta count={words.filter((word) => word.subgroup_id === subgroup.id).length} />
                     )}
-                </>
+                    onOpen={(subgroup) => navigate(teacherQuizletPaths.studentTopic(studentId, subgroup.id))}
+                    onCreate={createSubgroup}
+                    onRename={renameSubgroup}
+                    onReorder={reorderSubgroups}
+                    onDelete={deleteSubgroup}
+                />
             )}
 
             {lesson !== null && selectedSubgroup !== null && (
                 <>
-                    <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <div className="d-flex justify-content-center align-items-center gap-2 mb-3 flex-wrap">
                         <TitleOnBlurInput
                             key={`${selectedSubgroup.id}:${selectedSubgroup.title}`}
                             initialTitle={selectedSubgroup.title}
@@ -246,6 +259,8 @@ const StudentDictionaryDetails = ({
                         initialWords={words.filter((word) => word.subgroup_id === selectedSubgroup.id)}
                         onSave={(changes) => saveWords(selectedSubgroup, changes)}
                         checkReadingDuplicates
+                        readingLabel="Кана"
+                        alwaysShowSaveButton
                     />
                 </>
             )}

@@ -8,9 +8,9 @@ import {
     deleteQuizletPersonalWord,
     quizletKeys,
     quizletQueries,
-    renameQuizletPersonalSubgroup,
     saveQuizletPersonalLesson,
     TQuizletPersonalDictionary,
+    updateQuizletPersonalSubgroup,
     updateQuizletPersonalWord,
 } from "api/quizlet";
 import { TQuizletSubgroup } from "models/TQuizlet";
@@ -20,45 +20,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import ConfirmDeleteButton from "../shared/ConfirmDeleteButton";
 import InlineEditableTitle from "../shared/InlineEditableTitle";
 import QuizletBreadcrumb from "../shared/QuizletBreadcrumb";
-import { QuizletCardGrid, QuizletTopicCard, WordsCountMeta } from "../shared/QuizletCards";
+import { WordsCountMeta } from "../shared/QuizletCards";
+import { getQuizletWordSearchText } from "../shared/quizletSearchUtils";
 import QuizletWordsEditor, { QuizletWordsChanges } from "../shared/QuizletWordsEditor";
+import EditableCardGrid from "../Teacher/EditableCardGrid";
+import { getNextSort, QUIZLET_SORT_STEP } from "../Teacher/teacherQuizletUtils";
 import StudentDictionaryTabs from "./StudentDictionaryTabs";
 import { studentQuizletPaths } from "./studentQuizletRoutes";
 
 const DEFAULT_LESSON_TITLE = "Мой словарь";
-
-const CreateLessonForm = ({ onCreate }: { onCreate: (title: string) => Promise<unknown> }) => {
-    const [title, setTitle] = useState(DEFAULT_LESSON_TITLE);
-
-    const handleCreate = () => {
-        if (title.trim().length > 0) {
-            onCreate(title);
-        }
-    };
-
-    return (
-        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-            <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                <div className="d-flex gap-2 flex-grow-1">
-                    <input
-                        className="form-control"
-                        value={title}
-                        onChange={(event) => setTitle(event.target.value)}
-                        placeholder="Например: Мой словарь"
-                        autoFocus
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") handleCreate();
-                            if (event.key === "Escape") setTitle("");
-                        }}
-                    />
-                    <button className="btn btn-outline-primary" onClick={handleCreate}>
-                        Создать
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 const CreateTopicForm = ({ onCreate }: { onCreate: (title: string) => Promise<unknown> }) => {
     const [title, setTitle] = useState("");
@@ -72,18 +42,21 @@ const CreateTopicForm = ({ onCreate }: { onCreate: (title: string) => Promise<un
     };
 
     return (
-        <div className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row">
+        <div className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row quizlet-student-topic-create">
+            <i className="bi bi-folder-plus quizlet-student-topic-create__icon" aria-hidden="true" />
             <input
                 className="form-control quizlet-personal-topic-create-input"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Новая тема..."
+                aria-label="Название новой темы"
                 onKeyDown={(event) => {
                     if (event.key === "Enter") handleCreate();
                 }}
             />
-            <button className="btn btn-success btn-sm quizlet-personal-topic-create-btn" onClick={handleCreate}>
-                + Добавить
+            <button className="btn btn-sm quizlet-personal-topic-create-btn" onClick={handleCreate}>
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                <span>Добавить</span>
             </button>
         </div>
     );
@@ -99,20 +72,18 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { lesson, subgroups, words } = dictionary;
-    const [isEditingLessonTitle, setIsEditingLessonTitle] = useState(false);
     const [isEditingTopicTitle, setIsEditingTopicTitle] = useState(false);
 
     const selectedSubgroup = topicId !== null ? (subgroups.find((subgroup) => subgroup.id === topicId) ?? null) : null;
 
     const refreshPersonal = () => queryClient.invalidateQueries({ queryKey: quizletKeys.personal() });
 
-    const saveLessonTitle = async (title: string) => {
-        await saveQuizletPersonalLesson(title, lesson === null);
-        await refreshPersonal();
-    };
-
     const createTopic = async (title: string) => {
-        const response = await createQuizletPersonalSubgroup(title);
+        if (lesson === null) {
+            await saveQuizletPersonalLesson(DEFAULT_LESSON_TITLE, true);
+            await refreshPersonal();
+        }
+        const response = await createQuizletPersonalSubgroup(title, getNextSort(subgroups));
         await refreshPersonal();
         if (response.subgroup?.id !== undefined) {
             navigate(studentQuizletPaths.personalTopic(response.subgroup.id));
@@ -120,8 +91,20 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
     };
 
     const renameTopic = async (subgroup: TQuizletSubgroup, title: string) => {
-        await renameQuizletPersonalSubgroup(subgroup.id, title);
+        await updateQuizletPersonalSubgroup(subgroup.id, title, subgroup.sort);
         await refreshPersonal();
+    };
+
+    const reorderTopics = async (ordered: TQuizletSubgroup[]) => {
+        const results = await Promise.allSettled(
+            ordered
+                .map((subgroup, index) => ({ subgroup, sort: (index + 1) * QUIZLET_SORT_STEP }))
+                .filter(({ subgroup, sort }) => subgroup.sort !== sort)
+                .map(({ subgroup, sort }) => updateQuizletPersonalSubgroup(subgroup.id, subgroup.title, sort)),
+        );
+        await refreshPersonal();
+        const failure = results.find((result) => result.status === "rejected");
+        if (failure?.status === "rejected") throw failure.reason;
     };
 
     const deleteTopic = async (subgroup: TQuizletSubgroup) => {
@@ -150,42 +133,37 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
             <StudentDictionaryTabs active="personal" />
 
             <div className="quizlet-main-container">
-                {lesson === null && <CreateLessonForm onCreate={saveLessonTitle} />}
-
-                {lesson !== null && (
-                    <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                {lesson !== null && topicId !== null && (
+                    <div className="quizlet-personal-topic-navigation">
                         <QuizletBreadcrumb
+                            className="quizlet-teacher-breadcrumb quizlet-catalog-breadcrumb"
                             items={[
                                 {
                                     key: "lesson",
-                                    label:
-                                        topicId === null ? (
-                                            <InlineEditableTitle
-                                                title={lesson.title}
-                                                isEditing={isEditingLessonTitle}
-                                                onEditingChange={setIsEditingLessonTitle}
-                                                onRename={saveLessonTitle}
-                                                placeholder="Например: Мой словарь"
-                                            />
-                                        ) : (
-                                            lesson.title
-                                        ),
-                                    to: topicId !== null ? studentQuizletPaths.personalDictionary : undefined,
-                                    active: topicId === null && !isEditingLessonTitle,
+                                    label: (
+                                        <>
+                                            <i className="bi bi-book" aria-hidden="true" />
+                                            <span>Мой словарь</span>
+                                        </>
+                                    ),
+                                    to: studentQuizletPaths.personalDictionary,
                                 },
                                 ...(selectedSubgroup !== null
                                     ? [
                                           {
                                               key: "topic",
                                               label: (
-                                                  <InlineEditableTitle
-                                                      key={selectedSubgroup.id}
-                                                      title={selectedSubgroup.title}
-                                                      isEditing={isEditingTopicTitle}
-                                                      onEditingChange={setIsEditingTopicTitle}
-                                                      onRename={(title) => renameTopic(selectedSubgroup, title)}
-                                                      editButtonTitle="Переименовать тему"
-                                                  />
+                                                  <>
+                                                      <i className="bi bi-card-text" aria-hidden="true" />
+                                                      <InlineEditableTitle
+                                                          key={selectedSubgroup.id}
+                                                          title={selectedSubgroup.title}
+                                                          isEditing={isEditingTopicTitle}
+                                                          onEditingChange={setIsEditingTopicTitle}
+                                                          onRename={(title) => renameTopic(selectedSubgroup, title)}
+                                                          editButtonTitle="Переименовать тему"
+                                                      />
+                                                  </>
                                               ),
                                               active: !isEditingTopicTitle,
                                           },
@@ -206,31 +184,31 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
                     </div>
                 )}
 
-                {lesson !== null && topicId === null && (
-                    <>
-                        <CreateTopicForm onCreate={createTopic} />
-
-                        {subgroups.length === 0 && (
-                            <div className="text-muted">Тем пока нет. Добавьте первую тему.</div>
+                {topicId === null && (
+                    <EditableCardGrid
+                        embedded
+                        items={subgroups}
+                        heading="Мой словарь"
+                        description="Твои наборы слов и тем"
+                        createButtonLabel="Добавить тему"
+                        getSearchText={(subgroup) =>
+                            getQuizletWordSearchText(words.filter((word) => word.subgroup_id === subgroup.id))
+                        }
+                        createPlaceholder="Новая тема..."
+                        createForm={<CreateTopicForm onCreate={createTopic} />}
+                        emptyText="Тем пока нет. Добавьте первую тему."
+                        getPreviewWords={(subgroup) =>
+                            words.filter((word) => word.subgroup_id === subgroup.id).map((word) => word.ru)
+                        }
+                        renderMeta={(subgroup) => (
+                            <WordsCountMeta count={words.filter((word) => word.subgroup_id === subgroup.id).length} />
                         )}
-
-                        {subgroups.length > 0 && (
-                            <QuizletCardGrid>
-                                {subgroups.map((subgroup) => (
-                                    <QuizletTopicCard
-                                        key={subgroup.id}
-                                        title={subgroup.title}
-                                        meta={
-                                            <WordsCountMeta
-                                                count={words.filter((word) => word.subgroup_id === subgroup.id).length}
-                                            />
-                                        }
-                                        onClick={() => navigate(studentQuizletPaths.personalTopic(subgroup.id))}
-                                    />
-                                ))}
-                            </QuizletCardGrid>
-                        )}
-                    </>
+                        onOpen={(subgroup) => navigate(studentQuizletPaths.personalTopic(subgroup.id))}
+                        onCreate={createTopic}
+                        onRename={renameTopic}
+                        onReorder={reorderTopics}
+                        onDelete={deleteTopic}
+                    />
                 )}
 
                 {lesson !== null && selectedSubgroup !== null && (

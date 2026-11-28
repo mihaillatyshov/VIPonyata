@@ -6,6 +6,7 @@ import { TQuizletGroup, TQuizletSubgroup } from "models/TQuizlet";
 
 import QuizletBreadcrumb, { QuizletBreadcrumbItem } from "../shared/QuizletBreadcrumb";
 import { TopicsAndWordsCountMeta, WordsCountMeta } from "../shared/QuizletCards";
+import { getCatalogSearchText } from "../shared/quizletSearchUtils";
 import QuizletWordsEditor from "../shared/QuizletWordsEditor";
 import { useOutsideClickDismiss } from "../shared/useOutsideClickDismiss";
 import EditableCardGrid from "./EditableCardGrid";
@@ -17,7 +18,12 @@ const TeacherCatalogBreadcrumbs = ({ group, subgroup }: { group?: TQuizletGroup;
     const items: QuizletBreadcrumbItem[] = [
         {
             key: "root",
-            label: "Lessons",
+            label: (
+                <>
+                    <i className="bi bi-book" aria-hidden="true" />
+                    <span>Lessons</span>
+                </>
+            ),
             to: group ? teacherQuizletPaths.lessons : undefined,
             active: !group,
         },
@@ -26,17 +32,36 @@ const TeacherCatalogBreadcrumbs = ({ group, subgroup }: { group?: TQuizletGroup;
     if (group) {
         items.push({
             key: "group",
-            label: group.title,
+            label: (
+                <>
+                    <i className="bi bi-folder2-open" aria-hidden="true" />
+                    <span>{group.title}</span>
+                </>
+            ),
             to: subgroup ? teacherQuizletPaths.lesson(group.id) : undefined,
             active: !subgroup,
         });
     }
 
     if (subgroup) {
-        items.push({ key: "subgroup", label: subgroup.title, active: true });
+        items.push({
+            key: "subgroup",
+            label: (
+                <>
+                    <i className="bi bi-card-text" aria-hidden="true" />
+                    <span>{subgroup.title}</span>
+                </>
+            ),
+            active: true,
+        });
     }
 
-    return <QuizletBreadcrumb items={items} className="mb-3 quizlet-personal-breadcrumb quizlet-teacher-breadcrumb" />;
+    return (
+        <QuizletBreadcrumb
+            items={items}
+            className="mb-3 quizlet-personal-breadcrumb quizlet-teacher-breadcrumb quizlet-catalog-breadcrumb"
+        />
+    );
 };
 
 const countLinksBySubgroup = (catalog: TQuizletCatalog, subgroupIds: Set<number>) =>
@@ -48,13 +73,32 @@ export const TeacherLessonsPage = ({ catalog }: { catalog: TQuizletCatalog }) =>
 
     return (
         <>
-            <TeacherCatalogBreadcrumbs />
             <EditableCardGrid
+                navigation={<TeacherCatalogBreadcrumbs />}
                 items={catalog.groups}
+                getSearchText={(group) =>
+                    getCatalogSearchText(
+                        catalog,
+                        new Set(
+                            catalog.subgroups.filter((topic) => topic.group_id === group.id).map((topic) => topic.id),
+                        ),
+                    )
+                }
                 createPlaceholder="Lesson title"
                 createRowStyle={{ width: "min(100%, 360px)" }}
                 emptyText="No lessons yet. Create the first lesson."
                 isTitleBold
+                getPreviewWords={(group) => {
+                    const topicIds = new Set(
+                        catalog.subgroups.filter((topic) => topic.group_id === group.id).map((topic) => topic.id),
+                    );
+                    const wordIds = new Set(
+                        catalog.subgroup_words
+                            .filter((link) => topicIds.has(link.subgroup_id))
+                            .map((link) => link.word_id),
+                    );
+                    return catalog.words.filter((word) => wordIds.has(word.id)).map((word) => word.ru);
+                }}
                 renderMeta={(group) => {
                     const topicIds = new Set(
                         catalog.subgroups.filter((subgroup) => subgroup.group_id === group.id).map((item) => item.id),
@@ -72,7 +116,7 @@ export const TeacherLessonsPage = ({ catalog }: { catalog: TQuizletCatalog }) =>
                     navigate(teacherQuizletPaths.lesson(group.id));
                 }}
                 onRename={actions.renameLesson}
-                onMove={(group, direction) => actions.moveLesson(group.id, direction)}
+                onReorder={actions.reorderLessons}
                 onDelete={actions.deleteLesson}
             />
         </>
@@ -86,11 +130,13 @@ export const TeacherLessonPage = ({ catalog, group }: { catalog: TQuizletCatalog
 
     return (
         <>
-            <TeacherCatalogBreadcrumbs group={group} />
             <EditableCardGrid
+                navigation={<TeacherCatalogBreadcrumbs group={group} />}
                 items={topics}
+                getSearchText={(topic) => getCatalogSearchText(catalog, new Set([topic.id]))}
                 createPlaceholder="Topic title"
                 emptyText="No topics yet. Create a topic above."
+                getPreviewWords={(subgroup) => getSubgroupWords(catalog, subgroup.id).map((word) => word.ru)}
                 renderMeta={(subgroup) => (
                     <WordsCountMeta count={countLinksBySubgroup(catalog, new Set([subgroup.id]))} />
                 )}
@@ -100,7 +146,7 @@ export const TeacherLessonPage = ({ catalog, group }: { catalog: TQuizletCatalog
                     navigate(teacherQuizletPaths.topic(subgroup.id));
                 }}
                 onRename={actions.renameTopic}
-                onMove={(subgroup, direction) => actions.moveTopic(group.id, subgroup.id, direction)}
+                onReorder={actions.reorderTopics}
                 onDelete={actions.deleteTopic}
             />
         </>

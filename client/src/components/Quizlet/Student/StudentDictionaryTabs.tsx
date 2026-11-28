@@ -7,8 +7,8 @@ const StudentDictionaryTabs = ({ active }: { active: "teacher" | "personal" }) =
     const navigate = useNavigate();
 
     const tabs = [
-        { key: "teacher", label: "Словари сэнсэя", path: studentQuizletPaths.view },
-        { key: "personal", label: "Мой словарь", path: studentQuizletPaths.personalDictionary },
+        { key: "teacher", label: "Словари сэнсэя", icon: "bi-layers", path: studentQuizletPaths.view },
+        { key: "personal", label: "Мой словарь", icon: "bi-book", path: studentQuizletPaths.personalDictionary },
     ] as const;
 
     return (
@@ -22,7 +22,8 @@ const StudentDictionaryTabs = ({ active }: { active: "teacher" | "personal" }) =
                     className={`btn quizlet-student-dictionary-tab${active === tab.key ? " active" : ""}`}
                     onClick={() => navigate(tab.path)}
                 >
-                    {tab.label}
+                    <i className={`bi ${tab.icon}`} aria-hidden="true" />
+                    <span>{tab.label}</span>
                 </button>
             ))}
         </div>

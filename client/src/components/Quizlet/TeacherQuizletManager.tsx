@@ -19,24 +19,28 @@ import TeacherStudentDictionariesPage from "./TeacherStudentDictionariesPage";
 
 import "./QuizletShared.css";
 
-const TABS: Array<{ label: string; path: string; isActive: (view: TeacherQuizletView) => boolean }> = [
+const TABS: Array<{ label: string; icon: string; path: string; isActive: (view: TeacherQuizletView) => boolean }> = [
     {
-        label: "📜 Словари",
+        label: "Словари",
+        icon: "bi-book",
         path: teacherQuizletPaths.lessons,
         isActive: (view) => view.kind === "lessons" || view.kind === "lesson" || view.kind === "topic",
     },
     {
-        label: "🍶 Словари учеников",
+        label: "Словари учеников",
+        icon: "bi-people",
         path: teacherQuizletPaths.studentsDictionaries,
         isActive: (view) => view.kind === "students-dictionaries",
     },
     {
-        label: "🍱 Задания",
+        label: "Задания",
+        icon: "bi-layers",
         path: teacherQuizletPaths.assignmentsCreate,
         isActive: (view) => view.kind === "assignments-create",
     },
     {
-        label: "📑 Назначенное",
+        label: "Назначенное",
+        icon: "bi-bookmark",
         path: teacherQuizletPaths.assignmentsList,
         isActive: (view) => view.kind === "assignments-list",
     },
@@ -87,19 +91,22 @@ const TeacherQuizletManager = () => {
     }
 
     return (
-        <div className="container">
-            <div className="quizlet-personal-dictionary-page" style={{ maxWidth: "760px", margin: "0 auto" }}>
-                <div className="d-flex gap-2 mb-3">
+        <div className="container quizlet-page">
+            <div className="quizlet-teacher-page">
+                <nav className="quizlet-teacher-nav" aria-label="Разделы Quizlet">
                     {TABS.map((tab) => (
                         <button
                             key={tab.path}
-                            className={`btn btn-sm ${tab.isActive(view) ? "btn-primary" : "btn-outline-secondary"}`}
+                            type="button"
+                            className={`quizlet-teacher-nav__tab${tab.isActive(view) ? " is-active" : ""}`}
+                            aria-current={tab.isActive(view) ? "page" : undefined}
                             onClick={() => navigate(tab.path)}
                         >
-                            {tab.label}
+                            <i className={`bi ${tab.icon}`} aria-hidden="true" />
+                            <span>{tab.label}</span>
                         </button>
                     ))}
-                </div>
+                </nav>
 
                 {view.kind === "students-dictionaries" && (
                     <TeacherStudentDictionariesPage selectedStudentId={view.studentId} selectedTopicId={view.topicId} />

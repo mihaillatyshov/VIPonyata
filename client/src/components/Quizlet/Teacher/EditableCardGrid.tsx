@@ -1,5 +1,26 @@
 import { CSSProperties, ReactNode, useState } from "react";
 
+import {
+    closestCenter,
+    DndContext,
+    DragEndEvent,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    arrayMove,
+    rectSortingStrategy,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+import QuizletSearch from "../shared/QuizletSearch";
+import { matchesQuizletSearch } from "../shared/quizletSearchUtils";
+import WordPreview from "../shared/QuizletWordPreview";
 import { useOutsideClickDismiss } from "../shared/useOutsideClickDismiss";
 import { isCardInteractiveTarget } from "./teacherQuizletUtils";
 
@@ -8,35 +29,52 @@ interface EditableCardItem {
     title: string;
 }
 
-interface OrderControlsProps {
-    index: number;
-    total: number;
-    onMoveUp: () => void;
-    onMoveDown: () => void;
-}
+const SortableCard = ({
+    id,
+    title,
+    disabled,
+    children,
+}: {
+    id: number;
+    title: string;
+    disabled: boolean;
+    children: (handle: ReactNode) => ReactNode;
+}) => {
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id,
+        disabled,
+    });
 
-const OrderControls = ({ index, total, onMoveUp, onMoveDown }: OrderControlsProps) => (
-    <div className="d-flex flex-column align-items-center justify-content-center gap-1 flex-shrink-0">
-        <button
-            type="button"
-            className="btn btn-sm btn-link p-0 text-muted"
-            title="Поднять выше"
-            onClick={onMoveUp}
-            disabled={index === 0}
+    return (
+        <div
+            ref={setNodeRef}
+            className="col"
+            style={{
+                transform: CSS.Transform.toString(transform),
+                transition,
+                position: "relative",
+                zIndex: isDragging ? 1 : undefined,
+                opacity: isDragging ? 0.7 : undefined,
+            }}
         >
-            <i className="bi bi-arrow-up" />
-        </button>
-        <button
-            type="button"
-            className="btn btn-sm btn-link p-0 text-muted"
-            title="Опустить ниже"
-            onClick={onMoveDown}
-            disabled={index === total - 1}
-        >
-            <i className="bi bi-arrow-down" />
-        </button>
-    </div>
-);
+            {children(
+                <button
+                    ref={setActivatorNodeRef}
+                    type="button"
+                    className="btn btn-sm btn-link p-1 text-muted quizlet-card-drag-handle"
+                    {...attributes}
+                    {...listeners}
+                    disabled={disabled}
+                    title="Перетащить для изменения порядка"
+                    aria-label={`Изменить порядок: ${title}`}
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    <i className="bi bi-grip-vertical" aria-hidden="true" />
+                </button>,
+            )}
+        </div>
+    );
+};
 
 const CONFIRM_WRAP_CLASS = "quizlet-topic-delete-confirm-wrap";
 
@@ -44,13 +82,21 @@ interface EditableCardGridProps<T extends EditableCardItem> {
     items: T[];
     createPlaceholder: string;
     createRowStyle?: CSSProperties;
+    createForm?: ReactNode;
+    embedded?: boolean;
     emptyText: string;
     isTitleBold?: boolean;
     renderMeta: (item: T) => ReactNode;
+    getPreviewWords: (item: T) => string[];
+    getSearchText?: (item: T) => Array<string | null | undefined>;
+    heading?: string;
+    description?: string;
+    createButtonLabel?: string;
+    navigation?: ReactNode;
     onOpen: (item: T) => void;
     onCreate: (title: string) => Promise<unknown>;
     onRename: (item: T, title: string) => Promise<unknown>;
-    onMove: (item: T, direction: -1 | 1) => void;
+    onReorder: (items: T[]) => Promise<unknown>;
     onDelete: (item: T) => void;
 }
 
@@ -59,21 +105,63 @@ const EditableCardGrid = <T extends EditableCardItem>({
     items,
     createPlaceholder,
     createRowStyle,
+    createForm,
+    embedded = false,
     emptyText,
     isTitleBold = false,
     renderMeta,
+    getPreviewWords,
+    getSearchText,
+    heading,
+    description,
+    createButtonLabel,
+    navigation,
     onOpen,
     onCreate,
     onRename,
-    onMove,
+    onReorder,
     onDelete,
 }: EditableCardGridProps<T>) => {
+    const [pendingItems, setPendingItems] = useState<T[] | null>(null);
+    const [orderError, setOrderError] = useState("");
+    const [search, setSearch] = useState("");
+    const [showCreateForm, setShowCreateForm] = useState(false);
+    const displayedItems = (pendingItems ?? items).filter((item) =>
+        matchesQuizletSearch(search, [item.title, ...(getSearchText?.(item) ?? getPreviewWords(item))]),
+    );
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
+
+    const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+        if (!over || active.id === over.id || pendingItems) return;
+        const from = items.findIndex((item) => item.id === active.id);
+        const to = items.findIndex((item) => item.id === over.id);
+        if (from < 0 || to < 0) return;
+        const ordered = arrayMove(items, from, to);
+        setPendingItems(ordered);
+        setOrderError("");
+        try {
+            await onReorder(ordered);
+        } catch {
+            setOrderError("Не удалось сохранить порядок. Попробуйте ещё раз.");
+        } finally {
+            setPendingItems(null);
+        }
+    };
+
     const [newTitle, setNewTitle] = useState("");
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+    const [menuId, setMenuId] = useState<number | null>(null);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [titleDraft, setTitleDraft] = useState("");
 
     useOutsideClickDismiss(confirmDeleteId !== null, `.${CONFIRM_WRAP_CLASS}`, () => setConfirmDeleteId(null));
+    useOutsideClickDismiss(menuId !== null, ".quizlet-card-actions", () => {
+        setMenuId(null);
+        setConfirmDeleteId(null);
+    });
 
     const handleCreate = async () => {
         const title = newTitle.trim();
@@ -111,116 +199,201 @@ const EditableCardGrid = <T extends EditableCardItem>({
     };
 
     return (
-        <div className="quizlet-main-container">
-            <div
-                className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row"
-                style={createRowStyle}
-            >
-                <input
-                    className="form-control quizlet-personal-topic-create-input"
-                    value={newTitle}
-                    onChange={(event) => setNewTitle(event.target.value)}
-                    placeholder={createPlaceholder}
-                    onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                            handleCreate();
-                        }
-                    }}
-                />
-                <button className="btn btn-success btn-sm quizlet-personal-topic-create-btn" onClick={handleCreate}>
-                    +
-                </button>
+        <div className={embedded ? undefined : "quizlet-main-container"}>
+            <div className={`quizlet-dictionary-toolbar${navigation ? " quizlet-dictionary-toolbar--browse" : ""}`}>
+                {navigation}
+                {heading && (
+                    <div className="quizlet-dictionary-toolbar__heading">
+                        <h2>{heading}</h2>
+                        {description && <p>{description}</p>}
+                    </div>
+                )}
+                <QuizletSearch value={search} onChange={setSearch} />
+                {createButtonLabel && (
+                    <button
+                        type="button"
+                        className="btn quizlet-dictionary-add"
+                        aria-expanded={showCreateForm}
+                        onClick={() => setShowCreateForm(!showCreateForm)}
+                    >
+                        <i className="bi bi-plus-lg" aria-hidden="true" />
+                        {createButtonLabel}
+                    </button>
+                )}
             </div>
+            {(!createButtonLabel || showCreateForm) &&
+                (createForm ?? (
+                    <div
+                        className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row"
+                        style={createRowStyle}
+                    >
+                        <input
+                            className="form-control quizlet-personal-topic-create-input"
+                            value={newTitle}
+                            onChange={(event) => setNewTitle(event.target.value)}
+                            placeholder={createPlaceholder}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    handleCreate();
+                                }
+                            }}
+                        />
+                        <button
+                            className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
+                            onClick={handleCreate}
+                        >
+                            +
+                        </button>
+                    </div>
+                ))}
+
+            {orderError && (
+                <div className="alert alert-danger" role="alert">
+                    {orderError}
+                </div>
+            )}
 
             {items.length === 0 && <p className="text-muted small mb-0">{emptyText}</p>}
+            {items.length > 0 && displayedItems.length === 0 && (
+                <p className="quizlet-search-empty" role="status">
+                    Ничего не найдено. Попробуйте другое название или слово.
+                </p>
+            )}
 
             {items.length > 0 && (
-                <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2 pt-1">
-                    {items.map((item, index) => (
-                        <div className="col" key={item.id}>
-                            <div
-                                className="quizlet-topic-card-btn h-100"
-                                role="button"
-                                tabIndex={0}
-                                onClick={(event) => handleCardClick(event, item)}
-                                onKeyDown={(event) => handleCardKeyDown(event, item)}
-                            >
-                                <div className="card quizlet-topic-card h-100">
-                                    <div className="card-body d-flex flex-column">
-                                        <div className="quizlet-topic-card__header">
-                                            <OrderControls
-                                                index={index}
-                                                total={items.length}
-                                                onMoveUp={() => onMove(item, -1)}
-                                                onMoveDown={() => onMove(item, 1)}
-                                            />
-                                            <div className="quizlet-topic-card__header-main">
-                                                {editingId === item.id ? (
-                                                    <input
-                                                        className="form-control form-control-sm"
-                                                        value={titleDraft}
-                                                        onChange={(event) => setTitleDraft(event.target.value)}
-                                                        autoFocus
-                                                        onBlur={() => commitRename(item)}
-                                                        onKeyDown={(event) => {
-                                                            if (event.key === "Enter") {
-                                                                commitRename(item);
-                                                            }
-                                                            if (event.key === "Escape") {
-                                                                setTitleDraft(item.title);
-                                                                setEditingId(null);
-                                                            }
-                                                        }}
-                                                    />
-                                                ) : (
-                                                    <span
-                                                        className={`quizlet-topic-card__title${isTitleBold ? " fw-semibold" : ""}`}
-                                                    >
-                                                        {item.title}
-                                                    </span>
-                                                )}
-                                            </div>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={displayedItems.map((item) => item.id)} strategy={rectSortingStrategy}>
+                        <div
+                            className="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-2 pt-1"
+                            aria-busy={pendingItems !== null}
+                        >
+                            {displayedItems.map((item) => (
+                                <SortableCard
+                                    key={item.id}
+                                    id={item.id}
+                                    title={item.title}
+                                    disabled={pendingItems !== null}
+                                >
+                                    {(dragHandle) => (
+                                        <div
+                                            className="quizlet-topic-card-btn h-100"
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={(event) => handleCardClick(event, item)}
+                                            onKeyDown={(event) => handleCardKeyDown(event, item)}
+                                        >
                                             <div
-                                                className={`d-flex gap-2 align-items-center flex-shrink-0 ${CONFIRM_WRAP_CLASS}`}
+                                                className={`card quizlet-topic-card quizlet-catalog-card quizlet-catalog-card--color-${item.id % 6} h-100`}
                                             >
-                                                <button
-                                                    className="btn btn-sm btn-link p-0 text-muted quizlet-personal-topic-edit-btn"
-                                                    title="Переименовать"
-                                                    onClick={() => {
-                                                        setEditingId(item.id);
-                                                        setTitleDraft(item.title);
-                                                    }}
-                                                >
-                                                    <i className="bi bi-pencil" />
-                                                </button>
-                                                {confirmDeleteId === item.id ? (
-                                                    <button
-                                                        className="btn btn-sm btn-danger"
-                                                        onClick={() => {
-                                                            setConfirmDeleteId(null);
-                                                            onDelete(item);
-                                                        }}
-                                                    >
-                                                        Точно?
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        className="btn btn-sm btn-link p-0 text-danger quizlet-personal-topic-row-delete-btn"
-                                                        title="Удалить"
-                                                        onClick={() => setConfirmDeleteId(item.id)}
-                                                    >
-                                                        ×
-                                                    </button>
-                                                )}
+                                                <div className="card-body d-flex flex-column">
+                                                    <div className="quizlet-topic-card__header">
+                                                        {dragHandle}
+                                                        <div className="quizlet-topic-card__header-main">
+                                                            {editingId === item.id ? (
+                                                                <input
+                                                                    className="form-control form-control-sm"
+                                                                    value={titleDraft}
+                                                                    onChange={(event) =>
+                                                                        setTitleDraft(event.target.value)
+                                                                    }
+                                                                    autoFocus
+                                                                    onBlur={() => commitRename(item)}
+                                                                    onKeyDown={(event) => {
+                                                                        if (event.key === "Enter") {
+                                                                            commitRename(item);
+                                                                        }
+                                                                        if (event.key === "Escape") {
+                                                                            setTitleDraft(item.title);
+                                                                            setEditingId(null);
+                                                                        }
+                                                                    }}
+                                                                />
+                                                            ) : (
+                                                                <span
+                                                                    className={`quizlet-topic-card__title${isTitleBold ? " fw-semibold" : ""}`}
+                                                                >
+                                                                    {item.title}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div
+                                                            className={`d-flex gap-2 align-items-center flex-shrink-0 quizlet-card-actions ${CONFIRM_WRAP_CLASS}`}
+                                                            onKeyDown={(event) => {
+                                                                if (event.key === "Escape") {
+                                                                    setMenuId(null);
+                                                                    setConfirmDeleteId(null);
+                                                                }
+                                                            }}
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-sm btn-link p-0 quizlet-card-menu-toggle"
+                                                                title="Действия"
+                                                                aria-label={`Действия: ${item.title}`}
+                                                                aria-expanded={menuId === item.id}
+                                                                onClick={() => {
+                                                                    setMenuId(menuId === item.id ? null : item.id);
+                                                                    setConfirmDeleteId(null);
+                                                                }}
+                                                            >
+                                                                <i className="bi bi-three-dots" aria-hidden="true" />
+                                                            </button>
+                                                            {menuId === item.id && (
+                                                                <div className="quizlet-card-menu">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn w-100 text-start"
+                                                                        onClick={() => {
+                                                                            setEditingId(item.id);
+                                                                            setTitleDraft(item.title);
+                                                                            setMenuId(null);
+                                                                            setConfirmDeleteId(null);
+                                                                        }}
+                                                                    >
+                                                                        <i
+                                                                            className="bi bi-pencil me-2"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        Переименовать
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn text-danger w-100 text-start"
+                                                                        onClick={() => {
+                                                                            if (confirmDeleteId !== item.id) {
+                                                                                setConfirmDeleteId(item.id);
+                                                                                return;
+                                                                            }
+                                                                            setConfirmDeleteId(null);
+                                                                            setMenuId(null);
+                                                                            onDelete(item);
+                                                                        }}
+                                                                    >
+                                                                        <i
+                                                                            className="bi bi-trash me-2"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        {confirmDeleteId === item.id
+                                                                            ? "Точно удалить?"
+                                                                            : "Удалить"}
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <WordPreview words={getPreviewWords(item)} />
+                                                    <span className="quizlet-topic-card__count text-muted">
+                                                        {renderMeta(item)}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                        <span className="quizlet-topic-card__count text-muted">{renderMeta(item)}</span>
-                                    </div>
-                                </div>
-                            </div>
+                                    )}
+                                </SortableCard>
+                            ))}
                         </div>
-                    ))}
-                </div>
+                    </SortableContext>
+                </DndContext>
             )}
         </div>
     );

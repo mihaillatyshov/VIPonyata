@@ -17,7 +17,7 @@ import { TQuizletGroup, TQuizletSubgroup } from "models/TQuizlet";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { QuizletWordsChanges } from "../shared/QuizletWordsEditor";
-import { getNextSort, getSubgroupWords, moveItem, QUIZLET_SORT_STEP } from "./teacherQuizletUtils";
+import { getNextSort, getSubgroupWords, QUIZLET_SORT_STEP } from "./teacherQuizletUtils";
 
 /** Изменения каталога учителя (уроки, темы, слова). Каждое действие дожидается обновлённого каталога. */
 export const useTeacherCatalogActions = (catalog: TQuizletCatalog) => {
@@ -41,8 +41,10 @@ export const useTeacherCatalogActions = (catalog: TQuizletCatalog) => {
             return;
         }
 
-        await Promise.all(requests);
+        const results = await Promise.allSettled(requests);
         await refreshCatalog();
+        const failure = results.find((result) => result.status === "rejected");
+        if (failure?.status === "rejected") throw failure.reason;
     };
 
     return {
@@ -55,8 +57,7 @@ export const useTeacherCatalogActions = (catalog: TQuizletCatalog) => {
             await updateQuizletGroup(group.id, title, group.sort);
             await refreshCatalog();
         },
-        moveLesson: (groupId: number, direction: -1 | 1) =>
-            persistOrder(moveItem(catalog.groups, groupId, direction), updateQuizletGroup),
+        reorderLessons: (groups: TQuizletGroup[]) => persistOrder(groups, updateQuizletGroup),
         deleteLesson: async (group: TQuizletGroup) => {
             await deleteQuizletGroup(group.id);
             await refreshCatalog();
@@ -70,8 +71,7 @@ export const useTeacherCatalogActions = (catalog: TQuizletCatalog) => {
             await updateQuizletSubgroup(subgroup.id, title, subgroup.sort);
             await refreshCatalog();
         },
-        moveTopic: (groupId: number, subgroupId: number, direction: -1 | 1) =>
-            persistOrder(moveItem(getGroupTopics(groupId), subgroupId, direction), updateQuizletSubgroup),
+        reorderTopics: (topics: TQuizletSubgroup[]) => persistOrder(topics, updateQuizletSubgroup),
         /** Каталог обновляется в фоне — можно сразу уйти со страницы удалённой темы. */
         deleteTopic: async (subgroup: TQuizletSubgroup) => {
             await deleteQuizletSubgroup(subgroup.id);

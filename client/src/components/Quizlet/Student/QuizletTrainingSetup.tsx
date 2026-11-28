@@ -84,7 +84,7 @@ const QuizletTrainingSetup = ({ catalog, personal, onStart, onContinue, onHubCha
     };
 
     return (
-        <div className="mx-auto mt-2" style={{ maxWidth: "760px" }}>
+        <div className="mx-auto" style={{ maxWidth: "760px" }}>
             {unfinishedSession !== null && (
                 <div className="alert alert-warning d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
                     <div>

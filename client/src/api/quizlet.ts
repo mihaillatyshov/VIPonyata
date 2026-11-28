@@ -226,11 +226,11 @@ export const quizletQueries = {
 export const saveQuizletPersonalLesson = (title: string, isNew: boolean) =>
     (isNew ? AjaxPost : AjaxPatch)({ url: "/api/quizlet/personal", body: { title } });
 
-export const createQuizletPersonalSubgroup = (title: string) =>
-    AjaxPost<{ subgroup: TQuizletSubgroup }>({ url: "/api/quizlet/personal/subgroups", body: { title } });
+export const createQuizletPersonalSubgroup = (title: string, sort?: number) =>
+    AjaxPost<{ subgroup: TQuizletSubgroup }>({ url: "/api/quizlet/personal/subgroups", body: { title, sort } });
 
-export const renameQuizletPersonalSubgroup = (subgroupId: number, title: string) =>
-    AjaxPatch({ url: `/api/quizlet/personal/subgroups/${subgroupId}`, body: { title } });
+export const updateQuizletPersonalSubgroup = (subgroupId: number, title: string, sort: number) =>
+    AjaxPatch({ url: `/api/quizlet/personal/subgroups/${subgroupId}`, body: { title, sort } });
 
 export const deleteQuizletPersonalSubgroup = (subgroupId: number) =>
     AjaxDelete({ url: `/api/quizlet/personal/subgroups/${subgroupId}` });
@@ -353,16 +353,16 @@ export const saveQuizletStudentLesson = (studentId: number, title: string, isNew
         body: { title },
     });
 
-export const createQuizletStudentSubgroup = (studentId: number, title: string) =>
+export const createQuizletStudentSubgroup = (studentId: number, title: string, sort?: number) =>
     AjaxPost<{ subgroup: TQuizletSubgroup }>({
         url: `/api/quizlet/students-dictionaries/${studentId}/subgroups`,
-        body: { title },
+        body: { title, sort },
     });
 
-export const renameQuizletStudentSubgroup = (studentId: number, subgroupId: number, title: string) =>
+export const updateQuizletStudentSubgroup = (studentId: number, subgroupId: number, title: string, sort: number) =>
     AjaxPatch({
         url: `/api/quizlet/students-dictionaries/${studentId}/subgroups/${subgroupId}`,
-        body: { title },
+        body: { title, sort },
     });
 
 export const deleteQuizletStudentSubgroup = (studentId: number, subgroupId: number) =>

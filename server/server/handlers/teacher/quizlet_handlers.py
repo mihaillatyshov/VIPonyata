@@ -228,8 +228,10 @@ def create_student_personal_quizlet_subgroup(student_id: int) -> dict:
 def update_student_personal_quizlet_subgroup(student_id: int, subgroup_id: int) -> dict:
     _ensure_student_exists(student_id)
     data = validate_req(QuizletSubgroupCreateReq, request.json)
+    previous_title = _get_personal_subgroup_title(student_id, subgroup_id)
     DBQS.update_personal_quizlet_subgroup(student_id, subgroup_id, data)
-    _notify_personal_quizlet_updated(student_id, data.title, f"/quizlet/my-dictionary/topics/{subgroup_id}")
+    if data.title != previous_title:
+        _notify_personal_quizlet_updated(student_id, data.title, f"/quizlet/my-dictionary/topics/{subgroup_id}")
     return {"message": "ok"}
 
 

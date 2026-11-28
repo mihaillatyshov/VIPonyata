@@ -280,7 +280,7 @@ const QuizletWordsEditor = ({
             <div className="table-responsive quizlet-personal-topic-editor-table-wrap">
                 <table
                     ref={tableRef}
-                    className="table table-sm table-bordered align-middle mb-1 quizlet-personal-topic-editor-table"
+                    className="table table-sm align-middle mb-0 quizlet-personal-topic-editor-table"
                     onCopy={handleCopy}
                     onPaste={handlePaste}
                 >
@@ -314,6 +314,7 @@ const QuizletWordsEditor = ({
                                         >
                                             <input
                                                 type="text"
+                                                aria-label={`${colIndex === 0 ? "Кандзи" : colIndex === 1 ? readingLabel : "Перевод"}, строка ${rowIndex + 1}`}
                                                 className="form-control form-control-sm border-0 rounded-0 shadow-none quizlet-personal-topic-editor-input"
                                                 style={{ background: "transparent" }}
                                                 value={row[field]}
@@ -329,8 +330,9 @@ const QuizletWordsEditor = ({
                                             className="btn btn-sm btn-link text-danger p-1 lh-1 quizlet-personal-topic-row-delete-btn"
                                             onClick={() => removeRow(rowIndex)}
                                             title="Удалить строку"
+                                            aria-label={`Удалить строку ${rowIndex + 1}`}
                                         >
-                                            ×
+                                            <i className="bi bi-trash3" aria-hidden="true" />
                                         </button>
                                     </td>
                                 </tr>
@@ -340,11 +342,12 @@ const QuizletWordsEditor = ({
                 </table>
             </div>
 
-            <div className="d-flex justify-content-between align-items-center mt-1">
-                <button className="btn btn-sm btn-outline-secondary" onClick={() => addRowAfter(rows.length - 1)}>
-                    + Добавить строку
+            <div className="quizlet-words-editor-footer">
+                <button className="btn quizlet-words-add-btn" onClick={() => addRowAfter(rows.length - 1)}>
+                    <i className="bi bi-plus-lg" aria-hidden="true" />
+                    Добавить строку
                 </button>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
                     {saveError && <span className="text-danger small">{saveError}</span>}
                     {hasIssues && (
                         <span className="text-warning small">
@@ -353,7 +356,12 @@ const QuizletWordsEditor = ({
                         </span>
                     )}
                     {(alwaysShowSaveButton || isDirty || isSaving) && (
-                        <button className="btn btn-success" onClick={handleSave} disabled={isSaving || !isDirty}>
+                        <button
+                            className="btn quizlet-words-save-btn"
+                            onClick={handleSave}
+                            disabled={isSaving || !isDirty}
+                        >
+                            <i className={`bi ${isSaving ? "bi-hourglass-split" : "bi-check2"}`} aria-hidden="true" />
                             {isSaving ? "Сохранение..." : "Сохранить"}
                         </button>
                     )}

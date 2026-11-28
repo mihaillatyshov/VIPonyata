@@ -53,7 +53,7 @@ const AssignmentRunPanel = ({ error }: { error: string | null }) => {
     const navigate = useNavigate();
 
     return (
-        <div className="mx-auto mt-5" style={{ maxWidth: "760px" }}>
+        <div className="mx-auto" style={{ maxWidth: "760px" }}>
             <div className="quizlet-main-container">
                 {error === null ? (
                     <div className="text-muted">Подготовка задания...</div>
@@ -198,9 +198,13 @@ const StudentQuizlet = () => {
     };
 
     return (
-        <div className={`container${route.kind === "drawing" ? " quizlet-drawing-page" : ""}`}>
+        <div className={`container quizlet-page${route.kind === "drawing" ? " quizlet-drawing-page" : ""}`}>
             {!isDictionaryRoute && route.kind !== "results" && route.kind !== "drawing" && !session?.is_finished && (
-                <PageTitle title={PAGE_TITLES[route.kind] ?? "ワードラボ"} urlBack={getPageBackUrl(route)} />
+                <PageTitle
+                    className="quizlet-page-title"
+                    title={PAGE_TITLES[route.kind] ?? "ワードラボ"}
+                    urlBack={getPageBackUrl(route)}
+                />
             )}
 
             {session === null ? (

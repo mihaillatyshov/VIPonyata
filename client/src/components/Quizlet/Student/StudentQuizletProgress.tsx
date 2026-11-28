@@ -65,7 +65,7 @@ const StudentQuizletProgress = ({ catalog, personal }: StudentQuizletProgressPro
             : {};
 
     return (
-        <div className="mx-auto mt-5" style={{ maxWidth: "760px" }}>
+        <div className="mx-auto" style={{ maxWidth: "760px" }}>
             <QuizletProgressHistory
                 sessions={finishedSessions}
                 isLoading={statsQuery.isPending}

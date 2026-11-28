@@ -15,7 +15,9 @@ const StudentCard = ({ student, onToggleHidden }: StudentCardProps) => {
 
     return (
         <div className="col">
-            <div className={`card quizlet-topic-card h-100${student.is_hidden ? " border-secondary-subtle" : ""}`}>
+            <div
+                className={`card quizlet-topic-card quizlet-catalog-card quizlet-catalog-card--color-${student.id % 6} h-100${student.is_hidden ? " border-secondary-subtle" : ""}`}
+            >
                 <div className="card-body d-flex flex-column justify-content-between gap-3">
                     <div className="d-flex align-items-start justify-content-between gap-2">
                         <button
@@ -40,7 +42,9 @@ const StudentCard = ({ student, onToggleHidden }: StudentCardProps) => {
                         </button>
                     </div>
                     <button className="btn w-100 text-start p-0 border-0 quizlet-topic-card-btn" onClick={open}>
-                        <span className="quizlet-topic-card__count text-muted mt-2">{student.name}</span>
+                        <span className="quizlet-catalog-card__accent">
+                            <span>{student.name}</span>
+                        </span>
                         {!student.is_hidden && !student.has_personal_dictionary && (
                             <span className="small text-warning mt-2">Словарь еще не создан</span>
                         )}
@@ -62,10 +66,10 @@ const StudentsDictionaryList = ({ students, onToggleHidden }: StudentsDictionary
 
     return (
         <>
-            <h5 className="mb-3">Словари учеников</h5>
+            <h5 className="mb-3 text-center">Словари учеников</h5>
             {students.length === 0 && <div className="text-muted">Пока нет учеников</div>}
             {visibleStudents.length > 0 && (
-                <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2 pt-1">
+                <div className="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-2 pt-1">
                     {visibleStudents.map((student) => (
                         <StudentCard key={student.id} student={student} onToggleHidden={onToggleHidden} />
                     ))}
@@ -80,7 +84,7 @@ const StudentsDictionaryList = ({ students, onToggleHidden }: StudentsDictionary
                         <h6 className="mb-0 text-muted">Скрытые ученики</h6>
                         <span className="small text-muted">Не попадают в выдачу assignment</span>
                     </div>
-                    <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2 pt-1">
+                    <div className="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-2 pt-1">
                         {hiddenStudents.map((student) => (
                             <StudentCard key={student.id} student={student} onToggleHidden={onToggleHidden} />
                         ))}
