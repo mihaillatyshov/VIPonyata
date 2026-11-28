@@ -71,6 +71,8 @@ def parse_student_req(req_data: list[dict], db_data: list[dict]) -> list[dict]:
         if req.get("name") is None:
             raise InvalidRequestJson()
 
+        if req.get("name") != db.get("name"):
+            raise InvalidRequestJson()
         if handler := Aliases.get(req["name"]):
             req_handler = handler["req"](**req)
             db_handler = handler["res"](**db)

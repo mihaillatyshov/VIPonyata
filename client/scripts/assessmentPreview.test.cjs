@@ -28,6 +28,17 @@ const { createAssessmentBlocks } = loadModule(resolve(__dirname, base, "createAs
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const sorted = (value) => plain(value).sort();
 
+test("dictation preview starts with separate empty drafts and results", () => {
+    const original = [{ name: "dictation", url: "/audio.mp3", segments: [{ id: "a", startMs: 0, endMs: 1000 }], meta_scripts: { a: "script" } }];
+    const items = createAssessmentPreviewItems(original);
+    assert.deepEqual(plain(items[0].drafts), {});
+    assert.deepEqual(plain(items[0].results), {});
+    items[0].drafts.a = "answer";
+    items[0].segments[0].endMs = 2000;
+    assert.equal(original[0].segments[0].endMs, 1000);
+    assert.equal(createAssessmentPreviewItems(original)[0].drafts.a, undefined);
+});
+
 test("every interactive task starts unanswered and preserves its available choices", () => {
     const tasks = [
         {

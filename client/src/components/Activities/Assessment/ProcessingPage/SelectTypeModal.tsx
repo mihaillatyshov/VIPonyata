@@ -17,6 +17,7 @@ const rightTaskNames: TAssessmentTaskName[] = [
     TAssessmentTaskName.TEXT,
     TAssessmentTaskName.IMG,
     TAssessmentTaskName.AUDIO,
+    TAssessmentTaskName.DICTATION,
     TAssessmentTaskName.OPEN_QUESTION,
     TAssessmentTaskName.SENTENCE_ORDER,
     TAssessmentTaskName.FILL_SPACES_BY_HAND,
@@ -35,6 +36,7 @@ const assessmentTaskIconAliases: Record<TAssessmentTaskName, string> = {
     [TAssessmentTaskName.OPEN_QUESTION]: "bi-chat-left-dots",
     [TAssessmentTaskName.IMG]: "bi-image",
     [TAssessmentTaskName.AUDIO]: "bi-mic",
+    [TAssessmentTaskName.DICTATION]: "bi-soundwave",
     [TAssessmentTaskName.BLOCK_BEGIN]: "bi-brackets",
     [TAssessmentTaskName.BLOCK_END]: "bi-brackets",
 };

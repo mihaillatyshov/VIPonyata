@@ -226,6 +226,12 @@ export const AssessmentTaskPreviewContent = ({ task }: { task: TTeacherAssessmen
                     ) : null}
                 </div>
             );
+        case TAssessmentTaskName.DICTATION:
+            return (
+                <div className="text-muted">
+                    Аудиодиктант · {task.segments.length} предложений. Для прохождения откройте предпросмотр теста.
+                </div>
+            );
         case TAssessmentTaskName.AUDIO:
             return (
                 <div className="student-assessment-audio__wrapper">

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { markNotificationsAsRead } from "api/notifications";
+import { StudentAssessmentDoneTryDictation } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryDictation";
 import Loading from "components/Common/Loading";
 import PageTitle from "components/Common/PageTitle";
 import ErrorPage from "components/ErrorPages/ErrorPage";
@@ -58,6 +59,7 @@ const aliases: TAliases = {
     open_question: withDoneTryAssessmentImageAttachment(StudentAssessmentDoneTryOpenQuestion),
     img: StudentAssessmentDoneTryImg,
     audio: withDoneTryAssessmentImageAttachment(StudentAssessmentDoneTryAudio),
+    dictation: StudentAssessmentDoneTryDictation,
     block_begin: () => <></>,
     block_end: () => <></>,
 };
@@ -266,6 +268,8 @@ const StudentAssessmentViewDoneTryPage = () => {
                 ).meta_answers.reduce((acc, col) => acc + col.length, 0);
             case TAssessmentTaskName.SENTENCE_ORDER:
                 return (task as TGetAssessmentDoneTryTypeByName[TAssessmentTaskName.SENTENCE_ORDER]).meta_parts.length;
+            case TAssessmentTaskName.DICTATION:
+                return (task as TGetAssessmentDoneTryTypeByName[TAssessmentTaskName.DICTATION]).segments.length;
             case TAssessmentTaskName.OPEN_QUESTION:
                 return 1;
             case TAssessmentTaskName.TEXT:

@@ -9,6 +9,7 @@ import {
 import StudentAssessmentAudio from "components/Activities/Assessment/Types/StudentAssessmentAudio";
 import StudentAssessmentClassification from "components/Activities/Assessment/Types/StudentAssessmentClassification";
 import StudentAssessmentCreateSentence from "components/Activities/Assessment/Types/StudentAssessmentCreateSentence";
+import StudentAssessmentDictation from "components/Activities/Assessment/Types/StudentAssessmentDictation";
 import StudentAssessmentFillSpacesByHand from "components/Activities/Assessment/Types/StudentAssessmentFillSpacesByHand";
 import StudentAssessmentFillSpacesExists from "components/Activities/Assessment/Types/StudentAssessmentFillSpacesExists";
 import StudentAssessmentFindPair from "components/Activities/Assessment/Types/StudentAssessmentFindPair";
@@ -96,6 +97,7 @@ const aliases: TAliases = {
     open_question: withStudentAssessmentImageAttachment(StudentAssessmentOpenQuestion),
     img: StudentAssessmentImg,
     audio: withStudentAssessmentImageAttachment(StudentAssessmentAudio),
+    dictation: StudentAssessmentDictation,
     block_begin: () => <></>,
     block_end: () => <></>,
 };

@@ -45,6 +45,8 @@ export const createAssessmentPreviewItems = (tasks: TTeacherAssessmentItems): TS
                     inputs: shuffled(task.meta_answers.flat().filter((answer) => answer.trim() !== "")),
                     answers: task.titles.map(() => []),
                 };
+            case TAssessmentTaskName.DICTATION:
+                return { ...task, drafts: {}, results: {} };
             case TAssessmentTaskName.OPEN_QUESTION:
                 return { ...task, answer: "" };
             default:

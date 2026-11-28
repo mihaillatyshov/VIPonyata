@@ -12,6 +12,27 @@ from server.handlers.student.study_time_handlers import save_study_activity
 routes_bp = Blueprint("routes", __name__)
 
 
+@routes_bp.route("/dictation/check", methods=["POST"])
+@login_required
+def dictation_check():
+    from server.handlers.student.dictation_handlers import check_dictation
+    return user_selector_function(None, check_dictation)
+
+
+@routes_bp.route("/dictation/preview", methods=["POST"])
+@login_required
+def dictation_preview():
+    from server.handlers.teacher.dictation_handlers import preview_dictation
+    return user_selector_function(preview_dictation, None)
+
+
+@routes_bp.route("/dictation/readings", methods=["POST"])
+@login_required
+def dictation_readings():
+    from server.handlers.teacher.dictation_handlers import dictation_readings as readings
+    return user_selector_function(readings, None)
+
+
 @routes_bp.route("/study-activity/<kind>/<int:attempt_id>", methods=["POST"])
 @login_required
 def study_activity(kind, attempt_id):

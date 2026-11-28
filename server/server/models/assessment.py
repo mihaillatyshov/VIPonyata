@@ -23,6 +23,7 @@ class AssessmentTaskName(str, Enum):
     OPEN_QUESTION = "open_question"
     IMG = "img"
     AUDIO = "audio"
+    DICTATION = "dictation"
     BLOCK_BEGIN = "block_begin"
     BLOCK_END = "block_end"
 
@@ -799,6 +800,64 @@ class AudioTaskCheck(BaseModelCheck):
 
 
 #########################################################################################################################
+################ Dictation ##############################################################################################
+#########################################################################################################################
+class DictationSegment(BaseModel):
+    id: str
+    startMs: int
+    endMs: int
+
+
+class DictationTaskBase(BaseModelTask):
+    name: Literal[AssessmentTaskName.DICTATION] = AssessmentTaskName.DICTATION
+    url: str
+    segments: list[DictationSegment]
+
+
+class DictationTaskTeacherBase(DictationTaskBase):
+    meta_scripts: dict[str, str]
+
+
+class DictationTaskStudentReq(BaseModelTask):
+    name: Literal[AssessmentTaskName.DICTATION] = AssessmentTaskName.DICTATION
+    drafts: dict[str, str] = {}
+
+
+class DictationTaskRes(DictationTaskTeacherBase, BaseModelRes):
+    drafts: dict[str, str] = {}
+    hints: dict[str, dict] = {}
+    results: dict[str, dict] = {}
+
+    def custom_validation(self) -> bool:
+        ids = {segment.id for segment in self.segments}
+        return set(self.drafts) <= ids and all(len(text) <= 2000 for text in self.drafts.values())
+
+
+class DictationTaskTeacherReq(DictationTaskTeacherBase):
+    @model_validator(mode="after")
+    def validate_on_create(self):
+        from server.dictation import normalize, base_text
+        if not self.url or not self.segments or len(self.segments) > 200:
+            raise ValueError("Добавьте аудио и от 1 до 200 предложений")
+        ids = [segment.id for segment in self.segments]
+        if len(set(ids)) != len(ids) or any(not value for value in ids):
+            raise ValueError("Идентификаторы предложений должны быть уникальны")
+        previous_end = 0
+        for segment in self.segments:
+            if segment.startMs < previous_end or segment.endMs <= segment.startMs:
+                raise ValueError("Проверьте границы фрагментов")
+            script = self.meta_scripts.get(segment.id, "")
+            if not normalize(base_text(script)) or len(script) > 4000:
+                raise ValueError("Заполните скрипт каждого предложения (до 4000 символов)")
+            previous_end = segment.endMs
+        return self
+
+
+class DictationTaskCheck(BaseModelCheck):
+    pass
+
+
+#########################################################################################################################
 ################ BlockBegin #############################################################################################
 #########################################################################################################################
 class BlockBeginTaskBase(BaseModelTask):
@@ -894,6 +953,7 @@ create_alias(AssessmentTaskName.OPEN_QUESTION, OpenQuestionTaskStudentReq, OpenQ
              OpenQuestionTaskTeacherReq)
 create_alias(AssessmentTaskName.IMG, ImgTaskStudentReq, ImgTaskRes, ImgTaskTeacherReq)
 create_alias(AssessmentTaskName.AUDIO, AudioTaskStudentReq, AudioTaskRes, AudioTaskTeacherReq)
+create_alias(AssessmentTaskName.DICTATION, DictationTaskStudentReq, DictationTaskRes, DictationTaskTeacherReq)
 create_alias(AssessmentTaskName.BLOCK_BEGIN, BlockBeginTaskStudentReq, BlockBeginTaskRes, BlockBeginTaskTeacherReq)
 create_alias(AssessmentTaskName.BLOCK_END, BlockEndTaskStudentReq, BlockEndTaskRes, BlockEndTaskTeacherReq)
 

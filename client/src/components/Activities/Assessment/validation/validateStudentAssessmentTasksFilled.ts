@@ -37,6 +37,15 @@ const validateSchemas: TValidateSchemas = {
     [TAssessmentTaskName.OPEN_QUESTION]: z.object({ answer: z.string().min(1, "Ответ не может быть пустым") }),
     [TAssessmentTaskName.IMG]: z.object({}),
     [TAssessmentTaskName.AUDIO]: z.object({}),
+    [TAssessmentTaskName.DICTATION]: z
+        .object({
+            segments: z.array(z.object({ id: z.string() })).nonempty(),
+            results: z.record(z.object({ correct: z.boolean() })),
+        })
+        .refine(
+            ({ segments, results }) => segments.every((segment) => results[segment.id] !== undefined),
+            "Проверьте все предложения диктанта",
+        ),
     [TAssessmentTaskName.BLOCK_BEGIN]: z.object({}),
     [TAssessmentTaskName.BLOCK_END]: z.object({}),
 };

@@ -29,6 +29,9 @@ def _build_homework_try_summary(homework_try):
     for done_task, checked_task in zip(done_tasks, checked_tasks):
         if done_task.get("name") in NON_ANSWER_TASK_NAMES:
             continue
+        if done_task.get("name") == AssessmentTaskName.DICTATION.value:
+            correct_answers += sum(bool(result.get("correct")) for result in done_task.get("results", {}).values())
+            continue
         if checked_task.get("cheked", False) and checked_task.get("mistakes_count", 0) == 0:
             correct_answers += 1
 

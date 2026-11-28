@@ -165,6 +165,10 @@ def _get_correct_answers_count(done_tasks: list[dict], checked_tasks: list[dict]
         if task_name in NON_ANSWER_TASK_NAMES:
             continue
 
+        if task_name == AssessmentTaskName.DICTATION.value:
+            correct_answers += sum(bool(result.get("correct")) for result in done_task.get("results", {}).values())
+            continue
+
         if checked_task.get("cheked", False) and checked_task.get("mistakes_count", 0) == 0:
             correct_answers += 1
 
@@ -458,6 +462,18 @@ class AssessmentQueriesClass(ActivityQueries[AssessmentType, AssessmentTryType])
 
     def add_done_and_check_tasks(self, activity_try_id: int, done_tasks, checked_tasks):
         with DBsession.begin() as session:
+            current = session.scalars(select(self._activity_try_type).where(
+                self._activity_try_type.id == activity_try_id).with_for_update()).one()
+            # A background save may have started before a sentence was checked.
+            # Always retain the authoritative first-check results under the row lock.
+            incoming = json.loads(done_tasks)
+            stored = json.loads(current.done_tasks)
+            for new, old in zip(incoming, stored):
+                if new.get("name") == old.get("name") == "dictation":
+                    new["results"] = old.get("results", {})
+                    new["hints"] = old.get("hints", {})
+            done_tasks = json.dumps(incoming, ensure_ascii=False)
+            checked_tasks = json.dumps(check_task_req(incoming), ensure_ascii=False)
             session.execute(
                 update(self._activity_try_type).where(self._activity_try_type.id == activity_try_id).values(
                     done_tasks=done_tasks, checked_tasks=checked_tasks))

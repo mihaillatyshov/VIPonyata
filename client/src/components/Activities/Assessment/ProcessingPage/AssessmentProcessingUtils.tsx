@@ -16,6 +16,7 @@ import { withTeacherAssessmentImageAttachment } from "../AssessmentTaskImageWrap
 import TeacherAssessmentAudio from "./Types/TeacherAssessmentAudio";
 import TeacherAssessmentClassification from "./Types/TeacherAssessmentClassification";
 import TeacherAssessmentCreateSentence from "./Types/TeacherAssessmentCreateSentence";
+import TeacherAssessmentDictation from "./Types/TeacherAssessmentDictation";
 import TeacherAssessmentFillSpacesByHand from "./Types/TeacherAssessmentFillSpacesByHand";
 import TeacherAssessmentFillSpacesExists from "./Types/TeacherAssessmentFillSpacesExists";
 import TeacherAssessmentFindPair from "./Types/TeacherAssessmentFindPair";
@@ -51,6 +52,7 @@ export const processingAliases: TAliases = {
     open_question: withTeacherAssessmentImageAttachment(TeacherAssessmentOpenQuestion),
     img: TeacherAssessmentImg,
     audio: withTeacherAssessmentImageAttachment(TeacherAssessmentAudio),
+    dictation: TeacherAssessmentDictation,
     block_begin: () => <></>,
     block_end: () => <></>,
 };

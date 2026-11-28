@@ -5,6 +5,7 @@ import { AssessmentDoneTryTaskBaseProps } from "components/Activities/Assessment
 import { StudentAssessmentDoneTryAudio } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryAudio";
 import { StudentAssessmentDoneTryClassification } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryClassification";
 import { StudentAssessmentDoneTryCreateSentence } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryCreateSentence";
+import { StudentAssessmentDoneTryDictation } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryDictation";
 import { StudentAssessmentDoneTryFillSpacesByHand } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryFillSpacesByHand";
 import { StudentAssessmentDoneTryFillSpacesExists } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryFillSpacesExists";
 import { StudentAssessmentDoneTryFindPair } from "components/Activities/Assessment/ViewTry/Tasks/Student/StudentAssessmentDoneTryFindPair";
@@ -54,6 +55,7 @@ const aliases: TAliases = {
     open_question: StudentAssessmentDoneTryOpenQuestion,
     img: StudentAssessmentDoneTryImg,
     audio: StudentAssessmentDoneTryAudio,
+    dictation: StudentAssessmentDoneTryDictation,
     block_begin: () => <></>,
     block_end: () => <></>,
 };

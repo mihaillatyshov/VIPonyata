@@ -1,5 +1,6 @@
 import React from "react";
 
+import StudentAssessmentDictation from "components/Activities/Assessment/Types/StudentAssessmentDictation";
 import {
     TAssessmentItemBase,
     TAssessmentTaskName,
@@ -41,6 +42,7 @@ const aliases: TAliases = {
     open_question: withStudentAssessmentImageAttachment(StudentAssessmentOpenQuestion),
     img: StudentAssessmentImg,
     audio: withStudentAssessmentImageAttachment(StudentAssessmentAudio),
+    dictation: StudentAssessmentDictation,
     block_begin: () => <></>,
     block_end: () => <></>,
 };

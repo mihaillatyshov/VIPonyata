@@ -79,6 +79,8 @@ def parse_student_req(req_data: dict, db_data: dict) -> list[dict]:
         if req.get("name") is None:
             raise InvalidRequestJson()
 
+        if req.get("name") != db.get("name"):
+            raise InvalidRequestJson()
         if handler := Aliases.get(req["name"]):
             req_handler = handler["req"](**req)
             db_handler = handler["res"](**db)
@@ -229,7 +231,14 @@ class IAssessmentHandlers(ActivityHandlers[AssessmentType, AssessmentTryType]):
         assessment.now_try = self._activity_queries.get_unfinished_try_by_activity_id(
             activity_id, get_current_user_id())
         tasks = parse_student_tasks(assessment.now_try.done_tasks)
-        return {"assessment": assessment, "items": tasks}
+        # The activity and its nested attempt also contain copies of the tasks.
+        # Redact those copies as well as the main student item list.
+        from server.dictation import redact_scripts
+        info = assessment.__json__()
+        info["tasks"] = json.dumps(redact_scripts(json.loads(assessment.tasks)), ensure_ascii=False)
+        info["try"] = redact_scripts(assessment.now_try.__json__())
+        info["tries"] = [redact_scripts(attempt.__json__()) for attempt in assessment.tries]
+        return {"assessment": info, "items": tasks}
 
     def get_done_tries(self, activity_id: int):
         self._activity_queries.get_by_id(activity_id, get_current_user_id())

@@ -11,6 +11,7 @@ export enum TAssessmentTaskName {
     OPEN_QUESTION = "open_question",
     IMG = "img",
     AUDIO = "audio",
+    DICTATION = "dictation",
     BLOCK_BEGIN = "block_begin",
     BLOCK_END = "block_end",
 }
@@ -281,6 +282,43 @@ export type TAssessmentDoneTryBlockEnd = TAssessmentBlockEnd & TTeacherAssessmen
 // * ==================================================================================================================
 // * ========== Combinations ==========================================================================================
 // * ==================================================================================================================
+export interface DictationSegment {
+    id: string;
+    startMs: number;
+    endMs: number;
+}
+export interface DictationSymbol {
+    text: string;
+    status: "correct" | "warning" | "error";
+}
+export interface DictationResult {
+    correction?: DictationResult;
+    correct: boolean;
+    answer: string;
+    expected: string;
+    entered: DictationSymbol[];
+    target: DictationSymbol[];
+}
+export interface DictationHint {
+    answer: string;
+    mistakes_count: number;
+}
+export interface TAssessmentDictation extends TAssessmentItemBase {
+    name: TAssessmentTaskName.DICTATION;
+    url: string;
+    segments: DictationSegment[];
+    drafts: Record<string, string>;
+    hints?: Record<string, DictationHint>;
+    results: Record<string, DictationResult>;
+}
+export interface TTeacherAssessmentDictation extends TAssessmentItemBase {
+    name: TAssessmentTaskName.DICTATION;
+    url: string;
+    segments: DictationSegment[];
+    meta_scripts: Record<string, string>;
+}
+export type TAssessmentDoneTryDictation = TAssessmentDictation & TTeacherAssessmentDictation;
+
 export interface TGetAssessmentStudentTypeByName {
     [TAssessmentTaskName.TEXT]: TAssessmentText;
     [TAssessmentTaskName.TEST_SINGLE]: TAssessmentTestSingle;
@@ -294,6 +332,7 @@ export interface TGetAssessmentStudentTypeByName {
     [TAssessmentTaskName.OPEN_QUESTION]: TAssessmentOpenQuestion;
     [TAssessmentTaskName.IMG]: TAssessmentImg;
     [TAssessmentTaskName.AUDIO]: TAssessmentAudio;
+    [TAssessmentTaskName.DICTATION]: TAssessmentDictation;
     [TAssessmentTaskName.BLOCK_BEGIN]: TAssessmentBlockBegin;
     [TAssessmentTaskName.BLOCK_END]: TAssessmentBlockEnd;
 }
@@ -311,6 +350,7 @@ export interface TGetAssessmentTeacherTypeByName {
     [TAssessmentTaskName.OPEN_QUESTION]: TTeacherAssessmentOpenQuestion;
     [TAssessmentTaskName.IMG]: TTeacherAssessmentImg;
     [TAssessmentTaskName.AUDIO]: TTeacherAssessmentAudio;
+    [TAssessmentTaskName.DICTATION]: TTeacherAssessmentDictation;
     [TAssessmentTaskName.BLOCK_BEGIN]: TTeacherAssessmentBlockBegin;
     [TAssessmentTaskName.BLOCK_END]: TTeacherAssessmentBlockEnd;
 }
@@ -328,6 +368,7 @@ export interface TGetAssessmentCheckTypeByName {
     [TAssessmentTaskName.OPEN_QUESTION]: TAssessmentCheckedOpenQuestion;
     [TAssessmentTaskName.IMG]: TAssessmentCheckedImg;
     [TAssessmentTaskName.AUDIO]: TAssessmentCheckedAudio;
+    [TAssessmentTaskName.DICTATION]: TAssessmentCheckedItemBase;
     [TAssessmentTaskName.BLOCK_BEGIN]: TAssessmentCheckedBlockBegin;
     [TAssessmentTaskName.BLOCK_END]: TAssessmentCheckedBlockEnd;
 }
@@ -345,6 +386,7 @@ export interface TGetAssessmentDoneTryTypeByName {
     [TAssessmentTaskName.OPEN_QUESTION]: TAssessmentDoneTryOpenQuestion;
     [TAssessmentTaskName.IMG]: TAssessmentDoneTryImg;
     [TAssessmentTaskName.AUDIO]: TAssessmentDoneTryAudio;
+    [TAssessmentTaskName.DICTATION]: TAssessmentDoneTryDictation;
     [TAssessmentTaskName.BLOCK_BEGIN]: TAssessmentDoneTryBlockBegin;
     [TAssessmentTaskName.BLOCK_END]: TAssessmentDoneTryBlockEnd;
 }
@@ -424,6 +466,7 @@ const teacherAssessmentTaskDefaultDataAliases: TTeacherAssessmentTaskDefaultData
         imageSize: DEFAULT_ASSESSMENT_IMG_SIZE,
         textPosition: DEFAULT_ASSESSMENT_IMG_TEXT_POSITION,
     }),
+    dictation: () => ({ name: TAssessmentTaskName.DICTATION, url: "", segments: [], meta_scripts: {} }),
     audio: () => ({
         name: TAssessmentTaskName.AUDIO,
         url: "",
@@ -452,6 +495,7 @@ export const assessmentTaskRusNameAliases: TAssessmentTaskRusNameAliases = {
     open_question: "Открытый вопрос",
     img: "Картинка",
     audio: "Аудио",
+    dictation: "Диктант",
     block_begin: "Начало блока",
     block_end: "Конец блока",
 };
@@ -469,6 +513,7 @@ export const studentAssessmentTaskRusNameAliases: TAssessmentTaskRusNameAliases 
     open_question: "Ответь на вопрос",
     img: "Картинка :3",
     audio: "Прослушай аудио",
+    dictation: "Аудиодиктант",
     block_begin: "Начало блока",
     block_end: "Конец блока",
 };

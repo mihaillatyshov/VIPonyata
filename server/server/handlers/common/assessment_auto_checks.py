@@ -8,6 +8,12 @@ from server.models.assessment import (AssessmentTaskName, AudioTaskCheck, AudioT
                                       OpenQuestionTaskCheck, OpenQuestionTaskRes, SentenceOrderTaskRes,
                                       SingleTestTaskCheck, SingleTestTaskRes, TextTaskCheck, TextTaskRes)
 from server.ruby_text import formatted_answer_text
+from server.models.assessment import DictationTaskRes, DictationTaskCheck
+
+
+def dictation_task_check(data: DictationTaskRes) -> DictationTaskCheck:
+    return DictationTaskCheck(mistakes_count=sum(
+        not data.results.get(segment.id, {}).get("correct", False) for segment in data.segments))
 
 
 def text_task_check(_: TextTaskRes) -> TextTaskCheck:
@@ -138,6 +144,7 @@ CheckAliases[AssessmentTaskName.CLASSIFICATION] = classification_task_check
 CheckAliases[AssessmentTaskName.OPEN_QUESTION] = open_question_task_check
 CheckAliases[AssessmentTaskName.IMG] = img_task_check
 CheckAliases[AssessmentTaskName.AUDIO] = audio_task_check
+CheckAliases[AssessmentTaskName.DICTATION] = dictation_task_check
 CheckAliases[AssessmentTaskName.BLOCK_BEGIN] = block_begin_task_check
 CheckAliases[AssessmentTaskName.BLOCK_END] = block_end_task_check
 
