@@ -41,6 +41,8 @@ function harness({ completed = false, preview = false, reject = false, teacher =
         exports,
         require(name) {
             if (name === "react") return hooks;
+            if (name === "libs/TextareaAutosize") return { TextareaAutosize: "textarea" };
+            if (name.endsWith("/DictationFeedback")) return { __esModule: true, default: "dictation-feedback", DictationSymbols: "dictation-symbols", DictationMistakeMark: "dictation-mistake-mark" };
             if (name === "react/jsx-runtime") return require(name);
             if (name === "react-router-dom") return { useParams: () => ({ assignmentId: "42" }) };
             if (name.includes("dictationUtils")) return { dictationTime: String };
@@ -57,7 +59,7 @@ function harness({ completed = false, preview = false, reject = false, teacher =
                 AjaxPost: async (request) => {
                     requests.push(request);
                     if (reject) throw new Error("offline");
-                    if (!request.body.reveal) return { hint: { answer: request.body.answer, mistakes_count: request.body.answer === "valid" ? 0 : 2 } };
+                    if (!request.body.reveal && request.body.answer !== "valid") return { hint: { answer: request.body.answer, mistakes_count: 2 } };
                     return { result: result(request.body.answer) };
                 },
                 getApiErrorMessage: (_, fallback) => fallback,
@@ -92,7 +94,9 @@ test("first check shows only a count, second reveals feedback, and next clears t
     await new Promise(setImmediate);
     const checked = h.render();
     assert.ok(button(checked, "Далее"));
-    assert.equal(textarea(checked).props.disabled, true);
+    assert.equal(textarea(checked), undefined);
+    assert.equal(nodes(checked, node => node.type === "dictation-feedback").length, 1);
+    assert.equal(nodes(checked, node => node.type === "dictation-feedback")[0].props.inlineAnswer, true);
     button(checked, "Далее").props.onClick();
     assert.equal(textarea(h.render()).props.value, "");
     assert.equal(h.data().results.a.correct, false);
@@ -104,13 +108,26 @@ test("first check shows only a count, second reveals feedback, and next clears t
     assert.equal(h.requests[1].body.reveal, true);
 });
 
+test("correct first answer completes with one check and allows the next sentence", async () => {
+    const h = harness();
+    textarea(h.render()).props.onChange({ target: { value: "valid" } });
+    button(h.render(), "Проверить").props.onClick();
+    await new Promise(setImmediate);
+    const checked = h.render();
+    assert.equal(h.requests.length, 1);
+    assert.equal(button(checked, "Проверить"), undefined);
+    assert.ok(button(checked, "Далее"));
+    assert.equal(h.data().results.a.correct, true);
+    assert.equal(nodes(checked, node => node.type === "dictation-feedback")[0].props.result.correct, true);
+    button(checked, "Далее").props.onClick();
+    assert.equal(textarea(h.render()).props.value, "");
+});
+
 test("repeat errors checks only the error queue and preserves the first results", async () => {
     const h = harness({ completed: true });
     const original = JSON.stringify(h.data().results);
     button(h.render(), "Повторить").props.onClick();
     textarea(h.render()).props.onChange({ target: { value: "valid" } });
-    button(h.render(), "Проверить").props.onClick();
-    await new Promise(setImmediate);
     button(h.render(), "Проверить").props.onClick();
     await new Promise(setImmediate);
     assert.equal(h.requests[0].body.retry, true);

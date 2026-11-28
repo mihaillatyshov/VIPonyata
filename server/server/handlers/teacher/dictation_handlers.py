@@ -30,7 +30,7 @@ def preview_dictation():
     result = {**compare(data.answer, data.script), "answer": data.answer}
     if data.reveal and data.firstAnswer is not None and data.firstAnswer != data.answer:
         result = {**compare(data.firstAnswer, data.script), "answer": data.firstAnswer, "correction": result}
-    return {"result": result} if data.reveal else {"hint": {"answer": data.answer, "mistakes_count": result["mistakes_count"]}}
+    return {"result": result} if data.reveal or result["correct"] else {"hint": {"answer": data.answer, "mistakes_count": result["mistakes_count"]}}
 
 
 def dictation_readings():

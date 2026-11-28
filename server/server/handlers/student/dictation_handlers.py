@@ -63,7 +63,7 @@ def check_dictation():
             raise InvalidAPIUsage("Повтор доступен после завершения диктанта", 409)
         comparison = compare(data.answer, task.meta_scripts[data.segmentId])
         hint = task.hints.get(data.segmentId)
-        if not data.reveal:
+        if not data.reveal and not comparison["correct"]:
             summary = {"answer": data.answer, "mistakes_count": comparison["mistakes_count"]}
             if not data.retry:
                 if hint is None:
@@ -74,11 +74,11 @@ def check_dictation():
                 else:
                     summary = hint
             return {"hint": summary}
-        if not data.retry and hint is None:
+        if not data.retry and hint is None and data.reveal:
             raise InvalidAPIUsage("Сначала проверьте количество ошибок", 409)
         result = {**comparison, "answer": data.answer}
         if not data.retry:
-            first_answer = hint["answer"]
+            first_answer = hint["answer"] if hint is not None else data.answer
             if first_answer != data.answer:
                 result = {**compare(first_answer, task.meta_scripts[data.segmentId]), "answer": first_answer,
                           "correction": result}

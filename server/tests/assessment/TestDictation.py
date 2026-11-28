@@ -55,6 +55,41 @@ class TestDictationComparison(unittest.TestCase):
         self.assertTrue(compare("ｺｰﾋｰ", "コーヒー")["correct"])
         self.assertNotEqual(normalize("こひ"), normalize("コーヒー"))
 
+    def test_missing_symbols_are_marked_at_their_positions(self):
+        for answer, target, expected in [("あう", "あいう", "あ＿う"),
+                                         ("う", "あいう", "＿＿う"),
+                                         ("あ", "あいう", "あ＿＿"),
+                                         ("あえう", "あいおう", "あえ＿う")]:
+            with self.subTest(answer=answer, target=target):
+                result = compare(answer, target)
+                self.assertEqual("".join("＿" if s.get("missing") else s["text"] for s in result["entered"]), expected)
+                self.assertTrue(all(s["status"] == "error" for s in result["entered"] if s.get("missing")))
+                self.assertEqual("".join(s["text"] for s in result["entered"]), answer)
+
+    def test_missing_punctuation_does_not_add_red_gaps(self):
+        result = compare("あいう", "あいう。")
+        self.assertTrue(result["correct"])
+        self.assertFalse(any(s.get("missing") for s in result["entered"]))
+        self.assertEqual(result["target"][-1]["status"], "warning")
+
+    def test_extra_symbols_are_distinguished_from_replacements(self):
+        for answer, target, extra in [("あいう", "あう", "い"),
+                                      ("えあう", "あう", "え"),
+                                      ("あうえ", "あう", "え"),
+                                      ("あえおう", "あいう", "お"),
+                                      ("あえう", "あいう", "")]:
+            with self.subTest(answer=answer, target=target):
+                result = compare(answer, target)
+                self.assertEqual("".join(s["text"] for s in result["entered"] if s.get("extra")), extra)
+                self.assertEqual("".join(s["text"] for s in result["entered"]), answer)
+                self.assertFalse(any(s.get("extra") for s in result["target"]))
+
+    def test_extra_punctuation_stays_a_warning(self):
+        result = compare("あ、いう", "あいう")
+        self.assertTrue(result["correct"])
+        extra = [s for s in result["entered"] if s.get("extra")]
+        self.assertEqual(extra, [{"text": "、", "status": "warning", "extra": True}])
+
     def test_annotations_do_not_generate_exponential_variants(self):
         script = "<ruby>猫<rt>ねこ</rt></ruby>" * 50
         self.assertTrue(compare("猫ねこ" * 25, script)["correct"])
@@ -139,7 +174,16 @@ class TestDictationCheck(unittest.TestCase):
         self.assertRaises(InvalidAPIUsage, self.check, reveal=True)
 
     def test_punctuation_does_not_increase_hint_count(self):
-        self.assertEqual(self.check(answer="私 は、学生です！", reveal=False)["hint"]["mistakes_count"], 0)
+        result = self.check(answer="私 は、学生です！", reveal=False)["result"]
+        self.assertTrue(result["correct"])
+        self.assertEqual(result["mistakes_count"], 0)
+
+    def test_correct_first_answer_completes_without_reveal(self):
+        result = self.check(reveal=False)["result"]
+        self.assertTrue(result["correct"])
+        saved = json.loads(self.attempt.done_tasks)[0]
+        self.assertEqual(saved["results"]["one"], result)
+        self.assertNotEqual(self.attempt.checked_tasks, "[]")
 
     def test_cannot_skip_sentences(self):
         self.assertRaises(InvalidAPIUsage, self.check, segmentId="two")

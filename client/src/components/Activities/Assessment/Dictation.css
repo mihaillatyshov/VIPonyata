@@ -706,24 +706,560 @@
     font-size: 1.15rem;
     line-height: 1.9;
 }
-.dictation-feedback .dictation-error {
+.dictation-feedback--entered .dictation-error {
     color: var(--bs-danger-text-emphasis, #dc6972);
     background: rgba(220, 53, 69, 0.15);
     border-radius: 3px;
+}
+.dictation-feedback--target .dictation-error {
+    color: var(--bs-success-text-emphasis, #38a36c);
+    background: rgba(56, 163, 108, 0.12);
+    border-radius: 3px;
+}
+.dictation-feedback--target .dictation-correct {
+    color: var(--bs-success-text-emphasis, #38a36c);
+    background: rgba(56, 163, 108, 0.1);
+    border-radius: 4px;
+}
+.dictation-feedback--target.dictation-feedback--errors-only .dictation-correct {
+    background: transparent;
+}
+.dictation-review {
+    min-width: 0;
+}
+.dictation-review-separator {
+    width: 56%;
+    max-width: 520px;
+    height: 1px;
+    margin: 18px auto;
+    border: 0;
+    background: #dedbe7;
+    opacity: 1;
+}
+.dictation-review-separator + .dictation-correct-label,
+.dictation-review-separator + .dictation-color-legend {
+    margin-top: 0;
+}
+.dictation-answer-result {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid #c7d5cb;
+    border-radius: 16px;
+    background: #ffffffb3;
+    box-shadow: 0 2px 5px #405d4808;
+}
+.dictation-answer-status {
+    float: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    max-width: calc(100% - 32px);
+    margin: 0 0 0 16px;
+    padding: 0 10px;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+.dictation-answer-status--error {
+    color: #bc5c62;
+}
+.dictation-review .dictation-answer-result .dictation-feedback.form-control {
+    border: 0;
+    border-radius: 0 0 16px 16px;
+    background: transparent;
+    box-shadow: none;
+}
+.dictation-correct-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.dictation-correct-label .dictation-success-mark {
+    width: 36px;
+    height: 36px;
+    color: #6bb549db;
+}
+.dictation-color-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 20px;
+    color: #817b9e;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+.dictation-color-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+.dictation-color-swatch {
+    flex-shrink: 0;
+    width: 26px;
+    height: 20px;
+    border-radius: 7px;
+}
+.dictation-color-swatch--error {
+    background: rgba(220, 53, 69, 0.12);
+}
+.dictation-color-swatch--correct {
+    background: rgba(56, 163, 108, 0.12);
+}
+.dictation-color-swatch--warning {
+    background: rgba(255, 193, 7, 0.16);
 }
 .dictation-feedback .dictation-warning {
     color: var(--bs-warning-text-emphasis, #ac8000);
     background: rgba(255, 193, 7, 0.25);
     border-radius: 3px;
 }
-.dictation-feedback .dictation-correct {
-    color: var(--bs-success-text-emphasis, #38a36c);
+.dictation-feedback .dictation-missing {
+    display: inline-block;
+    min-width: 1em;
+    margin-inline: 1px;
+    text-align: center;
+}
+.dictation-feedback--entered .dictation-error:not(.dictation-missing),
+.dictation-feedback--entered .dictation-extra {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    text-decoration-skip-ink: none;
+}
+.dictation-success {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6bb549db;
+}
+.dictation-success-mark {
+    color: #6bb549db;
+}
+.dictation-success-mark circle {
+    fill: #6bb5491a;
+}
+.dictation-success-mark,
+.dictation-mistake-mark {
+    display: block;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    animation: dictation-mistake-enter 220ms ease-out both;
+}
+.dictation-mistake-mark {
+    color: #d85c70;
+}
+.dictation-success-mark path,
+.dictation-mistake-mark path {
+    stroke-dasharray: 1;
+    animation: dictation-mistake-draw 320ms ease-out both;
+}
+@keyframes dictation-mistake-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+@keyframes dictation-mistake-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 .dictation-feedback .dictation-space {
     display: inline-block;
     min-width: 0.5em;
 }
-.dictation-student textarea {
-    min-height: 110px;
-    resize: vertical;
+.dictation-student {
+    --dictation-student-accent: #7959df;
+    --dictation-student-ink: #29215e;
+    container-type: inline-size;
+    min-width: 0;
+    color: var(--dictation-student-ink);
+}
+.dictation-student-header,
+.dictation-student-header h3,
+.dictation-student-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.dictation-student-header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.dictation-student-header h3 {
+    margin: 0;
+    font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+    font-weight: 700;
+}
+.dictation-student-icon {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 15px;
+    background: #f0f1f2;
+    color: #4b4b50;
+    font-size: 1.5rem;
+}
+.dictation-student-counter {
+    color: #655b8e;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+.dictation-student-progress {
+    height: 8px;
+    margin-bottom: 26px;
+    border-radius: 999px;
+    background: #e9f1e5;
+}
+.dictation-student-progress .progress-bar {
+    border-radius: inherit;
+    background: #6bb549db;
+    transition: width 200ms ease;
+}
+.dictation-student-label,
+.dictation-correct-label {
+    margin: 26px 0 14px;
+    color: var(--dictation-student-ink, #29215e);
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    font-weight: 400;
+    line-height: 1.5;
+}
+.dictation-student-label .dictation-student-icon {
+    width: 36px;
+    height: 36px;
+    color: #4b4b50;
+    background: #f0f1f2;
+    font-size: 1.15rem;
+    border-radius: 50%;
+}
+.dictation-student textarea.form-control,
+.dictation-student .dictation-feedback.form-control {
+    min-height: 0;
+    resize: none;
+    padding: 12px 16px;
+    border: 1.5px solid #c7d5cb;
+    border-radius: 16px;
+    background: #ffffffb3;
+    color: #3f5146;
+    font-size: 1.15rem;
+    line-height: 1.7;
+    box-shadow: 0 2px 5px #405d4808;
+}
+.dictation-student .dictation-feedback.form-control {
+    min-height: calc(1.15rem * 1.7 + 27px);
+}
+.dictation-student textarea::placeholder {
+    color: #87958c;
+}
+.dictation-student textarea.form-control:focus {
+    border-color: #8fa997;
+    box-shadow: 0 0 0 3px #718d7b20;
+}
+.dictation-student textarea:disabled {
+    background: #f0f4f1;
+}
+.dictation-student-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: 18px;
+    padding: 20px 26px;
+    border-radius: 20px;
+    background: #fcf0f2;
+}
+.dictation-student-hint > i {
+    flex-shrink: 0;
+    color: #d58c99;
+    font-size: 1.9rem;
+    line-height: 1.2;
+}
+.dictation-student-hint strong {
+    display: block;
+    color: #ad5264;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+.dictation-student-hint p {
+    margin: 4px 0 0;
+    color: #a37c85;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+.dictation-student-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 24px;
+}
+.dictation-student .btn-primary {
+    --bs-btn-focus-shadow-rgb: 113, 141, 123;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 11px 24px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #93aa99, #718d7b);
+    color: #fff;
+    box-shadow: 0 4px 10px #4b68551a;
+    font-weight: 600;
+}
+.dictation-student .btn-primary:hover:not(:disabled) {
+    background: #647f6e;
+}
+.dictation-student-footer > .btn {
+    margin-left: auto;
+}
+.dictation-audio--student {
+    --dictation-player-accent: #718d7b;
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 122px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #f0f4f1, #e8eeea);
+}
+.dictation-audio--student .dictation-wave-scroll {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+}
+.dictation-audio--student .dictation-wave {
+    height: 56px;
+    background: transparent;
+    cursor: pointer;
+}
+.dictation-audio--student .dictation-wave svg {
+    color: #8da594;
+}
+.dictation-audio--student .dictation-wave path {
+    stroke-linecap: round;
+}
+.dictation-audio--student .dictation-playhead {
+    width: 3px;
+    border-radius: 4px;
+    background: var(--dictation-player-accent);
+    max-width: 100%;
+    transform: translateX(-1px);
+}
+.dictation-audio--student .dictation-seek-row {
+    grid-column: 2;
+    grid-row: 2;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.dictation-audio--student .dictation-seek-row input {
+    height: 10px;
+    margin: 0;
+    accent-color: var(--dictation-player-accent);
+}
+.dictation-audio--student .dictation-seek-row input::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 999px;
+    background: #c7d5cb;
+}
+.dictation-audio--student .dictation-seek-row input::-moz-range-track {
+    height: 5px;
+    border-radius: 999px;
+    background: #c7d5cb;
+}
+.dictation-audio--student .dictation-seek-row input::-webkit-slider-thumb {
+    margin-top: -5.5px;
+    background: var(--dictation-player-accent);
+}
+.dictation-audio--student .dictation-seek-row input::-moz-range-thumb {
+    background: var(--dictation-player-accent);
+}
+.dictation-audio--student .dictation-current-time {
+    color: #687c6e;
+    font-size: 0.8rem;
+}
+.dictation-audio--student .dictation-transport {
+    display: contents !important;
+}
+.dictation-audio--student .dictation-play-button {
+    grid-column: 1;
+    grid-row: 1;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 1px solid #7a9481;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #93aa99, #718d7b);
+    color: #fff;
+    font-size: 1.65rem;
+    box-shadow: 0 4px 10px #4b68551a;
+}
+.dictation-audio--student .dictation-play-button:hover:not(:disabled) {
+    background: #647f6e;
+}
+.dictation-audio--student .dictation-speed {
+    position: relative;
+    grid-column: 3;
+    grid-row: 1;
+    width: auto;
+    margin: 0 !important;
+    padding: 0;
+}
+.dictation-audio--student .dictation-speed-icon {
+    color: #7f9787;
+    font-size: 1rem;
+}
+.dictation-speed-dropdown {
+    width: 100%;
+}
+.dictation-audio--student .dictation-speed-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 13px;
+    border: 1px solid #d5dfd8;
+    border-radius: 999px;
+    background-color: #ffffffc9;
+    color: #4e6958;
+    box-shadow: 0 2px 5px #405d4810;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+.dictation-audio--student .dictation-speed-toggle::after {
+    display: none;
+}
+.dictation-speed-chevron {
+    font-size: 0.7rem;
+    transition: transform 150ms ease;
+}
+.dictation-speed-toggle[aria-expanded="true"] .dictation-speed-chevron {
+    transform: rotate(180deg);
+}
+.dictation-audio--student .dictation-speed-toggle:hover,
+.dictation-audio--student .dictation-speed-toggle.show {
+    border-color: #a8bdae;
+    background-color: #fff;
+    box-shadow: 0 3px 8px #405d4818;
+}
+.dictation-audio--student .dictation-speed-toggle:focus-visible {
+    border-color: #8fa997;
+    box-shadow: 0 0 0 3px #718d7b20;
+}
+.dictation-speed-menu {
+    width: 88px;
+    min-width: 88px;
+    padding: 5px;
+    margin-top: 6px;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+    background: #fcfefc;
+    box-shadow:
+        0 10px 28px #405d481c,
+        0 2px 5px #405d480a;
+}
+.dictation-speed-menu .dropdown-header {
+    padding: 4px 8px 6px;
+    color: #839288;
+    font-size: 0.65rem;
+}
+.dictation-speed-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    color: #52695b;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+.dictation-speed-menu .dropdown-item:hover,
+.dictation-speed-menu .dropdown-item:focus {
+    color: #3f5d49;
+    background: #f0f5f1;
+}
+.dictation-speed-menu .dropdown-item.active,
+.dictation-speed-menu .dropdown-item:active {
+    color: #3f5d49;
+    background: #e6eee8;
+    font-weight: 600;
+}
+.dictation-audio--student .dictation-wave-error,
+.dictation-audio--student > [role="alert"] {
+    grid-column: 1 / -1;
+}
+.dictation-student :is(button, select, input):focus-visible {
+    outline: 3px solid #8fa997;
+    outline-offset: 3px;
+}
+.dictation-audio--student :is(button, select, input):focus-visible {
+    outline-color: #8fa997;
+}
+@container (max-width: 600px) {
+    .dictation-student-hint {
+        gap: 12px;
+        padding: 16px;
+    }
+    .dictation-audio--student {
+        grid-template-columns: 50px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+    .dictation-audio--student .dictation-play-button {
+        width: 50px;
+        height: 50px;
+        border-radius: 13px;
+    }
+    .dictation-audio--student .dictation-speed {
+        grid-column: 2;
+        grid-row: 3;
+        justify-self: end;
+        width: 122px;
+        padding: 0;
+        border: 0;
+    }
+    .dictation-audio--student .dictation-seek-row {
+        grid-column: 2;
+    }
+    .dictation-student-footer > .btn {
+        width: 100%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dictation-mistake-mark,
+    .dictation-mistake-mark path,
+    .dictation-success-mark,
+    .dictation-success-mark path {
+        animation: none;
+    }
+    .dictation-student-progress .progress-bar {
+        transition: none;
+    }
 }

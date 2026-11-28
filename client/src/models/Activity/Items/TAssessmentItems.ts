@@ -290,6 +290,8 @@ export interface DictationSegment {
 export interface DictationSymbol {
     text: string;
     status: "correct" | "warning" | "error";
+    missing?: boolean;
+    extra?: boolean;
 }
 export interface DictationResult {
     correction?: DictationResult;

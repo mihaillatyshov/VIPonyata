@@ -67,7 +67,16 @@ def compare(answer: str, script: str) -> dict:
         return chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c
     entered_symbols, target_symbols = [], []
     for operation, i, ii, j, jj in SequenceMatcher(None, list(map(key, a)), list(map(key, b)), autojunk=False).get_opcodes():
-        for text, output in ((a[i:ii], entered_symbols), (b[j:jj], target_symbols)):
-            output.extend({"text": c, "status": "correct" if operation == "equal" else "warning" if ignored(c) else "error"} for c in text)
+        target_length = sum(not ignored(c) for c in b[j:jj])
+        entered_index = 0
+        for c in a[i:ii]:
+            symbol = {"text": c, "status": "correct" if operation == "equal" else "warning" if ignored(c) else "error"}
+            if operation == "delete" or (operation == "replace" and not ignored(c) and entered_index >= target_length):
+                symbol["extra"] = True
+            entered_symbols.append(symbol)
+            entered_index += not ignored(c)
+        target_symbols.extend({"text": c, "status": "correct" if operation == "equal" else "warning" if ignored(c) else "error"} for c in b[j:jj])
+        missing_count = max(0, sum(not ignored(c) for c in b[j:jj]) - sum(not ignored(c) for c in a[i:ii]))
+        entered_symbols.extend({"text": "", "status": "error", "missing": True} for _ in range(missing_count))
     return {"correct": bool(entered) and distance == 0, "mistakes_count": distance if entered else max(1, distance), "entered": entered_symbols,
             "target": target_symbols, "expected": base_text(script)}

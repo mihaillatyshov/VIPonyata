@@ -1,44 +1,122 @@
 import { DictationResult, DictationSymbol } from "models/Activity/Items/TAssessmentItems";
 
-function Symbols({ symbols }: { symbols: DictationSymbol[] }) {
+export function DictationMistakeMark() {
     return (
-        <div className="form-control dictation-feedback" lang="ja">
+        <svg className="dictation-mistake-mark" viewBox="0 0 32 32" role="img" aria-label="Ответ содержит ошибки">
+            <circle cx="16" cy="16" r="15" fill="currentColor" fillOpacity="0.1" />
+            <path
+                d="M11 11L21 21M21 11L11 21"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                pathLength="1"
+            />
+        </svg>
+    );
+}
+
+function DictationSuccessMark() {
+    return (
+        <svg className="dictation-success-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="15" />
+            <path
+                d="M9.5 16.2L13.8 20.5L22.5 11.7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength="1"
+            />
+        </svg>
+    );
+}
+
+export function DictationSymbols({
+    symbols,
+    label,
+    target = false,
+    highlightErrorsOnly = false,
+}: {
+    symbols: DictationSymbol[];
+    label?: string;
+    target?: boolean;
+    highlightErrorsOnly?: boolean;
+}) {
+    return (
+        <div
+            className={`form-control dictation-feedback dictation-feedback--${target ? "target" : "entered"}${highlightErrorsOnly ? " dictation-feedback--errors-only" : ""}`}
+            lang="ja"
+            role="textbox"
+            aria-readonly="true"
+            aria-label={label}
+            tabIndex={0}
+        >
             {symbols.map((symbol, index) => (
                 <span
                     key={index}
-                    className={`dictation-${symbol.status}${/\s/u.test(symbol.text) ? " dictation-space" : ""}`}
+                    className={`dictation-${symbol.status}${symbol.missing ? " dictation-missing" : /\s/u.test(symbol.text) ? " dictation-space" : ""}${!target && symbol.extra ? " dictation-extra" : ""}`}
+                    aria-label={symbol.missing ? "Пропущен символ" : undefined}
                     title={
-                        symbol.status === "warning"
-                            ? "Пунктуация или пробел: не считается ошибкой"
-                            : symbol.status === "error"
-                              ? "Расхождение"
-                              : undefined
+                        symbol.missing
+                            ? "Пропущен символ"
+                            : symbol.extra
+                              ? symbol.status === "warning"
+                                  ? "Лишняя пунктуация или пробел: не считается ошибкой"
+                                  : "Лишний символ"
+                              : symbol.status === "warning"
+                                ? "Пунктуация или пробел: не считается ошибкой"
+                                : symbol.status === "error"
+                                  ? "Расхождение"
+                                  : undefined
                     }
                 >
-                    {symbol.text}
+                    {symbol.missing ? "＿" : symbol.text}
                 </span>
             ))}
         </div>
     );
 }
 
-export default function DictationFeedback({ result }: { result: DictationResult }) {
+export default function DictationFeedback({
+    result,
+    inlineAnswer = false,
+}: {
+    result: DictationResult;
+    inlineAnswer?: boolean;
+}) {
     return (
-        <div className="mt-3" role="status">
-            <strong className={result.correct ? "text-success" : "text-danger"}>
-                {result.correct ? "Верно!" : "Есть ошибки"}
-            </strong>
-            <div className="small text-muted mt-2">Твой ответ</div>
-            <Symbols symbols={result.entered} />
-            <div className="small text-muted mt-2">Правильный ответ</div>
-            <Symbols symbols={result.target} />
-            {result.target.map((symbol) => symbol.text).join("") !== result.expected && (
-                <div className="small mt-2" lang="ja">
-                    В скрипте: {result.expected}
-                </div>
-            )}
-            <div className="small text-muted mt-2">
-                Красным — ошибки, жёлтым — пунктуация и пробелы без снижения результата.
+        <div className="dictation-review" role="status">
+            {!inlineAnswer && <div className="small text-muted mb-2">Твой ответ</div>}
+            <fieldset className="dictation-answer-result">
+                <legend
+                    className={`dictation-answer-status ${result.correct ? "dictation-success" : "dictation-answer-status--error"}`}
+                >
+                    {result.correct ? <DictationSuccessMark /> : <DictationMistakeMark />}
+                    <strong>{result.correct ? "Верно!" : "Есть ошибки"}</strong>
+                </legend>
+                <DictationSymbols symbols={result.entered} label="Твой ответ" />
+            </fieldset>
+            <hr className="dictation-review-separator" />
+            <div className="dictation-correct-label">
+                <DictationSuccessMark />
+                <span>Правильный ответ</span>
+            </div>
+            <DictationSymbols symbols={result.target} label="Правильный ответ" target highlightErrorsOnly={!result.correct} />
+            <div className="dictation-color-legend" aria-label="Обозначения подсветки">
+                <span>
+                    <i className="dictation-color-swatch dictation-color-swatch--error" aria-hidden="true" />
+                    ошибки и пропуски
+                </span>
+                <span>
+                    <i className="dictation-color-swatch dictation-color-swatch--correct" aria-hidden="true" />
+                    правильный ответ
+                </span>
+                <span>
+                    <i className="dictation-color-swatch dictation-color-swatch--warning" aria-hidden="true" />
+                    пунктуация без снижения результата
+                </span>
             </div>
         </div>
     );

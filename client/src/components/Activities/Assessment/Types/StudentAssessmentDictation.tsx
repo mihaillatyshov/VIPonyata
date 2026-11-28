@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { AjaxPost, getApiErrorMessage } from "libs/ServerAPI";
+import { TextareaAutosize } from "libs/TextareaAutosize";
 import { DictationHint, DictationResult, TAssessmentDictation } from "models/Activity/Items/TAssessmentItems";
 
 import DictationAudio from "../DictationAudio";
-import DictationFeedback from "../DictationFeedback";
+import DictationFeedback, { DictationMistakeMark } from "../DictationFeedback";
 import { useSetAssessmentTaskData } from "../StudentAssessmentTaskContext";
 import { StudentAssessmentTypeProps } from "./StudentAssessmentTypeProps";
 
@@ -113,15 +114,19 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
         );
     return (
         <div className="dictation-student">
-            <div className="d-flex justify-content-between small text-muted mb-2">
-                <span>{retryIds ? "Повтор ошибок" : "Аудиодиктант"}</span>
-                <span>
+            <header className="dictation-student-header">
+                <h3>
+                    <span className="dictation-student-icon">
+                        <i className="bi bi-headphones" aria-hidden="true" />
+                    </span>
+                    {retryIds ? "Повтор ошибок" : "Аудиодиктант"}
+                </h3>
+                <span className="dictation-student-counter">
                     Предложение {index + 1} из {queue.length}
                 </span>
-            </div>
+            </header>
             <div
-                className="progress mb-3"
-                style={{ height: 6 }}
+                className="progress dictation-student-progress"
                 role="progressbar"
                 aria-label="Прогресс диктанта"
                 aria-valuenow={index}
@@ -130,53 +135,69 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
             >
                 <div className="progress-bar" style={{ width: `${(index / queue.length) * 100}%` }} />
             </div>
-            <DictationAudio url={data.url} range={segment} />
-            <label className="form-label mt-4" htmlFor={`dictation-answer-${taskId}`}>
+            <DictationAudio url={data.url} range={segment} student />
+            <label className="dictation-student-label" htmlFor={`dictation-answer-${taskId}`}>
+                <span className="dictation-student-icon">
+                    <i className="bi bi-pencil-fill" aria-hidden="true" />
+                </span>
                 Запиши то, что услышал
             </label>
-            <textarea
-                id={`dictation-answer-${taskId}`}
-                className="form-control"
-                lang="ja"
-                placeholder="Введи предложение на японском…"
-                value={answer}
-                disabled={busy || !!feedback}
-                maxLength={2000}
-                onChange={(e) => {
-                    if (retryIds) setRetryDraft(e.target.value);
-                    else
-                        setTaskData({
-                            id: taskId,
-                            data: { ...data, drafts: { ...drafts, [segment.id]: e.target.value } },
-                        });
-                }}
-                onKeyDown={(event) => {
-                    if (
-                        event.key === "Enter" &&
-                        (event.ctrlKey || event.metaKey) &&
-                        !event.nativeEvent.isComposing &&
-                        event.nativeEvent.keyCode !== 229
-                    ) {
-                        event.preventDefault();
-                        void check();
-                    }
-                }}
-            />
+            {feedback ? (
+                <DictationFeedback result={feedback} inlineAnswer />
+            ) : (
+                <TextareaAutosize
+                    rows={1}
+                    id={`dictation-answer-${taskId}`}
+                    className="form-control"
+                    lang="ja"
+                    placeholder="Введи предложение на японском…"
+                    value={answer}
+                    disabled={busy || !!feedback}
+                    maxLength={2000}
+                    onChange={(e) => {
+                        if (retryIds) setRetryDraft(e.target.value);
+                        else
+                            setTaskData({
+                                id: taskId,
+                                data: { ...data, drafts: { ...drafts, [segment.id]: e.target.value } },
+                            });
+                    }}
+                    onKeyDown={(event) => {
+                        if (
+                            event.key === "Enter" &&
+                            (event.ctrlKey || event.metaKey) &&
+                            !event.nativeEvent.isComposing &&
+                            event.nativeEvent.keyCode !== 229
+                        ) {
+                            event.preventDefault();
+                            void check();
+                        }
+                    }}
+                />
+            )}
             {hint && !feedback && (
-                <div className="alert alert-info mt-3" role="status">
-                    <strong>Количество ошибок: {hint.mistakes_count}.</strong>{" "}
-                    {hint.mistakes_count > 0
-                        ? "Попробуй исправить текст и нажми «Проверить» ещё раз, чтобы увидеть исправления."
-                        : "Нажми «Проверить» ещё раз, чтобы увидеть результат."}
+                <div className="dictation-student-hint" role="status">
+                    {hint.mistakes_count > 0 ? (
+                        <DictationMistakeMark />
+                    ) : (
+                        <i className="bi bi-info-circle" aria-hidden="true" />
+                    )}
+                    <div>
+                        <strong>Ошибок: {hint.mistakes_count}</strong>
+                        <p>
+                            {hint.mistakes_count > 0
+                                ? "Попробуй исправить текст и нажми «Проверить» ещё раз, чтобы увидеть исправления."
+                                : "Нажми «Проверить» ещё раз, чтобы увидеть результат."}
+                        </p>
+                    </div>
                 </div>
             )}
-            {feedback && <DictationFeedback result={feedback} />}
             {error && (
                 <div role="alert" className="text-danger mt-2">
                     {error}
                 </div>
             )}
-            <div className="d-flex justify-content-end mt-3">
+            <div className="dictation-student-footer">
                 {feedback ? (
                     <button
                         type="button"
