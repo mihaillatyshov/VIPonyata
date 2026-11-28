@@ -2,13 +2,18 @@ import { useId } from "react";
 
 import type { TQuizletPairMode } from "models/TQuizlet";
 
+import { PAIR_MODE_LABELS } from "../pairModel";
+
 const OPTIONS = [
-    { mode: "kana_translation", label: "Кана → перевод", left: "ねこ", right: "кошка" },
-    { mode: "kanji_translation", label: "Кандзи → перевод", left: "猫", right: "кошка" },
-    { mode: "kanji_kana", label: "Кандзи → кана", left: "猫", right: "ねこ" },
+    { mode: "kana_translation", left: "ねこ", right: "кошка" },
+    { mode: "kanji_translation", left: "猫", right: "кошка" },
+    { mode: "kanji_kana", left: "猫", right: "ねこ" },
 ] as const;
 
-export default function PairModeSelect({ value, onChange }: {
+export default function PairModeSelect({
+    value,
+    onChange,
+}: {
     value: TQuizletPairMode;
     onChange: (mode: TQuizletPairMode) => void;
 }) {
@@ -19,16 +24,25 @@ export default function PairModeSelect({ value, onChange }: {
                 <i className="bi bi-link-45deg text-primary" aria-hidden="true" />
                 Какие пары будем соединять?
             </div>
-            {OPTIONS.map(({ mode, label, left, right }) => (
+            {OPTIONS.map(({ mode, left, right }) => (
                 <label key={mode} className={`quizlet-drawing-mode-option ${value === mode ? "is-selected" : ""}`}>
-                    <input type="radio" name={name} className="form-check-input"
-                        checked={value === mode} onChange={() => onChange(mode)} />
+                    <input
+                        type="radio"
+                        name={name}
+                        className="form-check-input"
+                        checked={value === mode}
+                        onChange={() => onChange(mode)}
+                    />
                     <span className="quizlet-drawing-mode-example" aria-hidden="true">
-                        <span className="quizlet-drawing-mode-prompt" lang="ja">{left}</span>
+                        <span className="quizlet-drawing-mode-prompt" lang="ja">
+                            {left}
+                        </span>
                         <span>↔</span>
-                        <span className="quizlet-drawing-mode-answer" lang={mode === "kanji_kana" ? "ja" : "ru"}>{right}</span>
+                        <span className="quizlet-drawing-mode-answer" lang={mode === "kanji_kana" ? "ja" : "ru"}>
+                            {right}
+                        </span>
                     </span>
-                    <span className="quizlet-drawing-mode-description">{label}</span>
+                    <span className="quizlet-drawing-mode-description">{PAIR_MODE_LABELS[mode]}</span>
                 </label>
             ))}
         </div>

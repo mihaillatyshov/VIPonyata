@@ -84,6 +84,7 @@ export interface TQuizletSessionWord {
 }
 
 export interface TQuizletAssignment {
+    pair_mode?: TQuizletPairMode | null;
     id: number;
     title: string;
     quiz_type: TQuizletQuizType;

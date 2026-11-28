@@ -2,6 +2,7 @@ import { TQuizletCatalog } from "api/quizlet";
 import { TQuizletAssignment, TQuizletAssignmentTarget, TQuizletWord } from "models/TQuizlet";
 
 import { DRAWING_MODE_LABELS } from "../drawingModel";
+import { PAIR_MODE_LABELS } from "../pairModel";
 
 export const QUIZLET_SORT_STEP = 10;
 
@@ -73,7 +74,7 @@ export const countWordsByGroup = (catalog: TQuizletCatalog) => {
 
 export const getAssignmentModeLabel = (item: TQuizletAssignment) => {
     if (item.quiz_type === "pair") {
-        return "Пары";
+        return item.pair_mode ? `Пары (${PAIR_MODE_LABELS[item.pair_mode]})` : "Пары";
     }
 
     if (item.quiz_type === "writing") {

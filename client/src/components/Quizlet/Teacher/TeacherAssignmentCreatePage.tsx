@@ -13,7 +13,9 @@ import { getApiErrorMessage } from "libs/ServerAPI";
 import { useMutation, useQueries, useQuery, useQueryClient, UseQueryResult } from "@tanstack/react-query";
 
 import { isDrawingWordEligible } from "../drawingModel";
+import { isPairWordEligible } from "../pairModel";
 import DrawingModeSelect from "../shared/DrawingModeSelect";
+import PairModeSelect from "../shared/PairModeSelect";
 import QuizletModeSelect from "../shared/QuizletModeSelect";
 import { AssignmentFormAction, assignmentFormReducer, initialAssignmentFormState } from "./assignmentFormReducer";
 import { countWordsByGroup, countWordsBySubgroup } from "./teacherQuizletUtils";
@@ -249,6 +251,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
     const queryClient = useQueryClient();
     const [form, dispatch] = useReducer(assignmentFormReducer, initialAssignmentFormState);
     const [error, setError] = useState<string | null>(null);
+    const isPair = form.quizType === "pair";
     const isDrawing = form.quizType === "drawing";
     const isWriting = form.quizType === "writing";
 
@@ -281,13 +284,17 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             personalWordsCount += dictionary.words.filter(
                 (word) =>
                     selectedIds.includes(word.subgroup_id ?? -1) &&
-                    (!isDrawing || isDrawingWordEligible(word, form.drawingMode)),
+                    (!isDrawing || isDrawingWordEligible(word, form.drawingMode)) &&
+                    (!isPair || isPairWordEligible(word, form.pairMode)),
             ).length;
         });
 
         return (
             catalog.words.filter(
-                (word) => selectedWordIds.has(word.id) && (!isDrawing || isDrawingWordEligible(word, form.drawingMode)),
+                (word) =>
+                    selectedWordIds.has(word.id) &&
+                    (!isDrawing || isDrawingWordEligible(word, form.drawingMode)) &&
+                    (!isPair || isPairWordEligible(word, form.pairMode)),
             ).length + personalWordsCount
         );
     })();
@@ -330,9 +337,11 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             title: form.title.trim(),
             quiz_type: form.quizType,
             drawing_mode: form.drawingMode,
+            pair_mode: isPair ? form.pairMode : undefined,
             subgroup_ids: form.subgroupIds,
             personal_targets: personalTargets,
-            show_hints: isWriting || isDrawing ? false : form.showHints,
+            show_hints:
+                (form.quizType === "flashcards" || (isPair && form.pairMode === "kanji_translation")) && form.showHints,
             translation_direction: isWriting || isDrawing ? "ru_to_jp" : form.direction,
             student_ids: form.studentIds,
             instruction: isWriting ? form.instruction.trim() || "переведи" : undefined,
@@ -357,7 +366,27 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                         onChange={(quizType) => dispatch({ type: "setQuizType", quizType })}
                     />
 
-                    {isDrawing ? (
+                    {isPair ? (
+                        <>
+                            <PairModeSelect
+                                value={form.pairMode}
+                                onChange={(pairMode) => dispatch({ type: "setPairMode", pairMode })}
+                            />
+                            {form.pairMode === "kanji_translation" && (
+                                <label className="form-check d-inline-flex align-items-center gap-2 mb-0">
+                                    <input
+                                        className="form-check-input mt-0"
+                                        type="checkbox"
+                                        checked={form.showHints}
+                                        onChange={(event) =>
+                                            dispatch({ type: "setShowHints", showHints: event.target.checked })
+                                        }
+                                    />
+                                    <span className="form-check-label">Показывать чтения</span>
+                                </label>
+                            )}
+                        </>
+                    ) : isDrawing ? (
                         <DrawingModeSelect
                             value={form.drawingMode}
                             onChange={(drawingMode) => dispatch({ type: "setDrawingMode", drawingMode })}

@@ -80,6 +80,7 @@ export interface TQuizletAssignmentListItem {
 }
 
 export interface TQuizletCreateAssignmentPayload {
+    pair_mode?: TQuizletPairMode;
     title: string;
     quiz_type: TQuizletQuizType;
     subgroup_ids: number[];

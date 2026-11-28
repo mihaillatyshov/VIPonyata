@@ -946,6 +946,7 @@ class QuizletAssignment(Base):
 
     title: Mapped[str] = mapped_column(String(256), nullable=False)
     quiz_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    pair_mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
     drawing_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="kanji_kana", server_default="kanji_kana")
     instruction: Mapped[str] = mapped_column(Text, nullable=False, default="переведи")
     show_hints: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -977,6 +978,7 @@ class QuizletAssignment(Base):
             "quiz_type": self.quiz_type,
             "instruction": self.instruction,
             "drawing_mode": self.drawing_mode,
+            "pair_mode": self.pair_mode,
             "show_hints": self.show_hints,
             "translation_direction": self.translation_direction,
             "max_words": self.max_words,

@@ -1144,6 +1144,7 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
 
         start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
                                             drawing_mode=assignment.drawing_mode,
+                                            pair_mode=assignment.pair_mode,
                                             instruction=assignment.instruction,
                                             subgroup_ids=subgroup_ids,
                                             user_subgroup_ids=personal_subgroup_ids,
@@ -1520,6 +1521,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
 
             start_data = QuizletStartSessionReq(quiz_type=assignment.quiz_type,
                                                 drawing_mode=assignment.drawing_mode,
+                                                pair_mode=assignment.pair_mode,
                                                 instruction=assignment.instruction,
                                                 subgroup_ids=subgroup_ids,
                                                 user_subgroup_ids=personal_subgroup_ids,

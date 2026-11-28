@@ -11,7 +11,7 @@ function load(file) {
     const exports = {};
     vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, file), "utf8"), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-    }).outputText, { exports, require });
+    }).outputText, { exports, require: (name) => name === "../pairModel" ? model : require(name) });
     return exports;
 }
 const model = load("../src/components/Quizlet/pairModel.ts");
