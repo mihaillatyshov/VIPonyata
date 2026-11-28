@@ -93,6 +93,7 @@ interface EditableCardGridProps<T extends EditableCardItem> {
     description?: string;
     createButtonLabel?: string;
     navigation?: ReactNode;
+    inlineCreate?: boolean;
     onOpen: (item: T) => void;
     onCreate: (title: string) => Promise<unknown>;
     onRename: (item: T, title: string) => Promise<unknown>;
@@ -116,6 +117,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
     description,
     createButtonLabel,
     navigation,
+    inlineCreate = false,
     onOpen,
     onCreate,
     onRename,
@@ -198,10 +200,40 @@ const EditableCardGrid = <T extends EditableCardItem>({
         }
     };
 
+    const creationForm = createForm ?? (
+        <div
+            className={`mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row${inlineCreate ? " quizlet-inline-create" : ""}`}
+            style={createRowStyle}
+        >
+            <input
+                className="form-control quizlet-personal-topic-create-input"
+                value={newTitle}
+                onChange={(event) => setNewTitle(event.target.value)}
+                placeholder={createPlaceholder}
+                aria-label={createPlaceholder}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                        handleCreate();
+                    }
+                }}
+            />
+            <button
+                className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
+                onClick={handleCreate}
+                aria-label="Добавить"
+            >
+                +
+            </button>
+        </div>
+    );
+
     return (
         <div className={embedded ? undefined : "quizlet-main-container"}>
-            <div className={`quizlet-dictionary-toolbar${navigation ? " quizlet-dictionary-toolbar--browse" : ""}`}>
+            <div
+                className={`quizlet-dictionary-toolbar${navigation ? " quizlet-dictionary-toolbar--browse" : ""}${inlineCreate ? " quizlet-dictionary-toolbar--inline-create" : ""}`}
+            >
                 {navigation}
+                {inlineCreate && creationForm}
                 {heading && (
                     <div className="quizlet-dictionary-toolbar__heading">
                         <h2>{heading}</h2>
@@ -221,31 +253,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                     </button>
                 )}
             </div>
-            {(!createButtonLabel || showCreateForm) &&
-                (createForm ?? (
-                    <div
-                        className="mb-3 d-flex gap-2 align-items-center quizlet-personal-topic-create-row"
-                        style={createRowStyle}
-                    >
-                        <input
-                            className="form-control quizlet-personal-topic-create-input"
-                            value={newTitle}
-                            onChange={(event) => setNewTitle(event.target.value)}
-                            placeholder={createPlaceholder}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                    handleCreate();
-                                }
-                            }}
-                        />
-                        <button
-                            className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
-                            onClick={handleCreate}
-                        >
-                            +
-                        </button>
-                    </div>
-                ))}
+            {!inlineCreate && (!createButtonLabel || showCreateForm) && creationForm}
 
             {orderError && (
                 <div className="alert alert-danger" role="alert">
@@ -342,7 +350,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                                                                 <div className="quizlet-card-menu">
                                                                     <button
                                                                         type="button"
-                                                                        className="btn w-100 text-start"
+                                                                        className="quizlet-card-menu__item"
                                                                         onClick={() => {
                                                                             setEditingId(item.id);
                                                                             setTitleDraft(item.title);
@@ -351,14 +359,14 @@ const EditableCardGrid = <T extends EditableCardItem>({
                                                                         }}
                                                                     >
                                                                         <i
-                                                                            className="bi bi-pencil me-2"
+                                                                            className="bi bi-pencil"
                                                                             aria-hidden="true"
                                                                         />
                                                                         Переименовать
                                                                     </button>
                                                                     <button
                                                                         type="button"
-                                                                        className="btn text-danger w-100 text-start"
+                                                                        className="quizlet-card-menu__item"
                                                                         onClick={() => {
                                                                             if (confirmDeleteId !== item.id) {
                                                                                 setConfirmDeleteId(item.id);
@@ -370,7 +378,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                                                                         }}
                                                                     >
                                                                         <i
-                                                                            className="bi bi-trash me-2"
+                                                                            className="bi bi-trash3"
                                                                             aria-hidden="true"
                                                                         />
                                                                         {confirmDeleteId === item.id

@@ -75,6 +75,7 @@ export const TeacherLessonsPage = ({ catalog }: { catalog: TQuizletCatalog }) =>
         <>
             <EditableCardGrid
                 navigation={<TeacherCatalogBreadcrumbs />}
+                inlineCreate
                 items={catalog.groups}
                 getSearchText={(group) =>
                     getCatalogSearchText(
@@ -132,6 +133,7 @@ export const TeacherLessonPage = ({ catalog, group }: { catalog: TQuizletCatalog
         <>
             <EditableCardGrid
                 navigation={<TeacherCatalogBreadcrumbs group={group} />}
+                inlineCreate
                 items={topics}
                 getSearchText={(topic) => getCatalogSearchText(catalog, new Set([topic.id]))}
                 createPlaceholder="Topic title"

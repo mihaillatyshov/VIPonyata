@@ -17,8 +17,6 @@ import { TQuizletSubgroup } from "models/TQuizlet";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import ConfirmDeleteButton from "../shared/ConfirmDeleteButton";
-import InlineEditableTitle from "../shared/InlineEditableTitle";
 import QuizletBreadcrumb from "../shared/QuizletBreadcrumb";
 import { WordsCountMeta } from "../shared/QuizletCards";
 import { getQuizletWordSearchText } from "../shared/quizletSearchUtils";
@@ -72,7 +70,6 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { lesson, subgroups, words } = dictionary;
-    const [isEditingTopicTitle, setIsEditingTopicTitle] = useState(false);
 
     const selectedSubgroup = topicId !== null ? (subgroups.find((subgroup) => subgroup.id === topicId) ?? null) : null;
 
@@ -155,32 +152,15 @@ const PersonalDictionaryPage = ({ dictionary, topicId }: PersonalDictionaryPageP
                                               label: (
                                                   <>
                                                       <i className="bi bi-card-text" aria-hidden="true" />
-                                                      <InlineEditableTitle
-                                                          key={selectedSubgroup.id}
-                                                          title={selectedSubgroup.title}
-                                                          isEditing={isEditingTopicTitle}
-                                                          onEditingChange={setIsEditingTopicTitle}
-                                                          onRename={(title) => renameTopic(selectedSubgroup, title)}
-                                                          editButtonTitle="Переименовать тему"
-                                                      />
+                                                      <span>{selectedSubgroup.title}</span>
                                                   </>
                                               ),
-                                              active: !isEditingTopicTitle,
+                                              active: true,
                                           },
                                       ]
                                     : []),
                             ]}
                         />
-
-                        <div className="d-flex gap-2 align-items-center quizlet-personal-topic-header-actions">
-                            {selectedSubgroup !== null && (
-                                <ConfirmDeleteButton
-                                    key={selectedSubgroup.id}
-                                    label="Удалить"
-                                    onConfirm={() => deleteTopic(selectedSubgroup)}
-                                />
-                            )}
-                        </div>
                     </div>
                 )}
 
