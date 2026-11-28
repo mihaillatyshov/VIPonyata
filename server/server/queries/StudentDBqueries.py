@@ -1165,11 +1165,12 @@ def start_quizlet_assignment_session(user_id: int, assignment_id: int) -> Quizle
                                        enforce_limit=False)
 
 
-def get_quizlet_session(session_id: int, user_id: int) -> QuizletSession:
+def get_quizlet_session(session_id: int, user_id: int | None) -> QuizletSession:
     with DBsession.begin() as session:
-        result = session.scalars(
-            select(QuizletSession).where(QuizletSession.id == session_id).where(
-                QuizletSession.user_id == user_id)).one_or_none()
+        query = select(QuizletSession).where(QuizletSession.id == session_id)
+        if user_id is not None:
+            query = query.where(QuizletSession.user_id == user_id)
+        result = session.scalars(query).one_or_none()
         if result is None:
             raise InvalidAPIUsage("Quizlet session not found", 404)
         return result

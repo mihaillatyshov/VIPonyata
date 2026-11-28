@@ -65,6 +65,23 @@
     padding: 20px 24px 24px;
 }
 
+.quizlet-teacher-results-card {
+    position: relative;
+    width: min(100%, 680px);
+    margin: 0 auto;
+}
+
+.quizlet-teacher-results-card > section {
+    margin: 0 auto;
+}
+
+.quizlet-teacher-results-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
+}
+
 .quizlet-mistakes-table-wrap {
     overflow: hidden;
     border: 1px solid #dce8ed;

@@ -13,10 +13,10 @@ interface Props {
     drawingMode?: TQuizletDrawingMode;
     words: TQuizletSessionWord[];
     elapsedSeconds: number;
-    onRetryAll: () => void;
-    onRetryIncorrect: () => void;
-    onRetryRemaining: () => void;
-    onFinish: () => void;
+    onRetryAll?: () => void;
+    onRetryIncorrect?: () => void;
+    onRetryRemaining?: () => void;
+    onFinish?: () => void;
 }
 
 const QuizletSessionResults = ({

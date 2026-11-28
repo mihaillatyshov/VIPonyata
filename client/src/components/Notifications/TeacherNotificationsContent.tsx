@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import { formatDuration } from "components/Quizlet/quizletUtils";
+import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { TTeacherNotification, TTeacherNotificationWithActivity } from "models/TNotification";
 
 import { getQuizletTags, splitDateTime, TEACHER_ACTIVITY_TYPE_META, TeacherActivityMetric } from "./teacherActivity";
@@ -306,7 +306,7 @@ const TeacherNotifications = ({ notifications, closeModal }: TeacherNotification
     const [mistakesSessionId, setMistakesSessionId] = useState<number | null>(null);
     return (
         <div className="d-flex flex-column gap-2">
-            <QuizletMistakesModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
+            <TeacherQuizletResultsModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {notifications.map((item, i) => (
                 <ItemContent
                     key={`${item.id}_${i}`}

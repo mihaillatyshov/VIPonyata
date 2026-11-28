@@ -13,6 +13,7 @@ import {
 } from "components/Notifications/teacherActivity";
 import TeacherActivityCard from "components/Notifications/TeacherActivityCard";
 import { formatDuration } from "components/Quizlet/quizletUtils";
+import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { AjaxGet } from "libs/ServerAPI";
 import { LoadStatus } from "libs/Status";
 import { useCursorPagedList } from "libs/useCursorPagedList";
@@ -111,9 +112,16 @@ const getMetrics = (item: TTeacherHistoryEvent): TeacherActivityMetric[] => {
     return metrics;
 };
 
-const HistoryItem = ({ item }: { item: TTeacherHistoryEvent }) => {
+const HistoryItem = ({
+    item,
+    onShowQuizletResults,
+}: {
+    item: TTeacherHistoryEvent;
+    onShowQuizletResults: (sessionId: number) => void;
+}) => {
     const navigate = useNavigate();
     const targetUrl = item.target_url;
+    const sessionId = item.training_kind === "quizlet" ? item.session_id : null;
 
     return (
         <div className={styles.historyCard}>
@@ -127,7 +135,13 @@ const HistoryItem = ({ item }: { item: TTeacherHistoryEvent }) => {
                 studentLabel={getStudentLabel(item.student)}
                 details={getDetails(item)}
                 metrics={getMetrics(item)}
-                onOpen={targetUrl ? () => navigate(targetUrl) : undefined}
+                onOpen={
+                    sessionId != null
+                        ? () => onShowQuizletResults(sessionId)
+                        : targetUrl
+                          ? () => navigate(targetUrl)
+                          : undefined
+                }
             />
         </div>
     );
@@ -137,6 +151,7 @@ const TeacherHistoryPage = () => {
     const navigate = useNavigate();
     const params = useParams<{ studentId?: string }>();
     const [activeTab, setActiveTab] = useState<HistoryTab>("all");
+    const [resultsSessionId, setResultsSessionId] = useState<number | null>(null);
     const [students, setStudents] = useState<
         LoadStatus.DataDoneOrNotDone<{ items: TTeacherHistoryStudentWithCount[] }>
     >({ loadStatus: LoadStatus.LOADING });
@@ -212,8 +227,9 @@ const TeacherHistoryPage = () => {
 
         return (
             <div className={styles.historyList}>
+                <TeacherQuizletResultsModal sessionId={resultsSessionId} onHide={() => setResultsSessionId(null)} />
                 {history.items.map((item) => (
-                    <HistoryItem key={item.id} item={item} />
+                    <HistoryItem key={item.id} item={item} onShowQuizletResults={setResultsSessionId} />
                 ))}
                 <ShowMoreButton
                     hasMore={history.hasMore}

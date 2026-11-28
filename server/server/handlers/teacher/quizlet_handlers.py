@@ -10,6 +10,13 @@ from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
 
 
+def get_quizlet_session(session_id: int) -> dict:
+    session = DBQS.get_quizlet_session(session_id, None)
+    if not session.is_finished:
+        raise InvalidAPIUsage("Quizlet session is not finished", 400)
+    return {"session": session, "words": DBQS.get_quizlet_session_words(session_id)}
+
+
 def get_quizlet_session_mistakes(session_id: int) -> dict:
     return {"words": DBQS.get_quizlet_session_mistakes(session_id, None)}
 

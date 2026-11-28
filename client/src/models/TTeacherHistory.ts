@@ -23,6 +23,7 @@ export interface TTeacherHistoryEvent {
     training_kind: TTeacherHistoryTrainingKind;
     target_name: string;
     target_url?: string | null;
+    session_id?: number | null;
     student: TTeacherHistoryStudent;
     quiz_type?: string;
     translation_direction?: "jp_to_ru" | "ru_to_jp" | string;

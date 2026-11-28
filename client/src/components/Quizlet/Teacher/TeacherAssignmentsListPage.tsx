@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 
 import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries } from "api/quizlet";
 import Loading from "components/Common/Loading";
-import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
+import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +50,7 @@ const TeacherAssignmentsListPage = () => {
 
     return (
         <div className="quizlet-main-container quizlet-main-container--plain">
-            <QuizletMistakesModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
+            <TeacherQuizletResultsModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {listError && <div className="text-danger small mb-2">{listError}</div>}
             {assignments.length === 0 && <div className="text-muted">Пока нет назначенных заданий</div>}
             <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
@@ -116,9 +116,7 @@ const TeacherAssignmentsListPage = () => {
                                     {item.targets.map((target) => {
                                         const statusLabel = getAssignmentTargetStatusLabel(target.status);
                                         const mistakesSessionId =
-                                            target.status === "completed" &&
-                                            target.result &&
-                                            target.result.incorrect_answers > 0
+                                            target.status === "completed" && target.result
                                                 ? target.result.session_id
                                                 : null;
 

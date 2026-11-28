@@ -150,6 +150,8 @@ class _HistoryItemsBuilder:
         return {
             "id":
             f"quizlet_session_{quizlet_session.id}",
+            "session_id":
+            quizlet_session.id if quizlet_session.is_finished else None,
             "event_type":
             "quizlet_session",
             "action_type":

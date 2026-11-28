@@ -11,10 +11,10 @@ interface Props {
     elapsed: number;
     retryCount: number;
     details: ReactNode;
-    onRetryRemaining: () => void;
-    onRetryIncorrect: () => void;
-    onRetryAll: () => void;
-    onFinish: () => void;
+    onRetryRemaining?: () => void;
+    onRetryIncorrect?: () => void;
+    onRetryAll?: () => void;
+    onFinish?: () => void;
     finishLabel: string;
 }
 
@@ -96,26 +96,32 @@ export default function TrainingResults({
                 </div>
                 {details}
             </div>
-            <div className={styles.actions}>
-                {skipped > 0 && (
-                    <button type="button" className={styles.secondary} onClick={onRetryRemaining}>
-                        Повторить оставшееся ({skipped})
-                    </button>
-                )}
-                {retryCount > 0 && (
-                    <button type="button" className={styles.primary} onClick={onRetryIncorrect}>
-                        Повторить ошибки ({retryCount})
-                    </button>
-                )}
-                <div className={styles.bottomActions}>
-                    <button type="button" className={styles.outline} onClick={onRetryAll}>
-                        Повторить все
-                    </button>
-                    <button type="button" className={styles.outline} onClick={onFinish}>
-                        {finishLabel}
-                    </button>
+            {(onRetryRemaining || onRetryIncorrect || onRetryAll || onFinish) && (
+                <div className={styles.actions}>
+                    {skipped > 0 && onRetryRemaining && (
+                        <button type="button" className={styles.secondary} onClick={onRetryRemaining}>
+                            Повторить оставшееся ({skipped})
+                        </button>
+                    )}
+                    {retryCount > 0 && onRetryIncorrect && (
+                        <button type="button" className={styles.primary} onClick={onRetryIncorrect}>
+                            Повторить ошибки ({retryCount})
+                        </button>
+                    )}
+                    <div className={styles.bottomActions}>
+                        {onRetryAll && (
+                            <button type="button" className={styles.outline} onClick={onRetryAll}>
+                                Повторить все
+                            </button>
+                        )}
+                        {onFinish && (
+                            <button type="button" className={styles.outline} onClick={onFinish}>
+                                {finishLabel}
+                            </button>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
         </section>
     );
 }

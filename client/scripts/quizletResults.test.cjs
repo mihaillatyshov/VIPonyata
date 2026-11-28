@@ -39,6 +39,34 @@ test("empty and fully correct sessions have no words to retry", () => {
     }
 });
 
+test("read-only results retain the percentage and details without training buttons", () => {
+    const React = require("react");
+    const { renderToStaticMarkup } = require("react-dom/server");
+    const exports = {};
+    vm.runInNewContext(
+        ts.transpileModule(
+            readFileSync(resolve(__dirname, "../src/components/Quizlet/shared/TrainingResults.tsx"), "utf8"),
+            { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+        ).outputText,
+        { exports, require: (name) => name.endsWith(".css") ? { default: {} } : require(name) },
+    );
+    const props = {
+        title: "Результаты", correct: 2, incorrect: 1, skipped: 1, total: 4,
+        elapsed: 65, retryCount: 2, details: React.createElement("table", { "aria-label": "Ошибки" }),
+        finishLabel: "Выйти",
+    };
+    const html = renderToStaticMarkup(React.createElement(exports.default, props));
+    assert.match(html, /50%/);
+    assert.match(html, /1:05/);
+    assert.match(html, /<table aria-label="Ошибки"/);
+    assert.doesNotMatch(html, /<button/);
+    const interactive = renderToStaticMarkup(React.createElement(exports.default, {
+        ...props, onRetryAll: () => {}, onRetryIncorrect: () => {},
+        onRetryRemaining: () => {}, onFinish: () => {},
+    }));
+    assert.equal((interactive.match(/<button/g) ?? []).length, 4);
+});
+
 test("unattempted words follow mistakes without changing the source order", () => {
     const words = [
         { id: 1, correct_attempts: 0, incorrect_attempts: 0 },

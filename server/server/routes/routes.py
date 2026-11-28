@@ -586,7 +586,8 @@ def start_quizlet_session():
 @routes_bp.route("/quizlet/sessions/<int:session_id>", methods=["GET"])
 @login_required
 def get_quizlet_session(session_id):
-    return user_selector_function(None, student_funcs.get_quizlet_session, session_id=session_id)
+    return user_selector_function(teacher_funcs.get_quizlet_session,
+                                  student_funcs.get_quizlet_session, session_id=session_id)
 
 
 @routes_bp.route("/quizlet/sessions/active", methods=["GET"])

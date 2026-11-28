@@ -9,7 +9,7 @@ from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.db_models import QuizletSession, QuizletSessionIncorrectWord, QuizletSessionWord
 from server.models.quizlet import QuizletRetryIncorrectReq
-from server.queries.StudentDBqueries import get_quizlet_session_mistakes, retry_quizlet_incorrect_words
+from server.queries.StudentDBqueries import get_quizlet_session, get_quizlet_session_mistakes, retry_quizlet_incorrect_words
 
 
 class TestQuizletMistakes(unittest.TestCase):
@@ -62,6 +62,35 @@ class TestQuizletMistakes(unittest.TestCase):
 
     def test_teacher_can_read_finished_session(self):
         self.assertEqual(len(get_quizlet_session_mistakes(self.other_id, None)), 1)
+
+    def test_session_details_allow_teacher_and_preserve_student_ownership(self):
+        self.assertEqual(get_quizlet_session(self.other_id, None).user_id, 20)
+        self.assertEqual(get_quizlet_session(self.completed_id, 10).user_id, 10)
+        with self.assertRaises(InvalidAPIUsage) as error:
+            get_quizlet_session(self.other_id, 10)
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_teacher_results_include_all_words_and_reject_unfinished_sessions(self):
+        from server.handlers.teacher.quizlet_handlers import get_quizlet_session as get_results
+
+        results = get_results(self.completed_id)
+        self.assertEqual(len(results["words"]), 3)
+        self.assertEqual(results["words"][0].incorrect_attempts, 3)
+        with self.assertRaises(InvalidAPIUsage) as error:
+            get_results(self.active_id)
+        self.assertEqual(error.exception.status_code, 400)
+
+    def test_history_exposes_results_only_for_finished_quizlet_sessions(self):
+        from server.handlers.teacher.history_handlers import _HistoryItemsBuilder
+
+        builder = _HistoryItemsBuilder.__new__(_HistoryItemsBuilder)
+        builder.students_by_id = {10: {"id": 10}}
+        builder.quizlet_assignment_titles = {}
+        builder.quizlet_topic_titles = {}
+        for session_id, expected in ((self.completed_id, self.completed_id), (self.active_id, None)):
+            with self.subTest(session_id=session_id):
+                item = builder._quizlet_session(get_quizlet_session(session_id, None))
+                self.assertEqual(item["session_id"], expected)
 
     def test_student_cannot_read_another_students_session(self):
         with self.assertRaises(InvalidAPIUsage) as error:
