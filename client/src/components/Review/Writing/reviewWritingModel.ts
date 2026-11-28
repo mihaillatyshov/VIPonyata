@@ -26,6 +26,13 @@ export function getReviewWritingAutoRecognizeSlots(word: string, language: strin
     );
 }
 
+export function getReviewWritingPrefilledSlots(word: string, language: string): (string | null)[] {
+    const first = (getWritingVariants(word, null)[0] ?? "").normalize("NFKC");
+    return Array.from(new Intl.Segmenter(language, { granularity: "grapheme" }).segment(first))
+        .filter(({ segment }) => normalizeWritingAnswer(segment) !== "")
+        .map(({ segment }) => language === "ja" && "ゔヴ々〆〇".includes(segment) ? segment : null);
+}
+
 export function getReviewWritingWords(catalog: TReviewCatalog, language: string, topicIds: number[]) {
     const dictionaries = new Set(
         catalog.dictionaries

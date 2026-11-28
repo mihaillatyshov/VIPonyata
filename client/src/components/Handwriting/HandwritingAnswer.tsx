@@ -4,6 +4,7 @@ import type { WritingInputProps } from "components/Quizlet/WritingExercise";
 
 import CanvasGuides from "./CanvasGuides";
 import HandwritingSuccessCheck from "./HandwritingSuccessCheck";
+import { setJapaneseKanaSize } from "./handwritingUnits";
 import { drawInkStroke, type InkPoint } from "./inkStroke";
 import type { HandwritingLanguage } from "./languages";
 import TracingGuide from "./TracingGuide";
@@ -15,11 +16,12 @@ interface Props extends WritingInputProps {
     language: HandwritingLanguage;
     engine: ReturnType<typeof useRecognition>;
     slotCount: number;
+    prefilledSlots?: (string | null)[];
     initialDraft?: HandwritingDraft;
     onDraft?: (draft: HandwritingDraft) => void;
 }
 
-type Slot = { text: string; strokes: InkPoint[][]; locked: boolean; revision: number };
+type Slot = { text: string; strokes: InkPoint[][]; locked: boolean; revision: number; smallKana?: boolean };
 export interface HandwritingDraft {
     slots: Slot[];
     active: number;
@@ -33,6 +35,7 @@ export default function HandwritingAnswer({
     language,
     engine,
     slotCount,
+    prefilledSlots,
     initialDraft,
     onDraft,
     autoRecognizeSlots,
@@ -44,16 +47,20 @@ export default function HandwritingAnswer({
     correction,
     feedback,
 }: Props) {
-    const [slots, setSlots] = useState<Slot[]>(
-        () =>
+    const [slots, setSlots] = useState<Slot[]>(() => {
+        const initialSlots =
             initialDraft?.slots ??
             (correctionSlots
                 ? correctionSlots.map((text) => ({ text: text ?? "", strokes: [], locked: text !== null, revision: 0 }))
-                : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false, revision: 0 }))),
-    );
+                : Array.from({ length: slotCount }, () => ({ text: "", strokes: [], locked: false, revision: 0 })));
+        return initialSlots.map((slot, index) => {
+            const text = prefilledSlots?.[index];
+            return text ? { ...slot, text, strokes: [], locked: true, smallKana: false } : slot;
+        });
+    });
     const [active, setActive] = useState(
         () =>
-            initialDraft?.active ??
+            (initialDraft && !slots[initialDraft.active]?.locked ? initialDraft.active : undefined) ??
             Math.max(
                 0,
                 slots.findIndex((slot) => !slot.locked),
@@ -93,7 +100,7 @@ export default function HandwritingAnswer({
     });
     useEffect(() => {
         const saved = initialDraftRef.current;
-        if (saved) drawingRef.current.restoreStrokes(saved.slots[saved.active].strokes);
+        if (saved) drawingRef.current.restoreStrokes(slotsRef.current[activeRef.current].strokes);
         // Restore once; subsequent updates are owned by the drawing canvas.
     }, []);
     useEffect(() => {
@@ -144,7 +151,7 @@ export default function HandwritingAnswer({
         const result = await engine.recognize(image);
         const unit = language.readUnit(result.text);
         if (unit === null) throw new Error("unit");
-        return unit;
+        return language.id === "ja" ? setJapaneseKanaSize(unit, slot.smallKana ?? false) : unit;
     };
 
     const recognizeIndex = async (index: number): Promise<string | null> => {
@@ -264,8 +271,25 @@ export default function HandwritingAnswer({
                 if (mounted.current) setBusy(false);
             }
         }
+        if (language.id === "ja") {
+            updateSlots(snapshot().map((slot) => ({ ...slot, smallKana: false })));
+        }
         const next = slotsRef.current.findIndex((slot, index) => index > active && !slot.locked);
         selectSlot(next < 0 ? slotsRef.current.findIndex((slot) => !slot.locked) : next);
+    };
+
+    const changeKanaSize = (smallKana: boolean) => {
+        if (blocked) return;
+        const revision = ++sequence.current;
+        updateSlots(
+            snapshot().map((slot, index) =>
+                index === activeRef.current
+                    ? { ...slot, smallKana, text: setJapaneseKanaSize(slot.text, smallKana), revision }
+                    : slot,
+            ),
+        );
+        setRevision(revision);
+        setWarning("");
     };
 
     const insertSymbol = (text: string) => {
@@ -274,10 +298,18 @@ export default function HandwritingAnswer({
         const revision = ++sequence.current;
         updateSlots(
             slotsRef.current.map((slot, index) =>
-                index === activeRef.current ? { ...slot, text, strokes: [], revision } : slot,
+                index === activeRef.current ? { ...slot, text, strokes: [], revision, smallKana: false } : slot,
             ),
         );
         setWarning("");
+        const next = slotsRef.current.findIndex(
+            (slot, index) => index > activeRef.current && !slot.locked && !slot.text && !slot.strokes.length,
+        );
+        if (next >= 0) {
+            activeRef.current = next;
+            setActive(next);
+            drawing.restoreStrokes(slotsRef.current[next].strokes);
+        }
     };
 
     return (
@@ -300,7 +332,7 @@ export default function HandwritingAnswer({
                             disabled={blocked || slot.locked}
                             onClick={() => selectSlot(index)}
                         >
-                            {slot.text || <span className="handwriting-slot-placeholder">—</span>}
+                            {slot.text}
                             {!slot.text && (index === active ? drawing.count > 0 : slot.strokes.length > 0) && (
                                 <span className="handwriting-slot-draft" aria-label="Есть рисунок" />
                             )}
@@ -334,62 +366,75 @@ export default function HandwritingAnswer({
                     )}
                 </div>
                 <div className="handwriting-controls">
-                    <button
-                        type="button"
-                        className="btn btn-outline-secondary handwriting-clear"
-                        onClick={drawing.clear}
-                        disabled={blocked || (!drawing.count && !slots[active].text)}
-                    >
-                        <i className="bi bi-eraser" aria-hidden="true" /> Очистить
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn-outline-secondary handwriting-undo"
-                        onClick={drawing.undo}
-                        title="Отменить последнюю черту (Ctrl+Z / ⌘Z)"
-                        disabled={blocked || !drawing.count}
-                    >
-                        <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Отменить
-                    </button>
-                    {slots.filter((slot) => !slot.locked).length > 1 && (
+                    <div className="handwriting-toolbar" role="group" aria-label="Инструменты рисования">
                         <button
                             type="button"
-                            className="btn handwriting-next"
-                            onClick={nextSlot}
-                            disabled={
-                                blocked ||
-                                (!drawing.count && !slots[active].text) ||
-                                (!language.autoRecognize && engine.status !== "ready")
-                            }
+                            className="handwriting-symbol-option handwriting-clear"
+                            aria-label="Стереть"
+                            title="Стереть"
+                            onClick={drawing.clear}
+                            disabled={blocked || (!drawing.count && !slots[active].text)}
                         >
-                            Следующий
+                            <i className="bi bi-eraser" aria-hidden="true" />
                         </button>
-                    )}
-                    {(complete || correctionAccepted) && action}
+                        <button
+                            type="button"
+                            className="handwriting-symbol-option handwriting-undo"
+                            aria-label="Отмена"
+                            onClick={drawing.undo}
+                            title="Отменить последнюю черту (Ctrl+Z / ⌘Z)"
+                            disabled={blocked || !drawing.count}
+                        >
+                            <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
+                        </button>
+                        {language.id === "ja" && (
+                            <div className="handwriting-symbol-controls">
+                                <button
+                                    type="button"
+                                    className="handwriting-symbol-option handwriting-long-vowel"
+                                    aria-label="Вставить знак долготы ー"
+                                    title="Удлинение"
+                                    disabled={blocked || engine.status !== "ready"}
+                                    onClick={() => insertSymbol("ー")}
+                                >
+                                    <span>Удлинение</span>
+                                    <span className="handwriting-long-vowel-symbol" aria-hidden="true">
+                                        ー
+                                    </span>
+                                </button>
+                                <label className="handwriting-symbol-option handwriting-small-kana" title="Маленькая буква">
+                                    <input
+                                        type="checkbox"
+                                        className="visually-hidden"
+                                        aria-label="Маленькая буква"
+                                        checked={slots[active].smallKana ?? false}
+                                        disabled={blocked || engine.status !== "ready"}
+                                        onChange={(event) => changeKanaSize(event.target.checked)}
+                                    />
+                                    <span className="handwriting-small-kana-symbol" aria-hidden="true">ぁ</span>
+                                </label>
+                            </div>
+                        )}
+                    </div>
+                    <div className="handwriting-navigation">
+                        {slots.filter((slot) => !slot.locked).length > 1 && (
+                            <button
+                                type="button"
+                                className="btn handwriting-next"
+                                onClick={nextSlot}
+                                disabled={
+                                    blocked ||
+                                    (!drawing.count && !slots[active].text) ||
+                                    (!language.autoRecognize && engine.status !== "ready")
+                                }
+                            >
+                                Дальше <i className="bi bi-arrow-right" aria-hidden="true" />
+                            </button>
+                        )}
+                        {(complete || correctionAccepted) && action}
+                    </div>
                 </div>
             </div>
-            {language.extraSymbols && (
-                <details className="handwriting-extra-symbols">
-                    <summary>Знаки вне словаря модели</summary>
-                    <p className="small text-muted">
-                        DaKanji не распознаёт эти знаки. Выберите знак для текущей ячейки.
-                    </p>
-                    <div className="d-flex flex-wrap gap-2" lang={language.id}>
-                        {Array.from(language.extraSymbols).map((symbol) => (
-                            <button
-                                key={symbol}
-                                type="button"
-                                className="btn btn-outline-secondary"
-                                aria-label={`Вставить ${symbol}`}
-                                disabled={blocked || engine.status !== "ready"}
-                                onClick={() => insertSymbol(symbol)}
-                            >
-                                {symbol}
-                            </button>
-                        ))}
-                    </div>
-                </details>
-            )}
             {warning && (
                 <p className="text-danger handwriting-warning" role="alert">
                     {warning}

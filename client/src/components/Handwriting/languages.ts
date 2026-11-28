@@ -10,7 +10,6 @@ export interface HandwritingLanguage {
     slotLabel: string;
     slotsLabel: string;
     autoRecognize: boolean;
-    extraSymbols?: string;
     prepareImage: typeof prepareImage;
     createWorker: () => Worker;
     readUnit: (text: string) => string | null;
@@ -39,8 +38,6 @@ export const handwritingLanguages: readonly HandwritingLanguage[] = [
         slotLabel: "Символ",
         slotsLabel: "Символы ответа",
         autoRecognize: false,
-        // These common signs are absent from the released model's 6507 classes.
-        extraSymbols: "ぁぃぅぇぉゎゕゖゔァゥォャュョッヮヵヶヴー々〆〇",
         prepareImage: prepareJapaneseImage,
         createWorker: () => new Worker(new URL("./japaneseRecognition.worker.ts", import.meta.url), { type: "module" }),
         readUnit: readJapaneseUnit,

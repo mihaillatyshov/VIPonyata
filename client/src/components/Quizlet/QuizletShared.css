@@ -1,3 +1,17 @@
+.quizlet-drawing-page .review-handwriting {
+    margin-top: 16px;
+}
+
+.quizlet-drawing-page .review-handwriting .writing-card-content {
+    padding-top: 72px;
+}
+
+@media (min-width: 992px) {
+    .quizlet-drawing-page .handwriting-workspace:not(.with-feedback) {
+        margin-left: 140px;
+    }
+}
+
 .quizlet-flashcard-settings {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

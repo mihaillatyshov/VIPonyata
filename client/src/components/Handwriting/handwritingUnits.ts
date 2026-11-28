@@ -1,3 +1,13 @@
+const regularKana = Array.from("あいうえおつやゆよわかけアイウエオツヤユヨワカケ");
+const smallKana = Array.from("ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ");
+
+export function setJapaneseKanaSize(text: string, small: boolean): string {
+    const source = small ? regularKana : smallKana;
+    const target = small ? smallKana : regularKana;
+    const index = source.indexOf(text);
+    return index < 0 ? text : target[index];
+}
+
 export function readKoreanUnit(text: string): string | null {
     const normalized = text.trim().normalize("NFC");
     const units = Array.from(new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(normalized));

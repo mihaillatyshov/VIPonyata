@@ -4,6 +4,7 @@ import WritingExercise, { type WritingExerciseSnapshot } from "components/Quizle
 import ReviewWritingFeedback from "components/Review/Writing/ReviewWritingFeedback";
 import {
     getReviewWritingAutoRecognizeSlots,
+    getReviewWritingPrefilledSlots,
     getReviewWritingSlotCount,
 } from "components/Review/Writing/reviewWritingModel";
 import type { ReviewWritingProgress } from "components/Review/Writing/reviewWritingStorage";
@@ -67,6 +68,10 @@ export default function HandwritingExercise({
                             getReviewWritingAutoRecognizeSlots(targets[props.wordId] ?? "", language.id)
                         }
                         slotCount={getReviewWritingSlotCount(targets[props.wordId] ?? "", language.id)}
+                        prefilledSlots={getReviewWritingPrefilledSlots(
+                            props.correctionTargets?.join("") ?? targets[props.wordId] ?? "",
+                            language.id,
+                        )}
                     />
                 )}
             />

@@ -61,7 +61,7 @@ export default function QuizletDrawingExercise({
                 state.orderedSessionWords.map((word) => [word.id, getDrawingFields(word, session.drawing_mode).target]),
             )}
             language={getHandwritingLanguage("ja")!}
-            instruction="нарисуй"
+            instruction={null}
             words={words}
             queue={state.queue}
             totalWords={session.total_words}
