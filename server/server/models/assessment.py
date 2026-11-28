@@ -811,6 +811,7 @@ class DictationSegment(BaseModel):
 class DictationTaskBase(BaseModelTask):
     name: Literal[AssessmentTaskName.DICTATION] = AssessmentTaskName.DICTATION
     url: str
+    audioName: str | None = None
     segments: list[DictationSegment]
 
 

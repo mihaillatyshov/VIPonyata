@@ -17,6 +17,8 @@ interface Props {
     range?: DictationSegment;
     segments?: DictationSegment[];
     editing?: boolean;
+    fileName?: string;
+    uploadInputId?: string;
     onDuration?: (duration: number) => void;
     onSplit?: (position: number) => void;
     onMove?: (index: number, position: number) => void;
@@ -30,6 +32,8 @@ export default function DictationAudio({
     range,
     segments = [],
     editing,
+    fileName,
+    uploadInputId,
     onDuration,
     onSplit,
     onMove,
@@ -47,6 +51,7 @@ export default function DictationAudio({
     const [playing, setPlaying] = useState(false);
     const [speed, setSpeed] = useState(1);
     const [zoom, setZoom] = useState(1);
+    const [selectedMarker, setSelectedMarker] = useState<string>();
     const [peaks, setPeaks] = useState<number[]>([]);
     const [error, setError] = useState("");
     const [waveError, setWaveError] = useState(false);
@@ -248,13 +253,16 @@ export default function DictationAudio({
         }
     };
     const relativePosition = Math.max(0, position - start);
+    const selectedMarkerIndex = segments.slice(0, -1).findIndex((segment) => segment.id === selectedMarker);
+    const displayName = fileName || "Аудиофайл.mp3";
     return (
         <div
-            className="dictation-audio"
+            className={`dictation-audio${editing ? " dictation-audio--editor" : ""}`}
             tabIndex={editing ? 0 : undefined}
             onKeyDown={(event) => {
                 if (
                     !editing ||
+                    event.defaultPrevented ||
                     event.repeat ||
                     event.ctrlKey ||
                     event.metaKey ||
@@ -276,6 +284,37 @@ export default function DictationAudio({
                 }
             }}
         >
+            {editing && (
+                <header className="dictation-editor-header">
+                    <h3>
+                        <i className="bi bi-headphones" aria-hidden="true" />
+                        Разметка аудио
+                    </h3>
+                    <span className="dictation-file-badge" title={displayName}>
+                        <i className="bi bi-music-note-beamed" aria-hidden="true" />
+                        <span className="dictation-file-name">{displayName}</span>
+                    </span>
+                    <span className="dictation-total-duration">{dictationTime(duration)}</span>
+                    {uploadInputId && (
+                        <label
+                            className="dictation-file-menu"
+                            htmlFor={uploadInputId}
+                            title="Заменить аудио"
+                            aria-label="Заменить аудио"
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    document.getElementById(uploadInputId)?.click();
+                                }
+                            }}
+                        >
+                            <i className="bi bi-three-dots" aria-hidden="true" />
+                        </label>
+                    )}
+                </header>
+            )}
             <audio
                 ref={audio}
                 src={url}
@@ -310,6 +349,17 @@ export default function DictationAudio({
                         seek(start + ((event.clientX - box.left) / box.width) * (end - start));
                     }}
                 >
+                    {editing &&
+                        segments.map((segment, index) => (
+                            <div
+                                key={segment.id}
+                                className={`dictation-segment-shade dictation-segment-shade--${index % 3}`}
+                                style={{
+                                    left: `${(segment.startMs / Math.max(1, duration)) * 100}%`,
+                                    width: `${((segment.endMs - segment.startMs) / Math.max(1, duration)) * 100}%`,
+                                }}
+                            />
+                        ))}
                     <svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-label="Звуковая дорожка" role="img">
                         <path d={wavePath} stroke="currentColor" strokeWidth="2" fill="none" />
                     </svg>
@@ -322,13 +372,18 @@ export default function DictationAudio({
                             <button
                                 type="button"
                                 key={segment.id}
-                                className="dictation-marker"
+                                className={`dictation-marker${selectedMarker === segment.id ? " dictation-marker--selected" : ""}`}
                                 style={{ left: `${(segment.endMs / Math.max(1, duration)) * 100}%` }}
                                 aria-label={`Граница предложений ${index + 1} и ${index + 2}`}
                                 title="Перетащите для изменения границы; Delete — объединить"
-                                onClick={(event) => event.stopPropagation()}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    setSelectedMarker(segment.id);
+                                }}
+                                onFocus={() => setSelectedMarker(segment.id)}
                                 onPointerDown={(event) => {
                                     event.stopPropagation();
+                                    setSelectedMarker(segment.id);
                                     onMoveStart?.();
                                     event.currentTarget.setPointerCapture(event.pointerId);
                                 }}
@@ -362,20 +417,27 @@ export default function DictationAudio({
                         : "Волна недоступна. Воспроизведение и разметка по времени доступны."}
                 </div>
             )}
-            <input
-                className="form-range"
-                type="range"
-                min={start}
-                max={Math.max(start + 1, end)}
-                step={10}
-                value={Math.max(start, Math.min(end, position))}
-                aria-label="Позиция воспроизведения"
-                onChange={(e) => seek(Number(e.target.value))}
-            />
-            <div className="d-flex gap-2 align-items-center flex-wrap">
+            <div className="dictation-seek-row">
+                <input
+                    className="form-range"
+                    type="range"
+                    min={start}
+                    max={Math.max(start + 1, end)}
+                    step={10}
+                    value={Math.max(start, Math.min(end, position))}
+                    aria-label="Позиция воспроизведения"
+                    onChange={(e) => seek(Number(e.target.value))}
+                />
+                {editing && (
+                    <span className="dictation-current-time">
+                        {dictationTime(relativePosition)} / {dictationTime(end - start)}
+                    </span>
+                )}
+            </div>
+            <div className="dictation-transport d-flex gap-2 align-items-center flex-wrap">
                 <button
                     type="button"
-                    className="btn btn-outline-secondary"
+                    className={`btn btn-outline-secondary${editing ? " dictation-play-button" : ""}`}
                     disabled={!duration || (!!range && !playback.current)}
                     onClick={() => void toggle()}
                     aria-label={playing ? "Пауза" : "Воспроизвести"}
@@ -385,15 +447,41 @@ export default function DictationAudio({
                 <button
                     type="button"
                     className="btn btn-outline-secondary"
-                    onClick={() => seek(start)}
+                    onClick={() => {
+                        audio.current?.pause();
+                        setPlaying(false);
+                        seek(start);
+                    }}
                     aria-label="В начало фрагмента"
                 >
-                    <i className="bi bi-arrow-counterclockwise" />
+                    <i className={`bi ${editing ? "bi-stop-circle" : "bi-arrow-counterclockwise"}`} />
                 </button>
-                <span className="small text-muted">
-                    {dictationTime(relativePosition)} / {dictationTime(end - start)}
-                </span>
-                <label className="dictation-speed ms-auto d-flex gap-2 align-items-center">
+                {editing && (
+                    <div className="dictation-skip-controls">
+                        <button
+                            type="button"
+                            className="btn"
+                            aria-label="Назад на 0,5 секунды"
+                            onClick={() => seek(position - 500)}
+                        >
+                            ← −0,5с
+                        </button>
+                        <button
+                            type="button"
+                            className="btn"
+                            aria-label="Вперёд на 0,5 секунды"
+                            onClick={() => seek(position + 500)}
+                        >
+                            → +0,5с
+                        </button>
+                    </div>
+                )}
+                {!editing && (
+                    <span className="small text-muted">
+                        {dictationTime(relativePosition)} / {dictationTime(end - start)}
+                    </span>
+                )}
+                <label className={`dictation-speed d-flex gap-2 align-items-center${editing ? "" : " ms-auto"}`}>
                     <input
                         type="range"
                         className="form-range mb-0"
@@ -415,12 +503,44 @@ export default function DictationAudio({
                 </label>
                 {editing && (
                     <>
-                        <button type="button" className="btn btn-outline-primary" onClick={() => onSplit?.(position)}>
-                            Добавить маркер
-                        </button>
-                        <label className="small">
-                            Масштаб{" "}
+                        <div className="dictation-marker-controls">
+                            <button
+                                type="button"
+                                className="btn btn-outline-primary dictation-add-marker"
+                                onClick={() => onSplit?.(position)}
+                            >
+                                <i className="bi bi-bookmark-plus" aria-hidden="true" />
+                                Добавить маркер
+                            </button>
+                            <button
+                                type="button"
+                                className="btn"
+                                aria-label="Удалить выбранный маркер"
+                                disabled={selectedMarkerIndex < 0}
+                                onClick={() => {
+                                    if (selectedMarkerIndex >= 0) {
+                                        onRemove?.(selectedMarkerIndex);
+                                        setSelectedMarker(undefined);
+                                    }
+                                }}
+                            >
+                                <i className="bi bi-trash3" />
+                            </button>
+                        </div>
+                        <div className="dictation-zoom-controls">
+                            <span>Масштаб</span>
+                            <button
+                                type="button"
+                                className="btn"
+                                aria-label="Уменьшить масштаб"
+                                disabled={zoom <= 1}
+                                onClick={() => setZoom((value) => Math.max(1, value - 0.5))}
+                            >
+                                −
+                            </button>
                             <input
+                                className="form-range mb-0"
+                                aria-label="Масштаб звуковой дорожки"
                                 type="range"
                                 min="1"
                                 max="8"
@@ -428,14 +548,37 @@ export default function DictationAudio({
                                 value={zoom}
                                 onChange={(e) => setZoom(Number(e.target.value))}
                             />
-                        </label>
+                            <button
+                                type="button"
+                                className="btn"
+                                aria-label="Увеличить масштаб"
+                                disabled={zoom >= 8}
+                                onClick={() => setZoom((value) => Math.min(8, value + 0.5))}
+                            >
+                                +
+                            </button>
+                        </div>
                     </>
                 )}
             </div>
             {editing && (
-                <div className="small text-muted mt-2">
-                    Нажмите на дорожку: Space — пауза / воспроизведение; M — маркер; ← / → — 0,5 с. Маркер можно
-                    перетащить или удалить клавишей Delete.
+                <div className="dictation-shortcuts">
+                    <span>
+                        <i className="bi bi-keyboard" aria-hidden="true" />
+                        Горячие клавиши:
+                    </span>
+                    <span>
+                        <kbd>Space</kbd> — пауза / воспроизведение
+                    </span>
+                    <span>
+                        <kbd>M</kbd> — маркер
+                    </span>
+                    <span>
+                        <kbd>← / →</kbd> — перемотка на 0,5 с
+                    </span>
+                    <span>
+                        <kbd>Delete</kbd> — удалить маркер
+                    </span>
                 </div>
             )}
             {error && (

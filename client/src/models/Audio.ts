@@ -3,6 +3,7 @@ import { LoadStatus } from "libs/Status";
 export interface AudioStateDone {
     loadStatus: typeof LoadStatus.DONE;
     url: string;
+    originalName?: string;
 }
 
 export interface AudioStateLoading {

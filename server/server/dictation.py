@@ -31,7 +31,7 @@ def chunks(script: str) -> list[list[str]]:
     for match in ANNOTATION.finditer(script):
         result.extend([[c] for c in script[end:match.start()]])
         base, reading = (match.group(1), match.group(2)) if match.group(1) is not None else (match.group(3), match.group(4))
-        result.append([base, reading])
+        result.append([base, reading] if normalize(reading) else [base])
         end = match.end()
     result.extend([[c] for c in script[end:]])
     return result

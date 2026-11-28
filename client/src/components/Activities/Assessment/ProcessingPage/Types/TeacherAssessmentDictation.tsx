@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import { getFuriganaReading } from "api/furigana";
 import InputAudio from "components/Form/InputAudio";
 import { AjaxPost, getApiErrorMessage } from "libs/ServerAPI";
 import { LoadStatus } from "libs/Status";
@@ -7,7 +8,10 @@ import { TTeacherAssessmentDictation } from "models/Activity/Items/TAssessmentIt
 import { AudioState } from "models/Audio";
 
 import DictationAudio, { DictationAudioControls } from "../../DictationAudio";
+import { dictationBaseText, dictationScriptParts, sliceDictationScript } from "../../dictationScript";
+import DictationScriptEditor from "../../DictationScriptEditor";
 import { dictationTime } from "../../dictationUtils";
+import { makeFuriganaRuby } from "../furiganaSelection";
 import { TeacherAssessmentTypeProps } from "./TeacherAssessmentTypeBase";
 
 export default function TeacherAssessmentDictation({
@@ -21,9 +25,10 @@ export default function TeacherAssessmentDictation({
     const audioControls = useRef<DictationAudioControls | null>(null);
     const [error, setError] = useState("");
     const [readingId, setReadingId] = useState<string>();
+    const [activeId, setActiveId] = useState<string>();
     const latest = useRef(data);
     latest.current = data;
-    const fields = useRef<Record<string, HTMLTextAreaElement | null>>({});
+    const fields = useRef<Record<string, { current: HTMLDivElement | null }>>({});
     const [history, setHistory] = useState<TTeacherAssessmentDictation[]>([]);
     const update = (next: TTeacherAssessmentDictation) => {
         setHistory((previous) => [...previous.slice(-29), structuredClone(data)]);
@@ -81,7 +86,7 @@ export default function TeacherAssessmentDictation({
         try {
             const result = await AjaxPost<{ script: string }>({
                 url: "/api/dictation/readings",
-                body: { text: original.replace(/<rt>.*?<\/rt>/g, "").replace(/<\/?ruby>/g, "") },
+                body: { text: dictationBaseText(original) },
             });
             if (latest.current.meta_scripts[id] === original)
                 onChangeTask({
@@ -94,17 +99,79 @@ export default function TeacherAssessmentDictation({
             setReadingId(undefined);
         }
     };
+    const addSelectedReading = async (id: string, start: number, end: number) => {
+        const original = data.meta_scripts[id] ?? "";
+        const text = dictationBaseText(original).slice(start, end);
+        if (!text || readingId) return;
+        setReadingId(id);
+        setError("");
+        try {
+            const result = await getFuriganaReading(text, new AbortController().signal);
+            if (result.reading && latest.current.meta_scripts[id] === original) {
+                const replacement = makeFuriganaRuby({ text, start, end }, result.reading);
+                onChangeTask({
+                    ...latest.current,
+                    meta_scripts: {
+                        ...latest.current.meta_scripts,
+                        [id]:
+                            sliceDictationScript(original, 0, start) +
+                            replacement +
+                            sliceDictationScript(original, end),
+                    },
+                });
+            }
+        } catch (cause) {
+            setError(getApiErrorMessage(cause, "Не удалось подобрать чтение."));
+        } finally {
+            setReadingId(undefined);
+        }
+    };
+    const splitScript = (index: number, start: number, end: number) => {
+        const segment = data.segments[index],
+            next = data.segments[index + 1];
+        if (!next) {
+            setError("Для следующего текстового блока сначала добавьте маркер на аудио. Shift+Enter — новая строка.");
+            return;
+        }
+        const original = data.meta_scripts[segment.id] ?? "";
+        if (
+            dictationScriptParts(original).some(
+                (part) =>
+                    part.reading !== undefined &&
+                    ((start > part.start && start < part.end) || (end > part.start && end < part.end)),
+            )
+        ) {
+            setError("Поставьте курсор между словами, вне фуриганы, чтобы сохранить чтение.");
+            return;
+        }
+        update({
+            ...data,
+            meta_scripts: {
+                ...data.meta_scripts,
+                [segment.id]: sliceDictationScript(original, 0, start),
+                [next.id]: sliceDictationScript(original, end) + (data.meta_scripts[next.id] ?? ""),
+            },
+        });
+        fields.current[next.id]?.current?.focus();
+    };
     return (
         <div>
-            <div className="mb-3">
+            <div className={data.url ? "dictation-upload-loaded" : "mb-3"}>
                 <InputAudio
                     htmlId={`dictation_${taskUUID}`}
                     placeholder="Аудио MP3"
                     value={audio}
+                    hidePreview={!!data.url}
                     onChangeHandler={(value) => {
                         setAudio(value);
                         if (value.loadStatus === LoadStatus.DONE && value.url !== data.url) {
-                            update({ ...data, url: value.url, segments: [], meta_scripts: {} });
+                            update({
+                                ...data,
+                                url: value.url,
+                                audioName: value.originalName,
+                                segments: [],
+                                meta_scripts: {},
+                            });
                         }
                     }}
                 />
@@ -115,6 +182,8 @@ export default function TeacherAssessmentDictation({
                         controlsRef={audioControls}
                         key={data.url}
                         url={data.url}
+                        fileName={data.audioName}
+                        uploadInputId={`dictation_${taskUUID}_audio`}
                         editing
                         segments={data.segments}
                         onDuration={(duration) => {
@@ -146,100 +215,71 @@ export default function TeacherAssessmentDictation({
                             });
                         }}
                     />
-                    {data.segments.map((segment, index) => (
-                        <div className="dictation-script-row" key={segment.id}>
-                            <div>
-                                <strong>№ {index + 1}</strong>{" "}
-                                <span className="small text-muted">
+                    <div className="dictation-script-editor">
+                        {data.segments.map((segment, index) => (
+                            <div
+                                className={`dictation-script-row dictation-script-row--${index % 3}${(activeId ?? data.segments[0]?.id) === segment.id ? " dictation-script-row--active" : ""}`}
+                                key={segment.id}
+                                onFocusCapture={() => setActiveId(segment.id)}
+                            >
+                                <span className="dictation-script-number">{index + 1}</span>
+                                <span className="dictation-script-time">
                                     {dictationTime(segment.startMs)}–{dictationTime(segment.endMs)}
                                 </span>
-                                <div className="d-flex gap-1 flex-wrap mt-2">
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-outline-secondary"
-                                        aria-label={`Прослушать предложение ${index + 1}`}
-                                        onClick={() => audioControls.current?.playSegment(segment)}
-                                    >
-                                        <i className="bi bi-play-fill" />
-                                    </button>
-                                    {index < data.segments.length - 1 && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-outline-secondary"
-                                            onClick={() => merge(index)}
-                                        >
-                                            Объединить ↓
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                            <div>
-                                <textarea
-                                    ref={(node) => {
-                                        fields.current[segment.id] = node;
-                                    }}
-                                    className="form-control"
-                                    rows={2}
-                                    aria-label={`Скрипт предложения ${index + 1}`}
-                                    placeholder="Эталонный текст предложения"
-                                    value={data.meta_scripts[segment.id] ?? ""}
-                                    onChange={(e) => script(segment.id, e.target.value)}
-                                    onKeyDown={(event) => {
-                                        if (
-                                            event.key !== "Enter" ||
-                                            event.shiftKey ||
-                                            event.nativeEvent.isComposing ||
-                                            event.nativeEvent.keyCode === 229
-                                        )
-                                            return;
-                                        event.preventDefault();
-                                        const next = data.segments[index + 1];
-                                        if (!next) {
-                                            setError(
-                                                "Для следующего текстового блока сначала добавьте маркер на аудио. Shift+Enter — новая строка.",
-                                            );
-                                            return;
-                                        }
-                                        const field = event.currentTarget,
-                                            text = field.value,
-                                            cursor = field.selectionStart;
-                                        if (
-                                            Array.from(text.matchAll(/<ruby\b[^>]*>[\s\S]*?<\/ruby>/g)).some(
-                                                (match) =>
-                                                    (cursor > match.index! &&
-                                                        cursor < match.index! + match[0].length) ||
-                                                    (field.selectionEnd > match.index! &&
-                                                        field.selectionEnd < match.index! + match[0].length),
-                                            )
-                                        ) {
-                                            setError(
-                                                "Поставьте курсор между словами, вне фуриганы, чтобы сохранить чтение.",
-                                            );
-                                            return;
-                                        }
-                                        update({
-                                            ...data,
-                                            meta_scripts: {
-                                                ...data.meta_scripts,
-                                                [segment.id]: text.slice(0, cursor),
-                                                [next.id]:
-                                                    text.slice(field.selectionEnd) + (data.meta_scripts[next.id] ?? ""),
-                                            },
-                                        });
-                                        fields.current[next.id]?.focus();
-                                    }}
-                                />
                                 <button
                                     type="button"
-                                    className="btn btn-sm btn-link px-0"
+                                    className="dictation-script-play"
+                                    aria-label={`Прослушать предложение ${index + 1}`}
+                                    onClick={() => {
+                                        setActiveId(segment.id);
+                                        audioControls.current?.playSegment(segment);
+                                    }}
+                                >
+                                    <i className="bi bi-play-fill" />
+                                </button>
+                                <div className="dictation-script-text">
+                                    <DictationScriptEditor
+                                        value={data.meta_scripts[segment.id] ?? ""}
+                                        label={`Скрипт предложения ${index + 1}`}
+                                        editorRef={
+                                            fields.current[segment.id] ??
+                                            (fields.current[segment.id] = { current: null })
+                                        }
+                                        onChange={(value) => script(segment.id, value)}
+                                        onFocus={() => setActiveId(segment.id)}
+                                        onSplit={(start, end) => splitScript(index, start, end)}
+                                        onReading={(start, end) => void addSelectedReading(segment.id, start, end)}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    className="dictation-script-readings"
                                     disabled={!!readingId || !(data.meta_scripts[segment.id] ?? "").trim()}
                                     onClick={() => void addReadings(segment.id)}
                                 >
-                                    {readingId === segment.id ? "Подбираю чтения…" : "Добавить чтения"}
+                                    {readingId === segment.id ? (
+                                        "Подбираю…"
+                                    ) : (
+                                        <>
+                                            <i className="bi bi-plus-lg" aria-hidden="true" />
+                                            Чтения
+                                        </>
+                                    )}
                                 </button>
+                                {index < data.segments.length - 1 && (
+                                    <button
+                                        type="button"
+                                        className="dictation-script-merge"
+                                        aria-label={`Объединить предложение ${index + 1} со следующим`}
+                                        title="Объединить со следующим"
+                                        onClick={() => merge(index)}
+                                    >
+                                        <i className="bi bi-arrow-bar-down" />
+                                    </button>
+                                )}
                             </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </>
             )}
             {history.length > 0 && (

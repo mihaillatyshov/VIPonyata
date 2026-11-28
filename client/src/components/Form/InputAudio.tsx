@@ -12,6 +12,7 @@ export interface InputAudioProps extends InputBaseProps {
     value: AudioState;
     onChangeHandler: (value: AudioState) => void;
     customValidation?: () => void;
+    hidePreview?: boolean;
 }
 
 interface InputAudioLabelProps extends InputBaseProps {
@@ -65,6 +66,7 @@ const InputAudio = ({
     className,
     onChangeHandler,
     customValidation,
+    hidePreview = false,
 }: InputAudioProps) => {
     className = className ?? "";
     const errorHandler = (error: AudioError) => {
@@ -84,6 +86,7 @@ const InputAudio = ({
     const handler = (e: React.ChangeEvent<HTMLInputElement>) => {
         e.preventDefault();
         if (e.target.files && e.target.files.length > 0) {
+            const originalName = e.target.files[0].name;
             onChangeHandler({
                 loadStatus: LoadStatus.LOADING,
                 url: value.loadStatus !== LoadStatus.NONE ? value.url : undefined,
@@ -98,7 +101,7 @@ const InputAudio = ({
                     const promise = response.json();
                     if (response.ok) {
                         promise.then((body: AudioResponse) => {
-                            onChangeHandler({ loadStatus: LoadStatus.DONE, url: body.filename });
+                            onChangeHandler({ loadStatus: LoadStatus.DONE, url: body.filename, originalName });
                         });
                     } else {
                         promise
@@ -124,7 +127,7 @@ const InputAudio = ({
 
     return (
         <div className={`${styles.inputFile} ${className}`}>
-            <InputAudioLabel value={value} placeholder={placeholder} htmlId={audioId} />
+            {!hidePreview && <InputAudioLabel value={value} placeholder={placeholder} htmlId={audioId} />}
             <InputError {...getErrorMessage()} className="justify-content-center" />
             <input className="d-none" type="file" id={audioId} accept=".mp3,audio/*" onChange={handler} />
         </div>

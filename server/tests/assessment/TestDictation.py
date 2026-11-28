@@ -62,6 +62,9 @@ class TestDictationComparison(unittest.TestCase):
     def test_manual_readings(self):
         self.assertTrue(compare("私はがくせいです", "私【わたし】は学生【がくせい】です")["correct"])
 
+    def test_empty_reading_does_not_allow_omitting_a_word(self):
+        self.assertFalse(compare("です", "<ruby>猫<rt></rt></ruby>です")["correct"])
+
 
 class TestDictationModel(unittest.TestCase):
     def test_task_round_trip_and_redaction(self):

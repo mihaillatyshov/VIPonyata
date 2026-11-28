@@ -44,6 +44,13 @@ function harness({ completed = false, preview = false, reject = false, teacher =
             if (name === "react/jsx-runtime") return require(name);
             if (name === "react-router-dom") return { useParams: () => ({ assignmentId: "42" }) };
             if (name.includes("dictationUtils")) return { dictationTime: String };
+            if (name.includes("dictationScript")) {
+                const scriptExports = {};
+                vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Activities/Assessment/dictationScript.ts"), "utf8"), {
+                    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+                }).outputText, { exports: scriptExports });
+                return scriptExports;
+            }
             if (name === "libs/Status") return { LoadStatus: { DONE: "done", NONE: "none" } };
             if (name.includes("StudentAssessmentTaskContext")) return { useSetAssessmentTaskData: () => ({ data: next }) => { data = next; } };
             if (name.includes("ServerAPI")) return {
@@ -164,6 +171,20 @@ test("teacher row play immediately plays its segment through the existing player
     assert.equal(JSON.stringify(h.render()).includes("Прослушивание фрагмента"), false);
 });
 
+test("teacher uses a single annotated editor without a separate reading preview", () => {
+    const h = harness({ teacher: true });
+    h.data().meta_scripts.a = "<ruby>猫<rt>ねこ</rt></ruby>です";
+    let tree = h.render();
+    const field = nodes(tree, node => node.props.label === "Скрипт предложения 1")[0];
+    assert.equal(field.props.value, "<ruby>猫<rt>ねこ</rt></ruby>です");
+    assert.equal(JSON.stringify(tree).includes("С чтениями:"), false);
+    field.props.onChange("<ruby>猫<rt>ねこ</rt></ruby>でした");
+    assert.equal(h.data().meta_scripts.a, "<ruby>猫<rt>ねこ</rt></ruby>でした");
+    tree = h.render();
+    nodes(tree, node => node.props.label === "Скрипт предложения 1")[0].props.onChange("<ruby>猫<rt>ネコ</rt></ruby>でした");
+    assert.equal(h.data().meta_scripts.a, "<ruby>猫<rt>ネコ</rt></ruby>でした");
+});
+
 test("fragment playback preserves pitch, uses only its range, and stops when changing sentences", async () => {
     const slots = [], effects = [], calls = [];
     let cursor = 0;
@@ -220,7 +241,10 @@ test("fragment playback preserves pitch, uses only its range, and stops when cha
     const controlsRef = { current: null };
     const render = range => {
         cursor = 0;
-        const tree = exports.default({ url: "/audio.mp3", range, controlsRef, editing: !range });
+        const tree = exports.default({ url: "/audio.mp3", range, controlsRef, editing: !range,
+            segments: [{ id: "first", startMs: 0, endMs: 4000 }, { id: "second", startMs: 4000, endMs: 10000 }],
+            onRemove: index => calls.push(["remove", index]),
+        });
         nodes(tree, node => node.type === "audio")[0].props.ref.current = media;
         while (effects.length) effects.shift()();
         return tree;
@@ -261,4 +285,10 @@ test("fragment playback preserves pitch, uses only its range, and stops when cha
     assert.equal(media.currentTime, 0);
     assert.equal(media.playbackRate, 0.5);
     assert.equal(media.preservesPitch, true);
+    const editor = render(undefined);
+    nodes(editor, node => node.type === "button" && node.props["aria-label"] === "Вперёд на 0,5 секунды")[0].props.onClick();
+    assert.equal(media.currentTime, 0.5);
+    nodes(render(undefined), node => node.type === "button" && node.props["aria-label"] === "Граница предложений 1 и 2")[0].props.onFocus();
+    nodes(render(undefined), node => node.type === "button" && node.props["aria-label"] === "Удалить выбранный маркер")[0].props.onClick();
+    assert.deepEqual(calls.at(-1), ["remove", 0]);
 });

@@ -312,6 +312,7 @@ export interface TAssessmentDictation extends TAssessmentItemBase {
     results: Record<string, DictationResult>;
 }
 export interface TTeacherAssessmentDictation extends TAssessmentItemBase {
+    audioName?: string;
     name: TAssessmentTaskName.DICTATION;
     url: string;
     segments: DictationSegment[];
