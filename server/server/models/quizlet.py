@@ -61,6 +61,7 @@ class QuizletPersonalWordBatchReq(BaseModel):
 
 
 class QuizletStartSessionReq(BaseModel):
+    pair_mode: Literal["kana_translation", "kanji_translation", "kanji_kana"] | None = None
     quiz_type: StrExtraSpaceRemove
     subgroup_ids: list[int] = []
     user_subgroup_ids: list[int] = []
@@ -75,6 +76,8 @@ class QuizletStartSessionReq(BaseModel):
         if self.quiz_type not in QUIZLET_QUIZ_TYPES:
             raise ValueError("Unsupported quiz_type")
         _apply_writing_defaults(self)
+        if self.quiz_type == "pair" and self.pair_mode in ("kana_translation", "kanji_kana"):
+            self.show_hints = False
         if len(self.subgroup_ids) == 0 and len(self.user_subgroup_ids) == 0:
             raise ValueError("At least one subgroup must be selected")
         return self

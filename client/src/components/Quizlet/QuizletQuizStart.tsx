@@ -4,6 +4,7 @@ import {
     TQuizletDrawingMode,
     TQuizletGroup,
     TQuizletLesson,
+    TQuizletPairMode,
     TQuizletQuizType,
     TQuizletSubgroup,
     TQuizletSubgroupWord,
@@ -11,7 +12,9 @@ import {
 } from "models/TQuizlet";
 
 import { isDrawingWordEligible } from "./drawingModel";
+import { isPairWordEligible } from "./pairModel";
 import DrawingModeSelect from "./shared/DrawingModeSelect";
+import PairModeSelect from "./shared/PairModeSelect";
 import QuizletModeSelect from "./shared/QuizletModeSelect";
 
 import "./QuizletShared.css";
@@ -19,6 +22,7 @@ import "./QuizletShared.css";
 export interface StartPayload {
     quiz_type: TQuizletQuizType;
     drawing_mode?: TQuizletDrawingMode;
+    pair_mode?: TQuizletPairMode;
     subgroup_ids: number[];
     user_subgroup_ids: number[];
     show_hints: boolean;
@@ -51,6 +55,7 @@ const QuizletQuizStart = ({
     onStart,
 }: Props) => {
     const [quizType, setQuizType] = useState<TQuizletQuizType | null>(null);
+    const [pairMode, setPairMode] = useState<TQuizletPairMode>("kana_translation");
     const [drawingMode, setDrawingMode] = useState<TQuizletDrawingMode>("kana_translation");
     const [showQuizTypeError, setShowQuizTypeError] = useState<boolean>(false);
     const [showDictionariesError, setShowDictionariesError] = useState<boolean>(false);
@@ -120,6 +125,7 @@ const QuizletQuizStart = ({
 
         const uniqueWords = new Set<string>();
         [...teacherWords, ...selectedPersonalWords].forEach((word) => {
+            if (quizType === "pair" && !isPairWordEligible(word, pairMode)) return;
             if (quizType === "drawing" && !isDrawingWordEligible(word, drawingMode)) return;
             const ensuredChar = word.char_jp !== null && word.char_jp !== "" ? word.char_jp : word.word_jp;
             uniqueWords.add(`${ensuredChar}|${word.word_jp}|${word.ru}`);
@@ -134,6 +140,7 @@ const QuizletQuizStart = ({
         selectedPersonalSubgroups,
         quizType,
         drawingMode,
+        pairMode,
     ]);
 
     const hasValidWordsCount = selectedWordsCount >= (quizType === "drawing" ? 1 : 2);
@@ -242,9 +249,10 @@ const QuizletQuizStart = ({
         onStart({
             quiz_type: quizType,
             drawing_mode: drawingMode,
+            pair_mode: quizType === "pair" ? pairMode : undefined,
             subgroup_ids: selectedTeacherSubgroups,
             user_subgroup_ids: selectedPersonalSubgroups,
-            show_hints: quizType === "drawing" || quizType === "writing" ? false : showHints,
+            show_hints: (quizType === "flashcards" || (quizType === "pair" && pairMode === "kanji_translation")) && showHints,
             translation_direction: quizType === "drawing" || quizType === "writing" ? "ru_to_jp" : direction,
             max_words: selectedWordsCount,
             auto_speak_after_flip: quizType === "flashcards" ? autoSpeakAfterFlip : false,
@@ -264,6 +272,14 @@ const QuizletQuizStart = ({
                     }}
                 />
             </div>
+            {quizType === "pair" && (
+                <div className="mb-3">
+                    <PairModeSelect value={pairMode} onChange={setPairMode} />
+                    {!hasValidWordsCount && selectedDictionariesCount > 0 && (
+                        <div className="text-danger small mt-2">В выбранных темах нужно хотя бы два слова для этого варианта.</div>
+                    )}
+                </div>
+            )}
             {quizType === "drawing" && (
                 <div className="mb-3">
                     <DrawingModeSelect value={drawingMode} onChange={setDrawingMode} />
@@ -313,7 +329,7 @@ const QuizletQuizStart = ({
                 </div>
             )}
 
-            {quizType !== "drawing" && quizType !== "writing" && (
+            {(quizType === "flashcards" || (quizType === "pair" && pairMode === "kanji_translation")) && (
                 <div className="form-check quizlet-setup-check mb-3">
                     <input
                         className="form-check-input"

@@ -26,6 +26,7 @@ from server.models.quizlet import (QuizletEndSessionReq, QuizletFlashcardAnswerR
                                    QuizletRetryIncorrectReq, QuizletSaveProgressReq, QuizletStartSessionReq,
                                    QuizletSubgroupCreateReq, QuizletWordCreateReq, QuizletWordUpdateReq,
                                    QuizletWritingAnswerReq)
+from server.quizlet_pair import is_pair_word_eligible
 from server.quizlet_drawing import drawing_fields, is_drawing_word_eligible
 from server.quizlet_writing import is_writing_answer_correct
 from server.study_time import QUIZLET_IDLE_SECONDS, TEST_IDLE_SECONDS, elapsed_seconds
@@ -785,6 +786,9 @@ def _create_quizlet_session(session,
                             data: QuizletStartSessionReq,
                             assignment_id: int | None = None,
                             enforce_limit: bool = True) -> QuizletSession:
+    if data.quiz_type == "pair" and data.pair_mode:
+        words_data = [word for word in words_data
+                      if is_pair_word_eligible(data.pair_mode, word[2], word[3], word[4])]
     if data.quiz_type == "drawing":
         words_data = [
             word for word in words_data
@@ -808,6 +812,7 @@ def _create_quizlet_session(session,
                                   queue_state="[]",
                                   subgroup_ids=_dump_ids_state(data.subgroup_ids),
                                   user_subgroup_ids=_dump_ids_state(data.user_subgroup_ids))
+    quiz_session.pair_mode = data.pair_mode if data.quiz_type == "pair" else None
     quiz_session.drawing_mode = data.drawing_mode
     session.add(quiz_session)
     session.flush()
@@ -1459,6 +1464,7 @@ def retry_quizlet_incorrect_words(user_id: int, data: QuizletRetryIncorrectReq) 
                                        queue_state="[]",
                                        subgroup_ids=source_session.subgroup_ids,
                                        user_subgroup_ids=source_session.user_subgroup_ids)
+        retry_session.pair_mode = source_session.pair_mode
         retry_session.drawing_mode = source_session.drawing_mode
         session.add(retry_session)
         session.flush()
@@ -1543,6 +1549,7 @@ def retry_quizlet_all_words(user_id: int, data: QuizletRetryIncorrectReq) -> Qui
                                        queue_state="[]",
                                        subgroup_ids=source_session.subgroup_ids,
                                        user_subgroup_ids=source_session.user_subgroup_ids)
+        retry_session.pair_mode = source_session.pair_mode
         retry_session.drawing_mode = source_session.drawing_mode
         session.add(retry_session)
         session.flush()

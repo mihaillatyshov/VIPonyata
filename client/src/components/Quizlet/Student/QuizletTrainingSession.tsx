@@ -54,6 +54,7 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
                     <div className="matching-session-header">{header}</div>
                     <MatchingExercise
                         words={state.orderedSessionWords}
+                        pairMode={session.pair_mode}
                         showHints={session.show_hints}
                         onAttempt={state.submitPairAttempt}
                     />

@@ -40,9 +40,12 @@ export interface TQuizletLesson {
 /** «Вспомни и напечатай» — ввод каной с клавиатуры; «Нарисуй» — рукописный ответ. */
 export type TQuizletQuizType = "pair" | "flashcards" | "writing" | "drawing";
 
+export type TQuizletPairMode = "kana_translation" | "kanji_translation" | "kanji_kana";
+
 export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation" | "kana_kanji";
 
 export interface TQuizletSession {
+    pair_mode?: TQuizletPairMode | null;
     id: number;
     quiz_type: TQuizletQuizType;
     drawing_mode: TQuizletDrawingMode;

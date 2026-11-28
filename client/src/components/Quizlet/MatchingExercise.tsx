@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { TQuizletSessionWord } from "models/TQuizlet";
+import { TQuizletPairMode, TQuizletSessionWord } from "models/TQuizlet";
 
+import { getPairFields } from "./pairModel";
 import { getWordChar, hasValidKanaHint } from "./quizletUtils";
 
 import "./MatchingExercise.css";
@@ -9,6 +10,7 @@ import "./MatchingExercise.css";
 interface Props {
     words: TQuizletSessionWord[];
     showHints: boolean;
+    pairMode?: TQuizletPairMode | null;
     onAttempt: (leftWordId: number, rightWordId: number) => Promise<boolean>;
 }
 
@@ -170,7 +172,7 @@ const MatchingCardButton = ({ className, onClick, disabled, mainText, secondaryT
     );
 };
 
-const MatchingExercise = ({ words, showHints, onAttempt }: Props) => {
+const MatchingExercise = ({ words, showHints, pairMode, onAttempt }: Props) => {
     const [selectedLeft, setSelectedLeft] = useState<number | null>(null);
     const [selectedRight, setSelectedRight] = useState<number | null>(null);
     const [wrongPair, setWrongPair] = useState<{ leftId: number; rightId: number } | null>(null);
@@ -307,8 +309,8 @@ const MatchingExercise = ({ words, showHints, onAttempt }: Props) => {
                             const selected = selectedLeft === word.id;
                             const isWrong = wrongPair !== null && wrongPair.leftId === word.id;
                             const isCorrect = correctPair !== null && correctPair.leftId === word.id;
-                            const char = getWordChar(word);
-                            const shouldShowKanaHint = showHints && hasValidKanaHint(word);
+                            const char = pairMode ? getPairFields(word, pairMode).left : getWordChar(word);
+                            const shouldShowKanaHint = showHints && (!pairMode || pairMode === "kanji_translation") && hasValidKanaHint(word);
                             const kanaHint = word.word_jp.trim();
 
                             if (isHidden) {
@@ -355,7 +357,7 @@ const MatchingExercise = ({ words, showHints, onAttempt }: Props) => {
                                     } ${isCorrect ? "is-correct" : ""}`}
                                     onClick={() => onSelectRight(word.id)}
                                     disabled={isSending}
-                                    mainText={word.ru}
+                                    mainText={pairMode ? getPairFields(word, pairMode).right : word.ru}
                                 />
                             );
                         })}

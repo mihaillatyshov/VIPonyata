@@ -4,6 +4,7 @@ import {
     TQuizletAssignmentResult,
     TQuizletAssignmentTarget,
     TQuizletDrawingMode,
+    TQuizletPairMode,
     TQuizletGroup,
     TQuizletLesson,
     TQuizletQuizType,
@@ -44,6 +45,7 @@ export type TQuizletMistakeWord = Pick<TQuizletSessionWord, "id" | "char_jp" | "
 export interface TQuizletStartSessionPayload {
     quiz_type: TQuizletQuizType;
     drawing_mode?: TQuizletDrawingMode;
+    pair_mode?: TQuizletPairMode;
     subgroup_ids: number[];
     user_subgroup_ids: number[];
     show_hints: boolean;
