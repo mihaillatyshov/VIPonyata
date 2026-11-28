@@ -42,12 +42,15 @@ export type TQuizletQuizType = "pair" | "flashcards" | "writing" | "drawing";
 
 export type TQuizletPairMode = "kana_translation" | "kanji_translation" | "kanji_kana";
 
+export type TQuizletWritingMode = "translation_kana" | "kanji_kana";
+
 export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation" | "kana_kanji";
 
 export interface TQuizletSession {
     pair_mode?: TQuizletPairMode | null;
     id: number;
     quiz_type: TQuizletQuizType;
+    writing_mode?: TQuizletWritingMode;
     drawing_mode: TQuizletDrawingMode;
     instruction: string;
     show_hints: boolean;
@@ -88,6 +91,7 @@ export interface TQuizletAssignment {
     id: number;
     title: string;
     quiz_type: TQuizletQuizType;
+    writing_mode?: TQuizletWritingMode;
     drawing_mode: TQuizletDrawingMode;
     instruction: string;
     show_hints: boolean;

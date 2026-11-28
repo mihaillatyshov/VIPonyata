@@ -4,15 +4,16 @@ import {
     TQuizletAssignmentResult,
     TQuizletAssignmentTarget,
     TQuizletDrawingMode,
-    TQuizletPairMode,
     TQuizletGroup,
     TQuizletLesson,
+    TQuizletPairMode,
     TQuizletQuizType,
     TQuizletSession,
     TQuizletSessionWord,
     TQuizletSubgroup,
     TQuizletSubgroupWord,
     TQuizletWord,
+    TQuizletWritingMode,
 } from "models/TQuizlet";
 
 import { queryOptions } from "@tanstack/react-query";
@@ -44,6 +45,7 @@ export type TQuizletMistakeWord = Pick<TQuizletSessionWord, "id" | "char_jp" | "
 
 export interface TQuizletStartSessionPayload {
     quiz_type: TQuizletQuizType;
+    writing_mode?: TQuizletWritingMode;
     drawing_mode?: TQuizletDrawingMode;
     pair_mode?: TQuizletPairMode;
     subgroup_ids: number[];
@@ -89,6 +91,7 @@ export interface TQuizletCreateAssignmentPayload {
     translation_direction: "jp_to_ru" | "ru_to_jp";
     student_ids: number[];
     instruction?: string;
+    writing_mode?: TQuizletWritingMode;
     drawing_mode?: TQuizletDrawingMode;
 }
 

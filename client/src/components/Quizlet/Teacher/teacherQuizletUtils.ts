@@ -3,6 +3,7 @@ import { TQuizletAssignment, TQuizletAssignmentTarget, TQuizletWord } from "mode
 
 import { DRAWING_MODE_LABELS } from "../drawingModel";
 import { PAIR_MODE_LABELS } from "../pairModel";
+import { WRITING_MODE_LABELS } from "../writingModel";
 
 export const QUIZLET_SORT_STEP = 10;
 
@@ -78,7 +79,7 @@ export const getAssignmentModeLabel = (item: TQuizletAssignment) => {
     }
 
     if (item.quiz_type === "writing") {
-        return "Вспомни и напечатай (рус → хирагана)";
+        return `Вспомни и напечатай (${WRITING_MODE_LABELS[item.writing_mode ?? "translation_kana"]})`;
     }
 
     if (item.quiz_type === "drawing") {

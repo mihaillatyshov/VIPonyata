@@ -1,9 +1,10 @@
-import { TQuizletDrawingMode, TQuizletPairMode, TQuizletQuizType } from "models/TQuizlet";
+import { TQuizletDrawingMode, TQuizletPairMode, TQuizletQuizType, TQuizletWritingMode } from "models/TQuizlet";
 
 export interface AssignmentFormState {
     title: string;
     instruction: string;
     quizType: TQuizletQuizType;
+    writingMode: TQuizletWritingMode;
     drawingMode: TQuizletDrawingMode;
     pairMode: TQuizletPairMode;
     showHints: boolean;
@@ -19,6 +20,7 @@ export type AssignmentFormAction =
     | { type: "setTitle"; title: string }
     | { type: "setInstruction"; instruction: string }
     | { type: "setPairMode"; pairMode: TQuizletPairMode }
+    | { type: "setWritingMode"; writingMode: TQuizletWritingMode }
     | { type: "setDrawingMode"; drawingMode: TQuizletDrawingMode }
     | { type: "setQuizType"; quizType: AssignmentFormState["quizType"] }
     | { type: "setShowHints"; showHints: boolean }
@@ -36,6 +38,7 @@ export const initialAssignmentFormState: AssignmentFormState = {
     title: "",
     instruction: "переведи",
     quizType: "flashcards",
+    writingMode: "translation_kana",
     drawingMode: "kana_translation",
     pairMode: "kana_translation",
     showHints: false,
@@ -59,6 +62,8 @@ export const assignmentFormReducer = (
             return { ...state, instruction: action.instruction };
         case "setPairMode":
             return { ...state, pairMode: action.pairMode };
+        case "setWritingMode":
+            return { ...state, writingMode: action.writingMode };
         case "setDrawingMode":
             return { ...state, drawingMode: action.drawingMode };
         case "setQuizType":

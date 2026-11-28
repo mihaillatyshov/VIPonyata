@@ -72,6 +72,7 @@ interface Props {
     initialSnapshot?: WritingExerciseSnapshot;
     onSnapshot?: (snapshot: WritingExerciseSnapshot) => void;
     instruction?: string | null;
+    promptLanguage?: string;
     words: WritingWord[];
     queue: number[];
     totalWords: number;
@@ -111,6 +112,7 @@ const WritingExercise = ({
     initialSnapshot,
     onSnapshot,
     instruction = "переведи",
+    promptLanguage,
     words,
     queue,
     totalWords,
@@ -366,7 +368,9 @@ const WritingExercise = ({
                         <div className="writing-card-instruction">{instruction.trim() || "переведи"}</div>
                     )}
                     <div className="writing-card-content">
-                        <div className="writing-card-ru">{currentWord.ru}</div>
+                        <div className="writing-card-ru" lang={promptLanguage}>
+                            {currentWord.ru}
+                        </div>
 
                         {feedback === null ? (
                             <div className="writing-entry-row">

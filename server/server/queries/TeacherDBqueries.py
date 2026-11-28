@@ -6,6 +6,7 @@ from sqlalchemy import Delete, Select, delete, func, select, update
 from sqlalchemy.orm import selectinload
 
 from server.quizlet_pair import is_pair_word_eligible
+from server.quizlet_writing import is_writing_word_eligible
 from server.quizlet_drawing import is_drawing_word_eligible
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
@@ -1191,6 +1192,10 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
                 assignment_word_keys = {
                     key for key in assignment_word_keys if is_pair_word_eligible(data.pair_mode, *key)
                 }
+            if data.quiz_type == "writing":
+                assignment_word_keys = {
+                    key for key in assignment_word_keys if is_writing_word_eligible(data.writing_mode, *key)
+                }
             if data.quiz_type == "drawing":
                 assignment_word_keys = {
                     key for key in assignment_word_keys if is_drawing_word_eligible(data.drawing_mode, *key)
@@ -1210,6 +1215,7 @@ def create_quizlet_assignment(teacher_id: int, data: QuizletAssignmentCreateReq)
                                        max_words=max_words,
                                        created_by_id=teacher_id)
         assignment.pair_mode = data.pair_mode if data.quiz_type == "pair" else None
+        assignment.writing_mode = data.writing_mode
         assignment.drawing_mode = data.drawing_mode
         session.add(assignment)
         session.flush()

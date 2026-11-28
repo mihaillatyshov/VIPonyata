@@ -17,6 +17,8 @@ import { isPairWordEligible } from "../pairModel";
 import DrawingModeSelect from "../shared/DrawingModeSelect";
 import PairModeSelect from "../shared/PairModeSelect";
 import QuizletModeSelect from "../shared/QuizletModeSelect";
+import WritingModeSelect from "../shared/WritingModeSelect";
+import { isWritingWordEligible } from "../writingModel";
 import { AssignmentFormAction, assignmentFormReducer, initialAssignmentFormState } from "./assignmentFormReducer";
 import { countWordsByGroup, countWordsBySubgroup } from "./teacherQuizletUtils";
 
@@ -284,6 +286,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             personalWordsCount += dictionary.words.filter(
                 (word) =>
                     selectedIds.includes(word.subgroup_id ?? -1) &&
+                    (!isWriting || isWritingWordEligible(word, form.writingMode)) &&
                     (!isDrawing || isDrawingWordEligible(word, form.drawingMode)) &&
                     (!isPair || isPairWordEligible(word, form.pairMode)),
             ).length;
@@ -293,6 +296,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
             catalog.words.filter(
                 (word) =>
                     selectedWordIds.has(word.id) &&
+                    (!isWriting || isWritingWordEligible(word, form.writingMode)) &&
                     (!isDrawing || isDrawingWordEligible(word, form.drawingMode)) &&
                     (!isPair || isPairWordEligible(word, form.pairMode)),
             ).length + personalWordsCount
@@ -336,6 +340,7 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
         createMutation.mutate({
             title: form.title.trim(),
             quiz_type: form.quizType,
+            writing_mode: isWriting ? form.writingMode : undefined,
             drawing_mode: form.drawingMode,
             pair_mode: isPair ? form.pairMode : undefined,
             subgroup_ids: form.subgroupIds,
@@ -393,6 +398,10 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                         />
                     ) : isWriting ? (
                         <>
+                            <WritingModeSelect
+                                value={form.writingMode}
+                                onChange={(writingMode) => dispatch({ type: "setWritingMode", writingMode })}
+                            />
                             <div>
                                 <label className="form-label" htmlFor="writing-assignment-instruction">
                                     Инструкция учителя
@@ -410,9 +419,8 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                                 <div className="form-text">Ученик увидит этот текст над заданием.</div>
                             </div>
                             <div className="small text-muted">
-                                Перевод всегда ru → jp. Ответ принимается только хираганой (катакана для заимствованных
-                                слов тоже засчитывается), написание иероглифами считается неверным. Сверяется с полем
-                                «чтение» слова.
+                                Дано перевод или иероглиф в зависимости от выбранного варианта. Ответ пиши хираганой
+                                или катаканой. Сверяется с полем «чтение» слова.
                             </div>
                         </>
                     ) : (

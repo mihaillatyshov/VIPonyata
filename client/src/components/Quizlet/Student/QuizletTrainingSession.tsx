@@ -6,6 +6,7 @@ import MatchingExercise from "../MatchingExercise";
 import QuizletSessionResults from "../QuizletSessionResults";
 import TrainingSessionHeader from "../TrainingSessionHeader";
 import WritingExercise from "../WritingExercise";
+import { getWritingPrompt } from "../writingModel";
 import QuizletDrawingExercise from "./QuizletDrawingExercise";
 import { QuizletSessionState } from "./useQuizletSession";
 
@@ -86,7 +87,11 @@ const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSes
             {!session.is_finished && session.quiz_type === "writing" && (
                 <WritingExercise
                     instruction={session.instruction}
-                    words={state.orderedSessionWords}
+                    promptLanguage={session.writing_mode === "kanji_kana" ? "ja" : "ru"}
+                    words={state.orderedSessionWords.map((word) => ({
+                        ...word,
+                        ru: getWritingPrompt(word, session.writing_mode ?? "translation_kana"),
+                    }))}
                     queue={state.queue}
                     totalWords={session.total_words}
                     unresolvedCount={state.unresolvedCount}

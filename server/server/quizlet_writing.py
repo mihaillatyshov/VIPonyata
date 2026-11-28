@@ -42,3 +42,10 @@ def is_writing_answer_correct(answer: str, word_jp: str, char_jp: str | None = N
     if char_jp and not _RE_KANJI.search(char_jp):
         variants |= _split_variants(char_jp)
     return normalized_answer in variants
+
+
+def is_writing_word_eligible(mode: str, char_jp: str | None, word_jp: str, ru: str) -> bool:
+    from server.quizlet_pair import is_pair_word_eligible
+
+    return is_pair_word_eligible("kanji_kana" if mode == "kanji_kana" else "kana_translation",
+                                 char_jp, word_jp, ru)

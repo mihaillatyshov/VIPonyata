@@ -9,6 +9,7 @@ import {
     TQuizletSubgroup,
     TQuizletSubgroupWord,
     TQuizletWord,
+    TQuizletWritingMode,
 } from "models/TQuizlet";
 
 import { isDrawingWordEligible } from "./drawingModel";
@@ -16,11 +17,14 @@ import { isPairWordEligible } from "./pairModel";
 import DrawingModeSelect from "./shared/DrawingModeSelect";
 import PairModeSelect from "./shared/PairModeSelect";
 import QuizletModeSelect from "./shared/QuizletModeSelect";
+import WritingModeSelect from "./shared/WritingModeSelect";
+import { isWritingWordEligible } from "./writingModel";
 
 import "./QuizletShared.css";
 
 export interface StartPayload {
     quiz_type: TQuizletQuizType;
+    writing_mode?: TQuizletWritingMode;
     drawing_mode?: TQuizletDrawingMode;
     pair_mode?: TQuizletPairMode;
     subgroup_ids: number[];
@@ -56,6 +60,7 @@ const QuizletQuizStart = ({
 }: Props) => {
     const [quizType, setQuizType] = useState<TQuizletQuizType | null>(null);
     const [pairMode, setPairMode] = useState<TQuizletPairMode>("kana_translation");
+    const [writingMode, setWritingMode] = useState<TQuizletWritingMode>("translation_kana");
     const [drawingMode, setDrawingMode] = useState<TQuizletDrawingMode>("kana_translation");
     const [showQuizTypeError, setShowQuizTypeError] = useState<boolean>(false);
     const [showDictionariesError, setShowDictionariesError] = useState<boolean>(false);
@@ -126,6 +131,7 @@ const QuizletQuizStart = ({
         const uniqueWords = new Set<string>();
         [...teacherWords, ...selectedPersonalWords].forEach((word) => {
             if (quizType === "pair" && !isPairWordEligible(word, pairMode)) return;
+            if (quizType === "writing" && !isWritingWordEligible(word, writingMode)) return;
             if (quizType === "drawing" && !isDrawingWordEligible(word, drawingMode)) return;
             const ensuredChar = word.char_jp !== null && word.char_jp !== "" ? word.char_jp : word.word_jp;
             uniqueWords.add(`${ensuredChar}|${word.word_jp}|${word.ru}`);
@@ -139,6 +145,7 @@ const QuizletQuizStart = ({
         personalWords,
         selectedPersonalSubgroups,
         quizType,
+        writingMode,
         drawingMode,
         pairMode,
     ]);
@@ -248,11 +255,13 @@ const QuizletQuizStart = ({
 
         onStart({
             quiz_type: quizType,
+            writing_mode: quizType === "writing" ? writingMode : undefined,
             drawing_mode: drawingMode,
             pair_mode: quizType === "pair" ? pairMode : undefined,
             subgroup_ids: selectedTeacherSubgroups,
             user_subgroup_ids: selectedPersonalSubgroups,
-            show_hints: (quizType === "flashcards" || (quizType === "pair" && pairMode === "kanji_translation")) && showHints,
+            show_hints:
+                (quizType === "flashcards" || (quizType === "pair" && pairMode === "kanji_translation")) && showHints,
             translation_direction: quizType === "drawing" || quizType === "writing" ? "ru_to_jp" : direction,
             max_words: selectedWordsCount,
             auto_speak_after_flip: quizType === "flashcards" ? autoSpeakAfterFlip : false,
@@ -276,7 +285,19 @@ const QuizletQuizStart = ({
                 <div className="mb-3">
                     <PairModeSelect value={pairMode} onChange={setPairMode} />
                     {!hasValidWordsCount && selectedDictionariesCount > 0 && (
-                        <div className="text-danger small mt-2">В выбранных темах нужно хотя бы два слова для этого варианта.</div>
+                        <div className="text-danger small mt-2">
+                            В выбранных темах нужно хотя бы два слова для этого варианта.
+                        </div>
+                    )}
+                </div>
+            )}
+            {quizType === "writing" && (
+                <div className="mb-3">
+                    <WritingModeSelect value={writingMode} onChange={setWritingMode} />
+                    {!hasValidWordsCount && selectedDictionariesCount > 0 && (
+                        <div className="text-danger small mt-2">
+                            В выбранных темах нужно хотя бы два слова для этого варианта.
+                        </div>
                     )}
                 </div>
             )}

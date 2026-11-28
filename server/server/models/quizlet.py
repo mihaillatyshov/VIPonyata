@@ -70,6 +70,7 @@ class QuizletStartSessionReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     max_words: int | None = None
+    writing_mode: Literal["translation_kana", "kanji_kana"] = "translation_kana"
     drawing_mode: Literal["kanji_kana", "kana_translation", "kanji_translation", "kana_kanji"] = "kanji_kana"
     instruction: StrStrip = Field(default="переведи", max_length=1000)
 
@@ -135,6 +136,7 @@ class QuizletAssignmentCreateReq(BaseModel):
     show_hints: bool = False
     translation_direction: StrExtraSpaceRemove = "jp_to_ru"
     student_ids: list[int] = []
+    writing_mode: Literal["translation_kana", "kanji_kana"] = "translation_kana"
     drawing_mode: Literal["kanji_kana", "kana_translation", "kanji_translation", "kana_kanji"] = "kanji_kana"
     instruction: StrStrip = Field(default="переведи", max_length=1000)
 

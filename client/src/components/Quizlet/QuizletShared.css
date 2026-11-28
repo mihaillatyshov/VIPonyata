@@ -12,6 +12,15 @@
     font-size: 0.85rem;
 }
 
+.quizlet-writing-mode {
+    grid-template-columns: repeat(2, minmax(160px, 190px));
+}
+
+.quizlet-writing-mode .quizlet-drawing-mode-label {
+    justify-content: center;
+    text-align: center;
+}
+
 .quizlet-drawing-mode-label {
     grid-column: 1 / -1;
     display: inline-flex;
