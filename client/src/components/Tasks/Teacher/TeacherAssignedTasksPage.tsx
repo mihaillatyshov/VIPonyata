@@ -11,15 +11,13 @@ import TasksHistoryList from "./TasksHistoryList";
 import "components/Quizlet/QuizletShared.css";
 import "../TasksShared.css";
 
-import styles from "./TeacherAssignedTasksPage.module.css";
-
 const TeacherAssignedTasksPage = () => {
     const assignmentsQuery = useQuery(tasksQueries.assignments());
     const optionsQuery = useQuery(tasksQueries.options());
     const [error, setError] = useState<string | null>(null);
 
     return (
-        <div className={`container pb-5 ${styles.page}`}>
+        <div className="container pb-5">
             <div style={{ maxWidth: "760px", margin: "0 auto" }}>
                 <PageTitle title="Назначенное: таски" urlBack="/" />
                 {assignmentsQuery.isError || optionsQuery.isError ? (

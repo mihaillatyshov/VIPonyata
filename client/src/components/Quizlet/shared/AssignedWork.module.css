@@ -1,0 +1,225 @@
+.list:global(.quizlet-assignment-list) {
+    --assigned-accent: #4a7fd4;
+    --assigned-strong: #2f5fae;
+    --assigned-soft: rgba(74, 127, 212, 0.14);
+    gap: 12px;
+    width: min(100%, 620px);
+}
+
+.tests:global(.quizlet-assignment-list) {
+    --assigned-accent: #d06a86;
+    --assigned-strong: #a94566;
+    --assigned-soft: rgba(208, 106, 134, 0.14);
+}
+
+.tasks:global(.quizlet-assignment-list) {
+    --assigned-accent: #7d6acf;
+    --assigned-strong: #5848a9;
+    --assigned-soft: rgba(125, 106, 207, 0.14);
+}
+
+.list :global(.quizlet-assignment-card) {
+    border: 1px solid rgba(45, 58, 70, 0.1);
+    border-left: 5px solid var(--assigned-accent);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 252, 0.98));
+    box-shadow: 0 10px 28px rgba(31, 44, 61, 0.08);
+    transition:
+        box-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+.list :global(.quizlet-assignment-card):hover {
+    box-shadow: 0 16px 36px rgba(31, 44, 61, 0.12);
+    transform: translateY(-3px);
+}
+
+.list :global(.quizlet-assignment-card__body) {
+    padding: 14px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    margin-bottom: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--assigned-soft);
+    border-radius: 999px;
+    background: var(--assigned-soft);
+    color: var(--assigned-strong);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.list :global(.quizlet-assignment-card) :global(.quizlet-assignment-card__title) {
+    color: #233241;
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.list :global(.quizlet-assignment-card__meta) {
+    margin-top: 8px;
+    color: #60707d;
+    font-size: 0.82rem;
+}
+
+.list :global(.quizlet-assignment-targets) {
+    margin-top: 8px;
+}
+
+.list :global(.quizlet-assignment-card__dictionaries) {
+    margin-top: 6px;
+}
+
+.list :global(.quizlet-assignment-target-row) {
+    padding: 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+}
+
+.list :global(.quizlet-assignment-target-row) + :global(.quizlet-assignment-target-row) {
+    margin-top: 9px;
+}
+
+.list :global(.quizlet-assignment-target-row__nickname) {
+    color: #233241;
+    font-weight: 700;
+}
+
+.list :global(.quizlet-assignment-pill) {
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid var(--assigned-soft);
+    background: var(--assigned-soft);
+    color: var(--assigned-strong);
+    font-size: 0.78rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.list :global(.tasks-history-card__lesson-pill) {
+    background: var(--assigned-soft) !important;
+    color: var(--assigned-strong) !important;
+}
+
+.list :global(.quizlet-assignment-dictionary-link):hover {
+    background: #fff;
+    color: var(--assigned-strong);
+}
+
+.list :global(.quizlet-assignment-target-row--clickable):hover {
+    background: var(--assigned-soft);
+}
+
+.list :global(.quizlet-assignment-cancel-btn) {
+    --bs-btn-color: var(--assigned-strong);
+    --bs-btn-bg: var(--assigned-soft);
+    --bs-btn-border-color: var(--assigned-soft);
+    --bs-btn-hover-color: var(--assigned-strong);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: var(--assigned-accent);
+    --bs-btn-active-color: var(--assigned-strong);
+    --bs-btn-active-bg: var(--assigned-soft);
+    --bs-btn-active-border-color: var(--assigned-accent);
+    --bs-btn-disabled-color: var(--assigned-strong);
+    --bs-btn-disabled-bg: var(--assigned-soft);
+    --bs-btn-disabled-border-color: var(--assigned-soft);
+}
+
+.list a:focus-visible,
+.list button:focus-visible,
+.list :global(.quizlet-assignment-target-row--clickable):focus-visible {
+    outline: 2px solid var(--assigned-accent);
+    outline-offset: 3px;
+}
+
+.list :global(.assignment-results) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.list :global(.assignment-result) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid rgba(45, 58, 70, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.82);
+    color: #21303d;
+    font-size: 0.9rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.list :global(.assignment-result) > i {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--assigned-soft);
+    color: var(--assigned-strong);
+}
+
+.list :global(.assignment-result-label) {
+    display: block;
+    margin-bottom: 2px;
+    color: #738290;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+@media (max-width: 575px) {
+    .list :global(.quizlet-assignment-card) {
+        border-radius: 16px;
+    }
+
+    .list :global(.quizlet-assignment-card__body) {
+        padding: 12px;
+    }
+
+    .list :global(.quizlet-assignment-card__actions) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 5rem;
+    }
+
+    .list :global(.assignment-result) {
+        gap: 4px;
+        padding: 6px;
+        font-size: 0.78rem;
+    }
+
+    .list :global(.assignment-result) > i {
+        flex-basis: 22px;
+        height: 22px;
+        border-radius: 6px;
+    }
+
+    .list :global(.assignment-result-label) {
+        font-size: 0.6rem;
+        letter-spacing: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .list :global(.quizlet-assignment-card) {
+        transition: none;
+    }
+
+    .list :global(.quizlet-assignment-card):hover {
+        transform: none;
+    }
+}

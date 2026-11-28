@@ -180,7 +180,15 @@ def _build_notifications(notifications: Sequence[NotificationTeacherToStudent]) 
             if assignment is None:
                 continue
 
-            item_data["quizlet_assignment"] = {"id": assignment.id, "title": assignment.title}
+            item_data["quizlet_assignment"] = {
+                "id": assignment.id,
+                "title": assignment.title,
+                "quiz_type": assignment.quiz_type,
+                "pair_mode": assignment.pair_mode,
+                "writing_mode": assignment.writing_mode,
+                "drawing_mode": assignment.drawing_mode,
+                "translation_direction": assignment.translation_direction,
+            }
 
         if item_data.get("type") == "homework_assignment":
             assignment_id = item_data.get("assignment_id")

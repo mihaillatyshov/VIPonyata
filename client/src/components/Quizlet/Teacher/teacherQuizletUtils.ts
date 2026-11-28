@@ -1,9 +1,5 @@
 import { TQuizletCatalog } from "api/quizlet";
-import { TQuizletAssignment, TQuizletAssignmentTarget, TQuizletWord } from "models/TQuizlet";
-
-import { DRAWING_MODE_LABELS } from "../drawingModel";
-import { PAIR_MODE_LABELS } from "../pairModel";
-import { WRITING_MODE_LABELS } from "../writingModel";
+import { TQuizletAssignmentTarget, TQuizletWord } from "models/TQuizlet";
 
 export const QUIZLET_SORT_STEP = 10;
 
@@ -71,23 +67,6 @@ export const countWordsByGroup = (catalog: TQuizletCatalog) => {
     });
 
     return new Map(Array.from(wordIdsByGroup.entries()).map(([groupId, ids]) => [groupId, ids.size]));
-};
-
-export const getAssignmentModeLabel = (item: TQuizletAssignment) => {
-    if (item.quiz_type === "pair") {
-        return item.pair_mode ? `Пары (${PAIR_MODE_LABELS[item.pair_mode]})` : "Пары";
-    }
-
-    if (item.quiz_type === "writing") {
-        return `Вспомни и напечатай (${WRITING_MODE_LABELS[item.writing_mode ?? "translation_kana"]})`;
-    }
-
-    if (item.quiz_type === "drawing") {
-        return `Нарисуй (${DRAWING_MODE_LABELS[item.drawing_mode]})`;
-    }
-
-    const directionLabel = item.translation_direction === "ru_to_jp" ? "рус-яп" : "яп-рус";
-    return `Карточки (${directionLabel})`;
 };
 
 export const getAssignmentTargetStatusLabel = (status: TQuizletAssignmentTarget["status"]) => {

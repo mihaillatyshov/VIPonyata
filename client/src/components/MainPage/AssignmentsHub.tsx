@@ -6,6 +6,7 @@ import { retryQuizletSession } from "api/quizlet";
 import { useNotificationsHubSync } from "components/Notifications/useNotificationsHub";
 import QuizletMistakesModal from "components/Quizlet/QuizletMistakesModal";
 import { formatDuration } from "components/Quizlet/quizletUtils";
+import QuizletModeTags from "components/Quizlet/shared/QuizletModeTags";
 import { AjaxPost } from "libs/ServerAPI";
 import { TUnfinishedLessonItem, TUnfinishedLessonsSummary } from "models/TLesson";
 
@@ -60,19 +61,6 @@ const formatStartDate = (value?: string | null): string => {
         month: "2-digit",
         year: "numeric",
     }).format(date);
-};
-
-const formatAssignmentMode = (quizType?: THubAssignmentItem["quizType"]): string => {
-    switch (quizType) {
-        case "pair":
-            return "Пары";
-        case "writing":
-            return "Вспомни и напечатай";
-        case "flashcards":
-            return "Карточки";
-        default:
-            return "-";
-    }
 };
 
 const formatElapsedDuration = (startedAt: string, nowTimestamp: number) => {
@@ -426,9 +414,9 @@ const AssignmentsHub = ({ unfinishedSummary, onUnfinishedChanged }: AssignmentsH
                                                 {item.typeLabel}
                                             </span>
                                             {item.kind === "quizlet_assignment" ? (
-                                                <span className={styles.assignmentMode}>
-                                                    {formatAssignmentMode(item.quizType)}
-                                                </span>
+                                                <QuizletModeTags
+                                                    mode={item.quizletMode ?? { quiz_type: item.quizType }}
+                                                />
                                             ) : null}
                                         </div>
                                         {activeTab === "pending" ? (

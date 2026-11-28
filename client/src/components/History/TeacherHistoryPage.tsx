@@ -12,7 +12,6 @@ import {
     TeacherActivityTypeMeta,
 } from "components/Notifications/teacherActivity";
 import TeacherActivityCard from "components/Notifications/TeacherActivityCard";
-import activityStyles from "components/Notifications/TeacherActivityList.module.css";
 import { formatDuration } from "components/Quizlet/quizletUtils";
 import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { AjaxGet } from "libs/ServerAPI";
@@ -26,6 +25,8 @@ import {
 } from "models/TTeacherHistory";
 
 import styles from "./TeacherHistoryPage.module.css";
+
+import activityStyles from "components/Notifications/TeacherActivityList.module.css";
 
 type HistoryTab = "all" | "students";
 const HISTORY_PAGE_SIZE = 20;
@@ -129,7 +130,9 @@ const HistoryItem = ({
             <TeacherActivityCard
                 typeMeta={getTypeMeta(item)}
                 tags={
-                    item.training_kind === "quizlet" ? getQuizletTags(item.quiz_type, item.translation_direction) : []
+                    item.training_kind === "quizlet"
+                        ? getQuizletTags(item.quiz_type, item.translation_direction, item)
+                        : []
                 }
                 state={item.training_kind === "quizlet" && !item.completed_at ? "Не завершено" : null}
                 title={getTitle(item)}

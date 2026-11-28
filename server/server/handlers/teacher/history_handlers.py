@@ -185,6 +185,9 @@ class _HistoryItemsBuilder:
             student,
             "quiz_type":
             quizlet_session.quiz_type,
+            "pair_mode": quizlet_session.pair_mode,
+            "writing_mode": quizlet_session.writing_mode,
+            "drawing_mode": quizlet_session.drawing_mode,
             "translation_direction":
             quizlet_session.translation_direction,
             "total_words":

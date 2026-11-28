@@ -3,15 +3,19 @@ import { Link } from "react-router-dom";
 
 import { cancelQuizletAssignmentTarget, quizletKeys, quizletQueries } from "api/quizlet";
 import Loading from "components/Common/Loading";
+import AssignmentCardBadge from "components/Quizlet/shared/AssignmentCardBadge";
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
+import QuizletModeTags from "components/Quizlet/shared/QuizletModeTags";
 import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getAssignmentModeLabel, getAssignmentTargetStatusLabel } from "./teacherQuizletUtils";
+import { getAssignmentTargetStatusLabel } from "./teacherQuizletUtils";
 import { teacherQuizletPaths } from "./useTeacherQuizletView";
+
+import assignedStyles from "components/Quizlet/shared/AssignedWork.module.css";
 
 const ASSIGNMENTS_PAGE_SIZE = 15;
 
@@ -53,12 +57,13 @@ const TeacherAssignmentsListPage = () => {
             <TeacherQuizletResultsModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {listError && <div className="text-danger small mb-2">{listError}</div>}
             {assignments.length === 0 && <div className="text-muted">Пока нет назначенных заданий</div>}
-            <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
+            <div className={`quizlet-assignment-list quizlet-assignment-list--teacher ${assignedStyles.list}`}>
                 {visibleAssignments.map((item) => (
                     <div key={item.assignment.id} className="card quizlet-assignment-card">
                         <div className="card-body quizlet-assignment-card__body">
                             <div className="quizlet-assignment-card__header">
                                 <div className="quizlet-assignment-card__main">
+                                    <AssignmentCardBadge kind="quizlet" />
                                     <div className="quizlet-assignment-card__heading">
                                         <div className="quizlet-assignment-card__title fw-semibold">
                                             {item.assignment.title}
@@ -69,9 +74,7 @@ const TeacherAssignmentsListPage = () => {
                                         >
                                             Слов: {item.assignment.max_words}
                                         </span>
-                                        <span className="quizlet-assignment-pill small">
-                                            {getAssignmentModeLabel(item.assignment)}
-                                        </span>
+                                        <QuizletModeTags mode={item.assignment} />
                                     </div>
                                     <div className="quizlet-assignment-card__meta small text-muted mt-1">
                                         Назначено: {formatDateTime(item.assignment.created_at)}
@@ -111,6 +114,44 @@ const TeacherAssignmentsListPage = () => {
                                         ))}
                                 </div>
                             </div>
+                            {(item.subgroups.length > 0 ||
+                                item.targets.some((target) => target.personal_subgroups.length > 0)) && (
+                                <div className="quizlet-assignment-card__dictionaries quizlet-assignment-target-row__dictionaries">
+                                    {item.subgroups.map((subgroup) => (
+                                        <Link
+                                            key={`shared-${subgroup.id}`}
+                                            className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
+                                            to={teacherQuizletPaths.topic(subgroup.id)}
+                                        >
+                                            {subgroup.title}
+                                        </Link>
+                                    ))}
+                                    {item.targets.flatMap((target) =>
+                                        target.personal_subgroups.map((subgroup) =>
+                                            target.student ? (
+                                                <Link
+                                                    key={`personal-${target.id}-${subgroup.id}`}
+                                                    className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
+                                                    to={teacherQuizletPaths.studentTopic(
+                                                        target.student.id,
+                                                        subgroup.id,
+                                                    )}
+                                                    title={`Личный словарь: ${target.student.nickname}`}
+                                                >
+                                                    {subgroup.title}
+                                                </Link>
+                                            ) : (
+                                                <span
+                                                    key={`personal-${target.id}-${subgroup.id}`}
+                                                    className="quizlet-assignment-pill"
+                                                >
+                                                    {subgroup.title}
+                                                </span>
+                                            ),
+                                        ),
+                                    )}
+                                </div>
+                            )}
                             {item.targets.length > 0 && (
                                 <div className="quizlet-assignment-targets small">
                                     {item.targets.map((target) => {
@@ -162,48 +203,14 @@ const TeacherAssignmentsListPage = () => {
                                                         <span className="text-muted">
                                                             {` (${target.student?.name ?? "unknown"})`}
                                                         </span>
-                                                        <span
-                                                            className={`quizlet-assignment-target-row__status ${statusLabel.className}`}
-                                                        >
-                                                            {statusLabel.text}
-                                                        </span>
+                                                        {target.status !== "completed" && (
+                                                            <span
+                                                                className={`quizlet-assignment-target-row__status ${statusLabel.className}`}
+                                                            >
+                                                                {statusLabel.text}
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    {(item.subgroups.length > 0 ||
-                                                        target.personal_subgroups.length > 0) && (
-                                                        <div className="quizlet-assignment-target-row__dictionaries">
-                                                            {item.subgroups.map((subgroup) => (
-                                                                <Link
-                                                                    key={`shared-${subgroup.id}`}
-                                                                    className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
-                                                                    to={teacherQuizletPaths.topic(subgroup.id)}
-                                                                >
-                                                                    {subgroup.title}
-                                                                </Link>
-                                                            ))}
-                                                            {target.personal_subgroups.map((subgroup) =>
-                                                                target.student ? (
-                                                                    <Link
-                                                                        key={`personal-${subgroup.id}`}
-                                                                        className="quizlet-assignment-pill quizlet-assignment-dictionary-link"
-                                                                        to={teacherQuizletPaths.studentTopic(
-                                                                            target.student.id,
-                                                                            subgroup.id,
-                                                                        )}
-                                                                        title="Личный словарь ученика"
-                                                                    >
-                                                                        {subgroup.title}
-                                                                    </Link>
-                                                                ) : (
-                                                                    <span
-                                                                        key={`personal-${subgroup.id}`}
-                                                                        className="quizlet-assignment-pill"
-                                                                    >
-                                                                        {subgroup.title}
-                                                                    </span>
-                                                                ),
-                                                            )}
-                                                        </div>
-                                                    )}
                                                     {target.status === "completed" && target.result && (
                                                         <AssignmentResultTags
                                                             mistakes={target.result.incorrect_answers}

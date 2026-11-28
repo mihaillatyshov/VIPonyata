@@ -103,6 +103,7 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
         "./TrainingResults.module.css": { default: {} },
     });
     const { default: Mistakes } = load("../src/components/Quizlet/QuizletWritingMistakes.tsx", {
+        "./drawingModel": load("../src/components/Quizlet/drawingModel.ts"),
         "./shared/QuizletMistakeCount": mistakeCount,
         "./shared/useExpandableMistakes": expandable,
         "./writingComparison": comparison,
@@ -131,11 +132,19 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
         "./shared/TrainingResults.module.css": { default: {} },
         "./shared/useExpandableMistakes": expandable,
     });
-    const drawing = renderToStaticMarkup(React.createElement(Results, {
-        quizType: "drawing", drawingMode: "kanji_kana", words: [word],
-    }));
-    assert.match(drawing.replace(/<[^>]+>/g, ""), /Правильный ответТвой ответПереводКандзи/);
-    assert.match(drawing.replace(/<[^>]+>/g, ""), /食べるたべたесть食べる/);
+    for (const drawingMode of ["kanji_kana", "kanji_translation", "kana_kanji", "kana_translation"]) {
+        const drawing = renderToStaticMarkup(React.createElement(Results, {
+            quizType: "drawing", drawingMode, words: [word],
+        }));
+        const plainDrawing = drawing.replace(/<[^>]+>/g, "");
+        if (drawingMode === "kanji_kana" || drawingMode === "kanji_translation") {
+            assert.match(plainDrawing, /Правильный ответТвой ответПереводКана/);
+            assert.match(plainDrawing, /食べるたべたестьたべる/);
+        } else {
+            assert.match(plainDrawing, /Правильный ответТвой ответПереводКандзи/);
+            assert.match(plainDrawing, /たべるたべたесть食べる/);
+        }
+    }
     for (const quizType of ["flashcards", "pair"]) {
         const output = renderToStaticMarkup(React.createElement(Results, { quizType, words: [word] }));
         assert.match(output.replace(/<[^>]+>/g, ""), /КандзиКанаПеревод/);

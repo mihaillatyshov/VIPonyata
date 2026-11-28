@@ -1,6 +1,7 @@
 import type { KeyboardEventHandler } from "react";
 import { useNavigate } from "react-router-dom";
 
+import QuizletModeTags from "components/Quizlet/shared/QuizletModeTags";
 import { TStudentNotification, TStudentNotificationCustom } from "models/TNotification";
 
 const hasLink = (item: TStudentNotification): item is TStudentNotificationCustom => {
@@ -367,6 +368,11 @@ const ItemContent = ({ item, closeModal }: ItemContentProps) => {
                     </div>
                     <div className="notification__item-title-block">
                         <div className="notification__item-title">{notificationTitle}</div>
+                        {item.type === "quizlet_assignment" && item.quizlet_assignment ? (
+                            <div className="d-flex flex-wrap gap-1">
+                                <QuizletModeTags mode={item.quizlet_assignment} />
+                            </div>
+                        ) : null}
                         <div className="notification__item-subtitle">
                             <span>{notificationSubtitle}</span>
                         </div>

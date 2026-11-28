@@ -4,11 +4,14 @@ import { Link } from "react-router-dom";
 import { assessmentAssignmentsQuery } from "api/assessmentAssignments";
 import Loading from "components/Common/Loading";
 import PageTitle from "components/Common/PageTitle";
+import AssignmentCardBadge from "components/Quizlet/shared/AssignmentCardBadge";
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 import { formatDateTime } from "components/Tasks/Teacher/tasksUtils";
 
 import { useQuery } from "@tanstack/react-query";
+
+import assignedStyles from "components/Quizlet/shared/AssignedWork.module.css";
 
 import "components/Quizlet/QuizletShared.css";
 
@@ -34,7 +37,9 @@ const TeacherAssignedTestsPage = () => {
                 ) : (
                     <div className="quizlet-main-container quizlet-main-container--plain">
                         {cards.length === 0 && <div className="text-muted">Пока нет назначенных тестов</div>}
-                        <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
+                        <div
+                            className={`quizlet-assignment-list quizlet-assignment-list--teacher ${assignedStyles.list} ${assignedStyles.tests}`}
+                        >
                             {cards.slice(0, visibleCount).map(({ item, target }) => {
                                 const attempt = target.latest_try;
                                 const durationSeconds = attempt?.completed_at
@@ -50,7 +55,7 @@ const TeacherAssignedTestsPage = () => {
                                 return (
                                     <div
                                         key={`${item.id}-${target.student.id}`}
-                                        className={`card quizlet-assignment-card ${styles.card} ${resultUrl ? styles.completedCard : ""}`}
+                                        className="card quizlet-assignment-card"
                                     >
                                         {resultUrl && (
                                             <Link
@@ -62,6 +67,7 @@ const TeacherAssignedTestsPage = () => {
                                         <div className="card-body quizlet-assignment-card__body">
                                             <div className="quizlet-assignment-card__header">
                                                 <div className="quizlet-assignment-card__main">
+                                                    <AssignmentCardBadge kind="tests" />
                                                     <div className="quizlet-assignment-card__heading">
                                                         <div className="quizlet-assignment-card__title fw-semibold">
                                                             Тест: {item.lesson.name}

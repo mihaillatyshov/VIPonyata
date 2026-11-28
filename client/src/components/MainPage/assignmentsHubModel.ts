@@ -1,4 +1,5 @@
 import { TStudentHub, TStudentQuizletAssignmentRecord } from "api/notifications";
+import type { QuizletModeDetails } from "components/Quizlet/shared/quizletTagLabels";
 import { studentQuizletPaths } from "components/Quizlet/Student/studentQuizletRoutes";
 import { TStudentNotificationActivity } from "models/TNotification";
 import { TQuizletAssignment } from "models/TQuizlet";
@@ -19,6 +20,7 @@ export interface THubAssignmentItem {
     assignedAt?: string | null;
     startedAt?: string | null;
     quizType?: TQuizletAssignment["quiz_type"];
+    quizletMode?: QuizletModeDetails;
     translationDirection?: TQuizletAssignment["translation_direction"];
     dictionaries?: Array<{ title: string; path: string }>;
     totalWords?: number | null;
@@ -165,6 +167,7 @@ export const buildAssignmentsHubViewModel = ({
                 sortDate: item.target.assigned_at,
                 assignedAt: item.target.assigned_at,
                 quizType: item.assignment.quiz_type,
+                quizletMode: item.assignment,
                 translationDirection: item.assignment.translation_direction,
                 dictionaries: getAssignmentDictionaries(item),
                 totalWords: item.assignment.max_words,
@@ -186,6 +189,7 @@ export const buildAssignmentsHubViewModel = ({
                     buttonLabel: "Повторить",
                     dictionaries: getAssignmentDictionaries(record),
                     quizType: session.quiz_type,
+                    quizletMode: session,
                     totalWords: session.total_words,
                     status: "completed",
                     kind: "quizlet_assignment",
@@ -212,6 +216,7 @@ export const buildAssignmentsHubViewModel = ({
                 buttonLabel: "Повторить",
                 sessionId: item.result!.session_id,
                 quizType: item.assignment.quiz_type,
+                quizletMode: item.assignment,
                 totalWords: item.assignment.max_words,
                 dictionaries: getAssignmentDictionaries(item),
                 status: "completed",

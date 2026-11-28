@@ -1,3 +1,4 @@
+import type { TQuizletDrawingMode, TQuizletPairMode, TQuizletWritingMode } from "./TQuizlet";
 import { TUserData } from "./TUser";
 
 export type TTeacherHistoryStatus = "completed" | "started";
@@ -26,6 +27,9 @@ export interface TTeacherHistoryEvent {
     session_id?: number | null;
     student: TTeacherHistoryStudent;
     quiz_type?: string;
+    pair_mode?: TQuizletPairMode | null;
+    writing_mode?: TQuizletWritingMode | null;
+    drawing_mode?: TQuizletDrawingMode | null;
     translation_direction?: "jp_to_ru" | "ru_to_jp" | string;
     total_words?: number | null;
     topic_titles?: string[];

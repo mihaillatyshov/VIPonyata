@@ -111,12 +111,8 @@ const getStartDateTime = (item: TTeacherNotificationWithActivity) => {
     return splitDateTime(startDatetime);
 };
 
-/** Заголовок карточки; у задания Quizlet — с числом выданных слов: «Повторение N4 (24)». */
+/** Заголовок карточки; количество слов показывается отдельным тегом. */
 const getNotificationTitle = (item: TTeacherNotificationWithActivity): string => {
-    if (isQuizletNotification(item) && item.activity_try.total_words !== undefined) {
-        return `${item.lesson.name} (${item.activity_try.total_words})`;
-    }
-
     return item.lesson.name;
 };
 
@@ -276,8 +272,15 @@ const ItemContent = ({ item, closeModal, onShowMistakes }: ItemContentProps) => 
     const activityItem = item;
     const typeMeta = TEACHER_ACTIVITY_TYPE_META[isQuizletNotification(activityItem) ? "quizlet" : activityItem.type];
     const quizletTags = isQuizletNotification(activityItem)
-        ? getQuizletTags(activityItem.activity_try.quiz_type, activityItem.activity_try.translation_direction)
+        ? getQuizletTags(
+              activityItem.activity_try.quiz_type,
+              activityItem.activity_try.translation_direction,
+              activityItem.activity_try,
+          )
         : [];
+    if (isQuizletNotification(activityItem) && activityItem.activity_try.total_words !== undefined) {
+        quizletTags.unshift(`Слов: ${activityItem.activity_try.total_words}`);
+    }
     if (activityItem.type === "quizlet_session") {
         quizletTags.unshift(activityItem.activity_try.is_assignment_retry ? "Повтор задания" : "Самостоятельно");
     }

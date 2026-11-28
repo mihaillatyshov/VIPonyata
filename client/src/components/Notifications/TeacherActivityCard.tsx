@@ -1,5 +1,7 @@
 import type { KeyboardEventHandler } from "react";
 
+import { QuizletTag } from "components/Quizlet/shared/QuizletModeTags";
+
 import { TeacherActivityMetric, TeacherActivityTypeMeta } from "./teacherActivity";
 
 /** Общая карточка действия ученика: уведомления учителя и страница истории (teacher/history). */
@@ -56,9 +58,7 @@ const TeacherActivityCard = ({
                             <span>{typeMeta.label}</span>
                         </div>
                         {tags.map((tag) => (
-                            <div key={tag} className="notification__item-badge">
-                                <span>{tag}</span>
-                            </div>
+                            <QuizletTag key={tag} label={tag} />
                         ))}
                         {state ? <span className="notification__item-state">{state}</span> : null}
                     </div>

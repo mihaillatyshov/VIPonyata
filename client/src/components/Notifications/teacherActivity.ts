@@ -1,4 +1,4 @@
-import { TQuizletQuizType } from "models/TQuizlet";
+import { getQuizletModeTags, QuizletModeDetails } from "components/Quizlet/shared/quizletTagLabels";
 
 /** Данные для карточки действия ученика (TeacherActivityCard): уведомления учителя и teacher/history. */
 
@@ -29,18 +29,6 @@ export const TEACHER_ACTIVITY_TYPE_META = {
     dictionary: { label: "Словарь", iconClass: "bi-journal-text", toneClass: "notification__item--dictionary" },
 } satisfies Record<string, TeacherActivityTypeMeta>;
 
-const QUIZLET_MODE_LABELS: Record<TQuizletQuizType, string> = {
-    flashcards: "Карточки",
-    pair: "Пары",
-    writing: "Вспомни и напечатай",
-    drawing: "Нарисуй",
-};
-
-const DIRECTION_LABELS: Record<string, string> = {
-    jp_to_ru: "jp → ru",
-    ru_to_jp: "ru → jp",
-};
-
 export const splitDateTime = (datetime?: string | null) => {
     if (!datetime) {
         return { date: "-", time: "-" };
@@ -51,16 +39,9 @@ export const splitDateTime = (datetime?: string | null) => {
     return { date, time };
 };
 
-/** Теги задания Quizlet: режим и направление перевода (у пар направления нет). */
-export const getQuizletTags = (quizType?: string | null, direction?: string | null): string[] => {
-    if (!quizType) {
-        return [];
-    }
-
-    const tags = [QUIZLET_MODE_LABELS[quizType as TQuizletQuizType] ?? quizType];
-    if (quizType !== "pair" && direction && DIRECTION_LABELS[direction]) {
-        tags.push(DIRECTION_LABELS[direction]);
-    }
-
-    return tags;
-};
+/** Отдельные теги режима и направления, общие с назначенными заданиями. */
+export const getQuizletTags = (
+    quizType?: string | null,
+    direction?: string | null,
+    modes: QuizletModeDetails = {},
+): string[] => getQuizletModeTags({ ...modes, quiz_type: quizType, translation_direction: direction });

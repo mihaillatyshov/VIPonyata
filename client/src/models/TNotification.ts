@@ -2,7 +2,7 @@ import { TAssessmentTry } from "./Activity/Try/TAssessmentTry";
 import { TLexisTry } from "./Activity/Try/TLexisTry";
 import { TCourse } from "./TCourse";
 import { TLesson } from "./TLesson";
-import { TQuizletQuizType } from "./TQuizlet";
+import { TQuizletDrawingMode, TQuizletPairMode, TQuizletQuizType, TQuizletWritingMode } from "./TQuizlet";
 import { TUserData } from "./TUser";
 
 type TNotificationAssessmentType = Pick<TAssessmentTry, "id" | "base_id" | "start_datetime" | "end_datetime"> & {
@@ -21,6 +21,9 @@ type TNotificationQuizletType = TNotificationAssessmentType & {
     // Необязательны: старый сервер их не присылает.
     total_words?: number;
     quiz_type?: TQuizletQuizType;
+    pair_mode?: TQuizletPairMode | null;
+    writing_mode?: TQuizletWritingMode | null;
+    drawing_mode?: TQuizletDrawingMode | null;
     translation_direction?: "jp_to_ru" | "ru_to_jp";
 };
 
@@ -82,6 +85,11 @@ interface TStudentNotificationQuizletAssignment {
     quizlet_assignment?: {
         id: number;
         title: string;
+        quiz_type?: TQuizletQuizType;
+        pair_mode?: TQuizletPairMode | null;
+        writing_mode?: TQuizletWritingMode | null;
+        drawing_mode?: TQuizletDrawingMode | null;
+        translation_direction?: "jp_to_ru" | "ru_to_jp";
     };
 }
 

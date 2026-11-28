@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { cancelHomeworkAssignmentTarget, tasksKeys, THomeworkAssignmentListItem, TTasksLessonOption } from "api/tasks";
+import AssignmentCardBadge from "components/Quizlet/shared/AssignmentCardBadge";
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import AssignmentStatus from "components/Quizlet/shared/AssignmentStatus";
 
@@ -14,6 +15,8 @@ import {
     getHomeworkAssignmentTypeLabels,
     getHomeworkTargetStatusLabel,
 } from "./tasksUtils";
+
+import assignedStyles from "components/Quizlet/shared/AssignedWork.module.css";
 
 const HISTORY_PAGE_SIZE = 15;
 
@@ -48,7 +51,9 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
     return (
         <div className="d-flex flex-column gap-3">
             {cards.length === 0 ? <div className="text-muted">Пока нет назначенных заданий</div> : null}
-            <div className="quizlet-assignment-list quizlet-assignment-list--teacher">
+            <div
+                className={`quizlet-assignment-list quizlet-assignment-list--teacher ${assignedStyles.list} ${assignedStyles.tasks}`}
+            >
                 {visibleCards.map(({ item, target }) => {
                     const taskTypeLabels = getHomeworkAssignmentTypeLabels(item.tasks);
                     const lessonLabels = getHomeworkAssignmentLessonLabels(item.tasks, lessons);
@@ -68,10 +73,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                         : null;
 
                     return (
-                        <div
-                            key={`${item.assignment.id}-${target.id}`}
-                            className={`card quizlet-assignment-card ${resultId !== undefined ? styles.completedCard : ""}`}
-                        >
+                        <div key={`${item.assignment.id}-${target.id}`} className="card quizlet-assignment-card">
                             {resultId !== undefined && (
                                 <Link
                                     to={`/tasks/tries/${resultId}`}
@@ -82,6 +84,7 @@ const TasksHistoryList = ({ assignments, lessons, onError }: TasksHistoryListPro
                             <div className="card-body quizlet-assignment-card__body">
                                 <div className="quizlet-assignment-card__header">
                                     <div className="quizlet-assignment-card__main">
+                                        <AssignmentCardBadge kind="tasks" />
                                         <div className="quizlet-assignment-card__title fw-semibold">
                                             {item.assignment.title}
                                         </div>

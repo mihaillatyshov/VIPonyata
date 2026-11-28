@@ -1,6 +1,5 @@
 import type { TQuizletDrawingMode, TQuizletQuizType, TQuizletSessionWord } from "models/TQuizlet";
 
-import { getDrawingFields } from "./drawingModel";
 import QuizletWritingMistakes from "./QuizletWritingMistakes";
 import { getQuizletResultsStats } from "./sessionResultsModel";
 import QuizletMistakeCount from "./shared/QuizletMistakeCount";
@@ -45,15 +44,9 @@ const QuizletSessionResults = ({
                 stats.retry.length > 0 &&
                 (quizType === "writing" || quizType === "drawing" ? (
                     <QuizletWritingMistakes
-                        words={
-                            quizType === "drawing"
-                                ? stats.retry.map((word) => ({
-                                      ...word,
-                                      word_jp: getDrawingFields(word, drawingMode).target,
-                                  }))
-                                : stats.retry
-                        }
+                        words={stats.retry}
                         drawing={quizType === "drawing"}
+                        drawingMode={drawingMode}
                     />
                 ) : (
                     <div className={styles.mistakes}>

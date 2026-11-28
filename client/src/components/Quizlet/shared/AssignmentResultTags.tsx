@@ -8,19 +8,29 @@ interface AssignmentResultTagsProps {
 }
 
 const AssignmentResultTags = ({ mistakes, durationSeconds, completedAt }: AssignmentResultTagsProps) => (
-    <div className="d-flex flex-wrap gap-1 mt-2">
-        <span className="quizlet-assignment-pill">Ошибок: {mistakes ?? "—"}</span>
-        <span className="quizlet-assignment-pill" title="Время выполнения">
-            <i className="bi bi-clock me-1" aria-hidden="true" />
-            <span className="visually-hidden">Время выполнения: </span>
-            {durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds >= 0
-                ? formatDuration(durationSeconds)
-                : "—"}
+    <div className="assignment-results">
+        <span className="assignment-result">
+            <i className="bi bi-exclamation-circle" aria-hidden="true" />
+            <span>
+                <span className="assignment-result-label">Ошибок</span>
+                {mistakes ?? "—"}
+            </span>
         </span>
-        <span className="quizlet-assignment-pill" title="Дата завершения">
-            <i className="bi bi-calendar-event me-1" aria-hidden="true" />
-            <span className="visually-hidden">Завершено: </span>
-            {formatDateTime(completedAt)}
+        <span className="assignment-result" title="Время выполнения">
+            <i className="bi bi-clock" aria-hidden="true" />
+            <span>
+                <span className="assignment-result-label">Время выполнения</span>
+                {durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds >= 0
+                    ? formatDuration(durationSeconds)
+                    : "—"}
+            </span>
+        </span>
+        <span className="assignment-result" title="Дата завершения">
+            <i className="bi bi-calendar-event" aria-hidden="true" />
+            <span>
+                <span className="assignment-result-label">Завершено</span>
+                {formatDateTime(completedAt)}
+            </span>
         </span>
     </div>
 );

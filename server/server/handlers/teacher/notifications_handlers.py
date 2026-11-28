@@ -105,6 +105,9 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
                 "elapsed_seconds": quizlet_session.elapsed_seconds,
                 "total_words": quizlet_session.total_words,
                 "quiz_type": quizlet_session.quiz_type,
+                "pair_mode": quizlet_session.pair_mode,
+                "writing_mode": quizlet_session.writing_mode,
+                "drawing_mode": quizlet_session.drawing_mode,
                 "translation_direction": quizlet_session.translation_direction,
                 "is_assignment_retry": quizlet_session.assignment_id is not None,
             }
@@ -134,6 +137,9 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
                 "elapsed_seconds": assignment_result.elapsed_seconds,
                 "total_words": assignment_result.total_words,
                 "quiz_type": quizlet_assignment.quiz_type,
+                "pair_mode": quizlet_assignment.pair_mode,
+                "writing_mode": quizlet_assignment.writing_mode,
+                "drawing_mode": quizlet_assignment.drawing_mode,
                 "translation_direction": quizlet_assignment.translation_direction,
             }
             item_data["activity_try_id"] = assignment_result.id
