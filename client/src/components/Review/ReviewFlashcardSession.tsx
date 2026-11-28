@@ -197,7 +197,7 @@ const ReviewFlashcardSession = ({
                 <TrainingSessionHeader
                     incorrectAnswers={getTrainingIncorrectAnswers(session)}
                     elapsedSeconds={elapsedSeconds}
-                    currentPosition={Math.max(1, session.initialWordIds.length - session.queue.length + 1)}
+                    completedWords={session.initialWordIds.length - session.queue.length}
                     totalWords={session.initialWordIds.length}
                     onFinishTraining={onFinish}
                 />

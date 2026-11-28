@@ -333,7 +333,6 @@ const FlashcardExercise = ({
     const charDisplay = getWordChar(currentWord);
     const shouldShowKanaHint = showHints && hasValidKanaHint(currentWord);
     const kanaHint = currentWord.word_jp.trim();
-    const currentPosition = unresolvedCount > 0 ? totalWords - unresolvedCount + 1 : totalWords;
     const revealedText = direction === "jp_to_ru" ? currentWord.ru : charDisplay;
     const shouldShowSpeechButton = direction === "jp_to_ru" || isFlipped;
     const swipeProgress = Math.min(Math.abs(swipeOffsetX) / SWIPE_THRESHOLD_PX, 1);
@@ -384,7 +383,7 @@ const FlashcardExercise = ({
                 <TrainingSessionHeader
                     incorrectAnswers={incorrectAnswers}
                     elapsedSeconds={elapsedSeconds}
-                    currentPosition={currentPosition}
+                    completedWords={totalWords - unresolvedCount}
                     totalWords={totalWords}
                     onFinishTraining={onFinishTraining}
                 />

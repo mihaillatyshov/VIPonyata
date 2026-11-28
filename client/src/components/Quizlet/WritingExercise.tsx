@@ -260,7 +260,8 @@ const WritingExercise = ({
         }
     };
 
-    const currentPosition = unresolvedCount > 0 ? totalWords - unresolvedCount + 1 : totalWords;
+    // The last failed word has no queued repeat; its local correction closes it for progress.
+    const completedWords = totalWords - unresolvedCount + (feedback?.isLastWord && correctionAccepted ? 1 : 0);
     const stateClass = feedback === null ? "" : feedback.is_correct ? "is-correct" : "is-incorrect";
     const inputClass = retryFailed ? "is-incorrect" : correctionAccepted || feedback?.is_correct ? "is-correct" : "";
 
@@ -358,7 +359,7 @@ const WritingExercise = ({
                 <TrainingSessionHeader
                     incorrectAnswers={incorrectAnswers}
                     elapsedSeconds={elapsedSeconds}
-                    currentPosition={currentPosition}
+                    completedWords={completedWords}
                     totalWords={totalWords}
                     onFinishTraining={onFinishTraining}
                 />

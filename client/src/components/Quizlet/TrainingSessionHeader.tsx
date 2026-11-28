@@ -3,48 +3,45 @@ import "./TrainingSessionHeader.css";
 interface TrainingSessionHeaderProps {
     incorrectAnswers: number;
     elapsedSeconds: number;
-    currentPosition: number;
+    completedWords: number;
     totalWords: number;
-    currentPage?: number;
-    totalPages?: number;
     onFinishTraining: () => void;
 }
 
 const TrainingSessionHeader = ({
-    incorrectAnswers,
-    currentPosition,
+    completedWords,
     totalWords,
-    currentPage,
-    totalPages,
     onFinishTraining,
 }: TrainingSessionHeaderProps) => {
-    const isPageMode = currentPage !== undefined && totalPages !== undefined && totalPages > 0;
-    const tooltipText = isPageMode ? `${currentPage} из ${totalPages} страниц` : undefined;
+    const completed = Math.max(0, Math.min(totalWords, completedWords));
+    const progressPercent = totalWords > 0 ? (completed / totalWords) * 100 : 0;
+    const progressText = `Закрыто слов: ${completed} из ${totalWords}`;
 
     return (
         <div className="flashcard-card-header">
-            <div className="flashcard-header-side flashcard-header-left">
-                <div className="flashcard-meta">
-                    <span className="flashcard-error-badge" title="Ошибки">
-                        <i className="bi bi-exclamation-circle" />
-                        <span>{incorrectAnswers}</span>
-                    </span>
-                </div>
-            </div>
-            <div className="flashcard-position">
-                {isPageMode ? (
-                    <span title={tooltipText}>
-                        {currentPage} / {totalPages}
-                    </span>
-                ) : (
-                    <>
-                        {Math.max(1, currentPosition)} / {totalWords}
-                    </>
-                )}
+            <div
+                className="training-word-progress"
+                role="progressbar"
+                aria-label="Прогресс упражнения"
+                aria-valuemin={0}
+                aria-valuemax={totalWords}
+                aria-valuenow={completed}
+                aria-valuetext={progressText}
+                title={progressText}
+            >
+                <span className="training-word-progress-track" aria-hidden="true">
+                    <span style={{ width: `${progressPercent}%` }} />
+                </span>
             </div>
             <div className="flashcard-header-side flashcard-header-right">
-                <button type="button" className="training-finish-btn" onClick={onFinishTraining}>
-                    Завершить
+                <button
+                    type="button"
+                    className="training-finish-btn"
+                    onClick={onFinishTraining}
+                    title="Завершить упражнение"
+                    aria-label="Завершить упражнение"
+                >
+                    <i className="bi bi-box-arrow-right" aria-hidden="true" />
                 </button>
             </div>
         </div>

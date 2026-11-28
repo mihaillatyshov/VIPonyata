@@ -10,7 +10,6 @@ import { getWritingPrompt } from "../writingModel";
 import QuizletDrawingExercise from "./QuizletDrawingExercise";
 import { QuizletSessionState } from "./useQuizletSession";
 
-const MATCHING_PAGE_SIZE = 12;
 const KNOWN_QUIZ_TYPES: TQuizletQuizType[] = ["pair", "flashcards", "writing", "drawing"];
 
 interface QuizletTrainingSessionProps {
@@ -21,20 +20,12 @@ interface QuizletTrainingSessionProps {
 
 /** Идущая тренировка (карточки, пары или «Вспомни и напечатай») либо её результаты. */
 const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSessionProps) => {
-    const matchingTotalPages = Math.max(1, Math.ceil(session.total_words / MATCHING_PAGE_SIZE));
-    const matchingCurrentPage = Math.min(
-        matchingTotalPages,
-        Math.floor(session.correct_answers / MATCHING_PAGE_SIZE) + 1,
-    );
-
     const header = (
         <TrainingSessionHeader
             incorrectAnswers={session.incorrect_answers}
             elapsedSeconds={state.liveElapsedSeconds}
-            currentPosition={session.correct_answers}
+            completedWords={session.total_words - state.unresolvedCount}
             totalWords={session.total_words}
-            currentPage={session.quiz_type === "pair" ? matchingCurrentPage : 1}
-            totalPages={session.quiz_type === "pair" ? matchingTotalPages : 1}
             onFinishTraining={state.endNow}
         />
     );
