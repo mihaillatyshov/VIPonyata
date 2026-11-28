@@ -84,7 +84,7 @@ const StudentQuizlet = () => {
     const quizletSession = useQuizletSession(() => refreshHub());
     const { session, closeSession } = quizletSession;
 
-    // Страница тренировки соответствует состоянию сессии: идёт — карточки/пары/«Пишем», завершена — результаты.
+    // Страница тренировки соответствует состоянию сессии: идёт — карточки/пары/«Вспомни и напечатай», завершена — результаты.
     useEffect(() => {
         if (session !== null) {
             if (session.is_finished && route.kind === "mode-selection") {

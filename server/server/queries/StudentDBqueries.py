@@ -1286,7 +1286,7 @@ def _get_quizlet_session_with_word(session, user_id: int, session_id: int,
 
 
 def _apply_quizlet_card_answer(session, quiz_session: QuizletSession, word: QuizletSessionWord, is_correct: bool):
-    """Ответ на карточку (флешкарточки, «Пишем»): слово уходит из очереди, ошибочное возвращается позже."""
+    """Ответ на карточку (флешкарточки, «Вспомни и напечатай»): слово уходит из очереди, ошибочное возвращается позже."""
     queue = _load_queue(quiz_session.queue_state)
     queue = [item for item in queue if item != word.id]
 
@@ -1318,7 +1318,7 @@ def mark_quizlet_writing_answer(user_id: int, session_id: int, data: QuizletWrit
     with DBsession.begin() as session:
         quiz_session, word = _get_quizlet_session_with_word(session, user_id, session_id, data.session_word_id)
         if quiz_session.quiz_type not in (QuizletSession.Type.WRITING, QuizletSession.Type.DRAWING):
-            raise InvalidAPIUsage("Сессия не в режиме «Пишем»", 400)
+            raise InvalidAPIUsage("Сессия не в режиме «Вспомни и напечатай»", 400)
         if quiz_session.is_finished:
             raise InvalidAPIUsage("Тренировка уже завершена", 400)
 

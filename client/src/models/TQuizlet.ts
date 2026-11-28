@@ -37,7 +37,7 @@ export interface TQuizletLesson {
     created_at: string;
 }
 
-/** «Пишем» — ввод каной с клавиатуры; «Нарисуй» — рукописный ответ. */
+/** «Вспомни и напечатай» — ввод каной с клавиатуры; «Нарисуй» — рукописный ответ. */
 export type TQuizletQuizType = "pair" | "flashcards" | "writing" | "drawing";
 
 export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation";

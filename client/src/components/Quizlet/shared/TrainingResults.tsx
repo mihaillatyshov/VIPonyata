@@ -97,12 +97,16 @@ export default function TrainingResults({
                 {details}
             </div>
             <div className={styles.actions}>
-                <button type="button" className={styles.secondary} disabled={skipped === 0} onClick={onRetryRemaining}>
-                    Повторить оставшееся ({skipped})
-                </button>
-                <button type="button" className={styles.primary} disabled={retryCount === 0} onClick={onRetryIncorrect}>
-                    Повторить ошибки ({retryCount})
-                </button>
+                {skipped > 0 && (
+                    <button type="button" className={styles.secondary} onClick={onRetryRemaining}>
+                        Повторить оставшееся ({skipped})
+                    </button>
+                )}
+                {retryCount > 0 && (
+                    <button type="button" className={styles.primary} onClick={onRetryIncorrect}>
+                        Повторить ошибки ({retryCount})
+                    </button>
+                )}
                 <div className={styles.bottomActions}>
                     <button type="button" className={styles.outline} onClick={onRetryAll}>
                         Повторить все

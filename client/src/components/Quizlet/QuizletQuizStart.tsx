@@ -12,6 +12,7 @@ import {
 
 import { isDrawingWordEligible } from "./drawingModel";
 import DrawingModeSelect from "./shared/DrawingModeSelect";
+import QuizletModeSelect from "./shared/QuizletModeSelect";
 
 import "./QuizletShared.css";
 
@@ -243,8 +244,8 @@ const QuizletQuizStart = ({
             drawing_mode: drawingMode,
             subgroup_ids: selectedTeacherSubgroups,
             user_subgroup_ids: selectedPersonalSubgroups,
-            show_hints: quizType === "drawing" ? false : showHints,
-            translation_direction: direction,
+            show_hints: quizType === "drawing" || quizType === "writing" ? false : showHints,
+            translation_direction: quizType === "drawing" || quizType === "writing" ? "ru_to_jp" : direction,
             max_words: selectedWordsCount,
             auto_speak_after_flip: quizType === "flashcards" ? autoSpeakAfterFlip : false,
         });
@@ -254,20 +255,15 @@ const QuizletQuizStart = ({
         <div className="quizlet-main-container">
             <h4 className="mb-3">Выбери упражнение</h4>
 
-            <button
-                type="button"
-                className={`w-100 text-start border rounded p-3 bg-white mb-2 ${quizType === "drawing" ? "border-primary shadow-sm" : "border-light"}`}
-                onClick={() => {
-                    setQuizType("drawing");
-                    setShowQuizTypeError(false);
-                }}
-            >
-                <div className="fw-semibold">
-                    <i className="bi bi-pencil me-2" />
-                    Нарисуй
-                </div>
-                <div className="small text-muted">Пиши от руки и исправляй ошибки.</div>
-            </button>
+            <div className="mb-3">
+                <QuizletModeSelect
+                    value={quizType}
+                    onChange={(value) => {
+                        setQuizType(value);
+                        setShowQuizTypeError(false);
+                    }}
+                />
+            </div>
             {quizType === "drawing" && (
                 <div className="mb-3">
                     <DrawingModeSelect value={drawingMode} onChange={setDrawingMode} />
@@ -276,89 +272,48 @@ const QuizletQuizStart = ({
                     )}
                 </div>
             )}
-
-            <div className="mb-3">
-                <div className="row g-2">
-                    <div className="col-12 col-md-6">
+            {quizType === "flashcards" && (
+                <div className="mb-3 border rounded p-2 bg-light">
+                    {/* <div className="small fw-semibold mb-2">Направление перевода</div> */}
+                    <div className="d-flex gap-2">
                         <button
                             type="button"
-                            className={`w-100 text-start border rounded p-3 bg-white ${
-                                quizType === "flashcards" ? "border-primary shadow-sm" : "border-light"
+                            className={`btn btn-sm ${
+                                direction === "jp_to_ru" ? "btn-primary" : "btn-outline-secondary"
                             }`}
-                            onClick={() => {
-                                setQuizType("flashcards");
-                                setShowQuizTypeError(false);
-                            }}
+                            onClick={() => setDirection("jp_to_ru")}
                         >
-                            <div className="d-flex align-items-center gap-2 mb-1">
-                                <i className="bi bi-card-text fs-4 text-primary" />
-                                <span className="fw-semibold">Карточки</span>
-                            </div>
-                            <div className="small text-muted">Классический формат карточек для запоминания.</div>
+                            jp → ru
                         </button>
-                        {quizType === "flashcards" && (
-                            <div className="mt-2 border rounded p-2 bg-light">
-                                {/* <div className="small fw-semibold mb-2">Направление перевода</div> */}
-                                <div className="d-flex gap-2">
-                                    <button
-                                        type="button"
-                                        className={`btn btn-sm ${
-                                            direction === "jp_to_ru" ? "btn-primary" : "btn-outline-secondary"
-                                        }`}
-                                        onClick={() => setDirection("jp_to_ru")}
-                                    >
-                                        jp → ru
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`btn btn-sm ${
-                                            direction === "ru_to_jp" ? "btn-primary" : "btn-outline-secondary"
-                                        }`}
-                                        onClick={() => setDirection("ru_to_jp")}
-                                    >
-                                        ru → jp
-                                    </button>
-                                </div>
-                                <div className="form-check quizlet-setup-check mt-3 mb-0">
-                                    <input
-                                        className="form-check-input"
-                                        id="quizletAutoSpeakAfterFlip"
-                                        type="checkbox"
-                                        checked={autoSpeakAfterFlip}
-                                        onChange={(e) => {
-                                            setAutoSpeakAfterFlip(e.target.checked);
-                                            e.target.blur();
-                                        }}
-                                    />
-                                    <label className="form-check-label" htmlFor="quizletAutoSpeakAfterFlip">
-                                        Озвучивать после переворота
-                                    </label>
-                                </div>
-                            </div>
-                        )}
+                        <button
+                            type="button"
+                            className={`btn btn-sm ${
+                                direction === "ru_to_jp" ? "btn-primary" : "btn-outline-secondary"
+                            }`}
+                            onClick={() => setDirection("ru_to_jp")}
+                        >
+                            ru → jp
+                        </button>
                     </div>
-                    <div className="col-12 col-md-6">
-                        <button
-                            type="button"
-                            className={`w-100 text-start border rounded p-3 bg-white ${
-                                quizType === "pair" ? "border-primary shadow-sm" : "border-light"
-                            }`}
-                            onClick={() => {
-                                setQuizType("pair");
-                                setShowQuizTypeError(false);
+                    <div className="form-check quizlet-setup-check mt-3 mb-0">
+                        <input
+                            className="form-check-input"
+                            id="quizletAutoSpeakAfterFlip"
+                            type="checkbox"
+                            checked={autoSpeakAfterFlip}
+                            onChange={(e) => {
+                                setAutoSpeakAfterFlip(e.target.checked);
+                                e.target.blur();
                             }}
-                        >
-                            <div className="d-flex align-items-center gap-2 mb-1">
-                                <i className="bi bi-grid-3x3-gap fs-4 text-primary" />
-                                <span className="fw-semibold">Пары</span>
-                            </div>
-                            <div className="small text-muted">Соединяй совпадающие пары как можно быстрее.</div>
-                        </button>
+                        />
+                        <label className="form-check-label" htmlFor="quizletAutoSpeakAfterFlip">
+                            Озвучивать после переворота
+                        </label>
                     </div>
                 </div>
-            </div>
+            )}
 
-            {quizType !== "drawing" && (
+            {quizType !== "drawing" && quizType !== "writing" && (
                 <div className="form-check quizlet-setup-check mb-3">
                     <input
                         className="form-check-input"

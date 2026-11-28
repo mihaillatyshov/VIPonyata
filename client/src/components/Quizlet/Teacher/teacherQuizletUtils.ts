@@ -77,7 +77,7 @@ export const getAssignmentModeLabel = (item: TQuizletAssignment) => {
     }
 
     if (item.quiz_type === "writing") {
-        return "Пишем (рус → хирагана)";
+        return "Вспомни и напечатай (рус → хирагана)";
     }
 
     if (item.quiz_type === "drawing") {

@@ -32,7 +32,7 @@ export const TEACHER_ACTIVITY_TYPE_META = {
 const QUIZLET_MODE_LABELS: Record<TQuizletQuizType, string> = {
     flashcards: "Карточки",
     pair: "Пары",
-    writing: "Пишем",
+    writing: "Вспомни и напечатай",
     drawing: "Нарисуй",
 };
 

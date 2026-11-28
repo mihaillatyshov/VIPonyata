@@ -38,7 +38,7 @@ def _get_quizlet_mode_label(quiz_type: str) -> str:
     if quiz_type == "flashcards":
         return "Флешкарточки"
     if quiz_type == "writing":
-        return "Пишем"
+        return "Вспомни и напечатай"
     return quiz_type
 
 

@@ -18,7 +18,7 @@ interface QuizletTrainingSessionProps {
     onFinish: () => void;
 }
 
-/** Идущая тренировка (карточки, пары или «Пишем») либо её результаты. */
+/** Идущая тренировка (карточки, пары или «Вспомни и напечатай») либо её результаты. */
 const QuizletTrainingSession = ({ session, state, onFinish }: QuizletTrainingSessionProps) => {
     const matchingTotalPages = Math.max(1, Math.ceil(session.total_words / MATCHING_PAGE_SIZE));
     const matchingCurrentPage = Math.min(

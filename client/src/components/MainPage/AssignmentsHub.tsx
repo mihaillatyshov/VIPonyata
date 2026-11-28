@@ -67,7 +67,7 @@ const formatAssignmentMode = (quizType?: THubAssignmentItem["quizType"]): string
         case "pair":
             return "Пары";
         case "writing":
-            return "Пишем";
+            return "Вспомни и напечатай";
         case "flashcards":
             return "Карточки";
         default:

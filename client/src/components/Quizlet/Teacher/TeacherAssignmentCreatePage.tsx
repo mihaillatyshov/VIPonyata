@@ -14,34 +14,9 @@ import { useMutation, useQueries, useQuery, useQueryClient, UseQueryResult } fro
 
 import { isDrawingWordEligible } from "../drawingModel";
 import DrawingModeSelect from "../shared/DrawingModeSelect";
+import QuizletModeSelect from "../shared/QuizletModeSelect";
 import { AssignmentFormAction, assignmentFormReducer, initialAssignmentFormState } from "./assignmentFormReducer";
 import { countWordsByGroup, countWordsBySubgroup } from "./teacherQuizletUtils";
-
-interface QuizTypeOptionProps {
-    isSelected: boolean;
-    icon: string;
-    title: string;
-    description: string;
-    onSelect: () => void;
-}
-
-const QuizTypeOption = ({ isSelected, icon, title, description, onSelect }: QuizTypeOptionProps) => (
-    <div className="col-12 col-md-4">
-        <button
-            type="button"
-            className={`w-100 text-start border rounded p-3 bg-white ${
-                isSelected ? "border-primary shadow-sm" : "border-light"
-            }`}
-            onClick={onSelect}
-        >
-            <div className="d-flex align-items-center gap-2 mb-1">
-                <i className={`bi ${icon} fs-4 text-primary`} />
-                <span className="fw-semibold">{title}</span>
-            </div>
-            <div className="small text-muted">{description}</div>
-        </button>
-    </div>
-);
 
 interface CatalogDictionaryPickerProps {
     catalog: TQuizletCatalog;
@@ -377,38 +352,10 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                         />
                     </div>
 
-                    <div>
-                        <div className="row g-2">
-                            <QuizTypeOption
-                                isSelected={isDrawing}
-                                icon="bi-pencil"
-                                title="Нарисуй"
-                                description="Ученик пишет от руки и исправляет ошибки."
-                                onSelect={() => dispatch({ type: "setQuizType", quizType: "drawing" })}
-                            />
-                            <QuizTypeOption
-                                isSelected={form.quizType === "flashcards"}
-                                icon="bi-card-text"
-                                title="Карточки"
-                                description="Классический формат карточек для запоминания."
-                                onSelect={() => dispatch({ type: "setQuizType", quizType: "flashcards" })}
-                            />
-                            <QuizTypeOption
-                                isSelected={form.quizType === "pair"}
-                                icon="bi-grid-3x3-gap"
-                                title="Пары"
-                                description="Соединяй совпадающие пары как можно быстрее."
-                                onSelect={() => dispatch({ type: "setQuizType", quizType: "pair" })}
-                            />
-                            <QuizTypeOption
-                                isSelected={isWriting}
-                                icon="bi-keyboard"
-                                title="Пишем"
-                                description="Ученик пишет слово хираганой."
-                                onSelect={() => dispatch({ type: "setQuizType", quizType: "writing" })}
-                            />
-                        </div>
-                    </div>
+                    <QuizletModeSelect
+                        value={form.quizType}
+                        onChange={(quizType) => dispatch({ type: "setQuizType", quizType })}
+                    />
 
                     {isDrawing ? (
                         <DrawingModeSelect
