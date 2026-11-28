@@ -26,6 +26,7 @@ test("all drawing modes select the requested target and prompt; incomplete words
         ["kanji_kana", "食べる", "たべる"],
         ["kana_translation", "たべる", "есть"],
         ["kanji_translation", "食べる", "есть"],
+        ["kana_kanji", "たべる", "食べる"],
     ]) {
         assert.equal(model.getDrawingFields(word, mode).target, target);
         assert.equal(model.getDrawingFields(word, mode).prompt, prompt);
@@ -35,6 +36,19 @@ test("all drawing modes select the requested target and prompt; incomplete words
     assert.equal(model.isDrawingWordEligible({ ...word, word_jp: "" }, "kanji_kana"), false);
     assert.equal(model.isDrawingWordEligible({ ...word, ru: " " }, "kanji_translation"), false);
     assert.equal(model.isDrawingWordEligible({ ...word, word_jp: "食べる" }, "kana_translation"), false);
+    assert.equal(model.isDrawingWordEligible({ ...word, char_jp: "たべる" }, "kana_kanji"), false);
+    assert.equal(model.isDrawingWordEligible({ ...word, word_jp: "" }, "kana_kanji"), false);
+});
+
+test("third drawing option asks for kanji from kana and selects the corresponding mode", () => {
+    const { default: Select } = load("../src/components/Quizlet/shared/DrawingModeSelect.tsx");
+    const html = renderToStaticMarkup(React.createElement(Select, { value: "kanji_kana", onChange() {} }));
+    const text = html.replace(/<[^>]+>/g, "");
+    assert.match(text, /ねこ→猫Написать кандзи по кане/);
+    assert.doesNotMatch(text, /Написать чтение кандзи/);
+    assert.match(html, /is-selected[^]*?checked=""[^]*?ねこ[^]*?猫/);
+    assert.equal(model.getDrawingFields(word, "kanji_kana").prompt, word.word_jp);
+    assert.equal(model.getDrawingFields(word, "kanji_kana").target, word.char_jp);
 });
 
 test("Quizlet uses the shared handwriting trainer with server answers and restores correction", () => {

@@ -1,6 +1,17 @@
+import { useId } from "react";
+
 import type { TQuizletDrawingMode } from "models/TQuizlet";
 
-import { DRAWING_MODE_LABELS } from "../drawingModel";
+const OPTIONS = [
+    {
+        mode: "kana_translation",
+        label: "Написать слово хираганой или катаканой по переводу",
+        prompt: "кошка",
+        answer: "ねこ",
+    },
+    { mode: "kanji_translation", label: "Написать слово кандзи по переводу", prompt: "кошка", answer: "猫" },
+    { mode: "kanji_kana", label: "Написать кандзи по кане", prompt: "ねこ", answer: "猫" },
+] as const;
 
 export default function DrawingModeSelect({
     value,
@@ -9,21 +20,35 @@ export default function DrawingModeSelect({
     value: TQuizletDrawingMode;
     onChange: (mode: TQuizletDrawingMode) => void;
 }) {
+    const name = useId();
     return (
-        <label className="d-block">
-            <span className="form-label d-block">Что писать и какое задание показывать</span>
-            <select
-                className="form-select"
-                value={value}
-                onChange={(event) => onChange(event.target.value as TQuizletDrawingMode)}
-            >
-                {Object.entries(DRAWING_MODE_LABELS).map(([mode, label]) => (
-                    <option key={mode} value={mode}>
-                        {label}
-                    </option>
-                ))}
-            </select>
-            <span className="form-text d-block">Слова без нужного написания или задания не участвуют.</span>
-        </label>
+        <div className="quizlet-drawing-mode" role="group" aria-labelledby={`${name}-title`}>
+            <div id={`${name}-title`} className="quizlet-drawing-mode-label">
+                <i className="bi bi-pencil text-primary" aria-hidden="true" />
+                Как будем тренировать письмо?
+            </div>
+            {OPTIONS.map(({ mode, label, prompt, answer }) => (
+                <label
+                    key={mode}
+                    className={`quizlet-drawing-mode-option ${value === mode ? "is-selected" : ""}`}
+                >
+                    <input
+                        type="radio"
+                        name={name}
+                        className="form-check-input"
+                        checked={value === mode}
+                        onChange={() => onChange(mode)}
+                    />
+                    <span className="quizlet-drawing-mode-example" aria-hidden="true">
+                        <span className="quizlet-drawing-mode-prompt" lang={mode === "kanji_kana" ? "ja" : "ru"}>
+                            {prompt}
+                        </span>
+                        <span>→</span>
+                        <span className="quizlet-drawing-mode-answer" lang="ja">{answer}</span>
+                    </span>
+                    <span className="quizlet-drawing-mode-description">{label}</span>
+                </label>
+            ))}
+        </div>
     );
 }

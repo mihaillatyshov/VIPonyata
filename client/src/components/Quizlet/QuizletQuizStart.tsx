@@ -51,7 +51,7 @@ const QuizletQuizStart = ({
     onStart,
 }: Props) => {
     const [quizType, setQuizType] = useState<TQuizletQuizType | null>(null);
-    const [drawingMode, setDrawingMode] = useState<TQuizletDrawingMode>("kanji_kana");
+    const [drawingMode, setDrawingMode] = useState<TQuizletDrawingMode>("kana_translation");
     const [showQuizTypeError, setShowQuizTypeError] = useState<boolean>(false);
     const [showDictionariesError, setShowDictionariesError] = useState<boolean>(false);
     const [showHints, setShowHints] = useState<boolean>(false);

@@ -34,7 +34,7 @@ export const initialAssignmentFormState: AssignmentFormState = {
     title: "",
     instruction: "переведи",
     quizType: "flashcards",
-    drawingMode: "kanji_kana",
+    drawingMode: "kana_translation",
     showHints: false,
     direction: "jp_to_ru",
     subgroupIds: [],

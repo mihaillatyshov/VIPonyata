@@ -40,7 +40,7 @@ export interface TQuizletLesson {
 /** «Вспомни и напечатай» — ввод каной с клавиатуры; «Нарисуй» — рукописный ответ. */
 export type TQuizletQuizType = "pair" | "flashcards" | "writing" | "drawing";
 
-export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation";
+export type TQuizletDrawingMode = "kanji_kana" | "kana_translation" | "kanji_translation" | "kana_kanji";
 
 export interface TQuizletSession {
     id: number;
