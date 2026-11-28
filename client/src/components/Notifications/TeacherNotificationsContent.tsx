@@ -7,6 +7,7 @@ import { TTeacherNotification, TTeacherNotificationWithActivity } from "models/T
 
 import { getQuizletTags, splitDateTime, TEACHER_ACTIVITY_TYPE_META, TeacherActivityMetric } from "./teacherActivity";
 import TeacherActivityCard from "./TeacherActivityCard";
+import activityStyles from "./TeacherActivityList.module.css";
 
 // const getTypeName = (item: TTeacherNotificationWithActivity) => {
 //     switch (item.type) {
@@ -226,9 +227,7 @@ const ItemContent = ({ item, closeModal, onShowMistakes }: ItemContentProps) => 
 
     if (isPlainMessage) {
         return (
-            <div
-                className={`notification__item notification__item--teacher notification__item--message ${item.viewed ? "viewed" : ""}`}
-            >
+            <div className="notification__item notification__item--teacher notification__item--message">
                 <div className="notification__item-main">
                     <div className="notification__item-header">
                         <div className="notification__item-title-group">
@@ -291,7 +290,6 @@ const ItemContent = ({ item, closeModal, onShowMistakes }: ItemContentProps) => 
             title={getNotificationTitle(activityItem)}
             studentLabel={`${activityItem.user.nickname} (${activityItem.user.name})`}
             metrics={getNotificationMetrics(activityItem)}
-            viewed={item.viewed}
             onOpen={isClickable ? handleClick : undefined}
         />
     );
@@ -305,15 +303,12 @@ interface TeacherNotificationsProps {
 const TeacherNotifications = ({ notifications, closeModal }: TeacherNotificationsProps) => {
     const [mistakesSessionId, setMistakesSessionId] = useState<number | null>(null);
     return (
-        <div className="d-flex flex-column gap-2">
+        <div className={activityStyles.list}>
             <TeacherQuizletResultsModal sessionId={mistakesSessionId} onHide={() => setMistakesSessionId(null)} />
             {notifications.map((item, i) => (
-                <ItemContent
-                    key={`${item.id}_${i}`}
-                    item={item}
-                    closeModal={closeModal}
-                    onShowMistakes={setMistakesSessionId}
-                />
+                <div key={`${item.id}_${i}`} className={activityStyles.card}>
+                    <ItemContent item={item} closeModal={closeModal} onShowMistakes={setMistakesSessionId} />
+                </div>
             ))}
         </div>
     );

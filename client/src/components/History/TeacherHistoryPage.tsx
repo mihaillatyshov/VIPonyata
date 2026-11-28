@@ -12,6 +12,7 @@ import {
     TeacherActivityTypeMeta,
 } from "components/Notifications/teacherActivity";
 import TeacherActivityCard from "components/Notifications/TeacherActivityCard";
+import activityStyles from "components/Notifications/TeacherActivityList.module.css";
 import { formatDuration } from "components/Quizlet/quizletUtils";
 import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { AjaxGet } from "libs/ServerAPI";
@@ -124,7 +125,7 @@ const HistoryItem = ({
     const sessionId = item.training_kind === "quizlet" ? item.session_id : null;
 
     return (
-        <div className={styles.historyCard}>
+        <div className={activityStyles.card}>
             <TeacherActivityCard
                 typeMeta={getTypeMeta(item)}
                 tags={
@@ -226,7 +227,7 @@ const TeacherHistoryPage = () => {
         }
 
         return (
-            <div className={styles.historyList}>
+            <div className={activityStyles.list}>
                 <TeacherQuizletResultsModal sessionId={resultsSessionId} onHide={() => setResultsSessionId(null)} />
                 {history.items.map((item) => (
                     <HistoryItem key={item.id} item={item} onShowQuizletResults={setResultsSessionId} />

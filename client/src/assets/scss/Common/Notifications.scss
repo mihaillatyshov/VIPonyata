@@ -20,6 +20,12 @@
         }
     }
 
+    &--teacher .modal-dialog {
+        // 620px card, 32px body padding, and 2px content border.
+        width: calc(620px + 32px + 2px);
+        max-width: calc(100vw - 1rem);
+    }
+
     .modal-content {
         min-height: auto;
         max-height: 82vh;

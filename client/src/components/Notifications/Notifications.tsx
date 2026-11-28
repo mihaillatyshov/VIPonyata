@@ -34,6 +34,7 @@ interface NotificationsProps {
 }
 
 const Notifications = ({ isShow, close }: NotificationsProps) => {
+    const user = useGetAuthorizedUserSafe();
     const unreadCount = useUnreadNotificationsCount();
     const markAllAsRead = useMarkAllNotificationsAsRead();
     const { items, loadStatus, hasMore, isLoadingMore, isLoadMoreError, loadMore } = useCursorPagedList<
@@ -89,7 +90,12 @@ const Notifications = ({ isShow, close }: NotificationsProps) => {
     };
 
     return (
-        <Modal size="xl" show={isShow} onHide={closeModal} className="notifications-modal">
+        <Modal
+            size="xl"
+            show={isShow}
+            onHide={closeModal}
+            className={`notifications-modal ${isTeacher(user.userData) ? "notifications-modal--teacher" : ""}`}
+        >
             <Modal.Header closeButton className="modal-bg">
                 <Modal.Title>Уведомления</Modal.Title>
             </Modal.Header>

@@ -1,0 +1,41 @@
+.list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.card {
+    width: min(100%, 620px);
+}
+
+/* Общее оформление карточек истории и уведомлений учителя. */
+.card :global(.notification__item-title) {
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+/* Показатели по 3 в строке: «Дата, Начало, Время» и «Ошибки, Верно, Пропущено». */
+.card :global(.notification__item-metrics) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card :global(.notification__item-metric-label) {
+    white-space: nowrap;
+}
+
+@media (max-width: 575px) {
+    .card :global(.notification__item-metric) {
+        gap: 0;
+        padding: 8px;
+    }
+
+    .card :global(.notification__item-metric-icon) {
+        display: none;
+    }
+
+    .card :global(.notification__item-metric-label) {
+        letter-spacing: 0;
+    }
+}
+

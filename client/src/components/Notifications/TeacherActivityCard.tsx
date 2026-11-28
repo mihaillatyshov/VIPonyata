@@ -14,7 +14,6 @@ interface TeacherActivityCardProps {
     /** Дополнительная строка под заголовком (темы словаря, действие). */
     details?: { iconClass: string; text: string } | null;
     metrics: TeacherActivityMetric[];
-    viewed?: boolean;
     onOpen?: () => void;
 }
 
@@ -26,7 +25,6 @@ const TeacherActivityCard = ({
     studentLabel,
     details,
     metrics,
-    viewed = false,
     onOpen,
 }: TeacherActivityCardProps) => {
     const isClickable = onOpen !== undefined;
@@ -44,7 +42,7 @@ const TeacherActivityCard = ({
 
     return (
         <div
-            className={`notification__item notification__item--teacher ${typeMeta.toneClass} ${viewed ? "viewed" : ""} ${isClickable ? "clickable" : ""}`}
+            className={`notification__item notification__item--teacher ${typeMeta.toneClass} ${isClickable ? "clickable" : ""}`}
             onClick={onOpen}
             onKeyDown={handleKeyDown}
             role={isClickable ? "button" : undefined}
