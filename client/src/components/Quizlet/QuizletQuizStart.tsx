@@ -15,6 +15,7 @@ import {
 import { isDrawingWordEligible } from "./drawingModel";
 import { isPairWordEligible } from "./pairModel";
 import DrawingModeSelect from "./shared/DrawingModeSelect";
+import FlashcardSettings from "./shared/FlashcardSettings";
 import PairModeSelect from "./shared/PairModeSelect";
 import QuizletModeSelect from "./shared/QuizletModeSelect";
 import WritingModeSelect from "./shared/WritingModeSelect";
@@ -310,47 +311,19 @@ const QuizletQuizStart = ({
                 </div>
             )}
             {quizType === "flashcards" && (
-                <div className="mb-3 border rounded p-2 bg-light">
-                    {/* <div className="small fw-semibold mb-2">Направление перевода</div> */}
-                    <div className="d-flex gap-2">
-                        <button
-                            type="button"
-                            className={`btn btn-sm ${
-                                direction === "jp_to_ru" ? "btn-primary" : "btn-outline-secondary"
-                            }`}
-                            onClick={() => setDirection("jp_to_ru")}
-                        >
-                            jp → ru
-                        </button>
-                        <button
-                            type="button"
-                            className={`btn btn-sm ${
-                                direction === "ru_to_jp" ? "btn-primary" : "btn-outline-secondary"
-                            }`}
-                            onClick={() => setDirection("ru_to_jp")}
-                        >
-                            ru → jp
-                        </button>
-                    </div>
-                    <div className="form-check quizlet-setup-check mt-3 mb-0">
-                        <input
-                            className="form-check-input"
-                            id="quizletAutoSpeakAfterFlip"
-                            type="checkbox"
-                            checked={autoSpeakAfterFlip}
-                            onChange={(e) => {
-                                setAutoSpeakAfterFlip(e.target.checked);
-                                e.target.blur();
-                            }}
-                        />
-                        <label className="form-check-label" htmlFor="quizletAutoSpeakAfterFlip">
-                            Озвучивать после переворота
-                        </label>
-                    </div>
+                <div className="mb-3">
+                    <FlashcardSettings
+                        direction={direction}
+                        onDirectionChange={setDirection}
+                        showHints={showHints}
+                        onShowHintsChange={setShowHints}
+                        autoSpeakAfterFlip={autoSpeakAfterFlip}
+                        onAutoSpeakAfterFlipChange={setAutoSpeakAfterFlip}
+                    />
                 </div>
             )}
 
-            {(quizType === "flashcards" || (quizType === "pair" && pairMode === "kanji_translation")) && (
+            {quizType === "pair" && pairMode === "kanji_translation" && (
                 <div className="form-check quizlet-setup-check mb-3">
                     <input
                         className="form-check-input"

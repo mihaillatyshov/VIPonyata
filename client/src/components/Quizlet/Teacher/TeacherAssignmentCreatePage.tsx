@@ -15,6 +15,7 @@ import { useMutation, useQueries, useQuery, useQueryClient, UseQueryResult } fro
 import { isDrawingWordEligible } from "../drawingModel";
 import { isPairWordEligible } from "../pairModel";
 import DrawingModeSelect from "../shared/DrawingModeSelect";
+import FlashcardSettings from "../shared/FlashcardSettings";
 import PairModeSelect from "../shared/PairModeSelect";
 import QuizletModeSelect from "../shared/QuizletModeSelect";
 import WritingModeSelect from "../shared/WritingModeSelect";
@@ -424,35 +425,12 @@ const TeacherAssignmentCreatePage = ({ catalog }: { catalog: TQuizletCatalog }) 
                             </div>
                         </>
                     ) : (
-                        <>
-                            <div className="col-12 col-md-4">
-                                <select
-                                    className="form-select"
-                                    value={form.direction}
-                                    onChange={(event) =>
-                                        dispatch({
-                                            type: "setDirection",
-                                            direction: event.target.value as "jp_to_ru" | "ru_to_jp",
-                                        })
-                                    }
-                                >
-                                    <option value="jp_to_ru">jp → ru</option>
-                                    <option value="ru_to_jp">ru → jp</option>
-                                </select>
-                            </div>
-
-                            <label className="form-check d-inline-flex align-items-center gap-2 mb-0">
-                                <input
-                                    className="form-check-input mt-0"
-                                    type="checkbox"
-                                    checked={form.showHints}
-                                    onChange={(event) =>
-                                        dispatch({ type: "setShowHints", showHints: event.target.checked })
-                                    }
-                                />
-                                <span className="form-check-label">Показывать чтения</span>
-                            </label>
-                        </>
+                        <FlashcardSettings
+                            direction={form.direction}
+                            onDirectionChange={(direction) => dispatch({ type: "setDirection", direction })}
+                            showHints={form.showHints}
+                            onShowHintsChange={(showHints) => dispatch({ type: "setShowHints", showHints })}
+                        />
                     )}
 
                     <CatalogDictionaryPicker
