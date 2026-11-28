@@ -39,6 +39,17 @@ test("empty and fully correct sessions have no words to retry", () => {
     }
 });
 
+test("unattempted words follow mistakes without changing the source order", () => {
+    const words = [
+        { id: 1, correct_attempts: 0, incorrect_attempts: 0 },
+        { id: 2, correct_attempts: 1, incorrect_attempts: 3 },
+        { id: 3, correct_attempts: 0, incorrect_attempts: 0, is_skipped: true },
+        { id: 4, correct_attempts: 0, incorrect_attempts: 2 },
+    ];
+    assert.equal(Array.from(getQuizletResultsStats(words).retry, (word) => word.id).join(","), "2,4,1,3");
+    assert.equal(words.map((word) => word.id).join(","), "1,2,3,4");
+});
+
 test("Quizlet results separate dictionary columns and retain entered writing answers", () => {
     const React = require("react");
     const { renderToStaticMarkup } = require("react-dom/server");
@@ -57,10 +68,14 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
         return exports;
     };
     const comparison = load("../src/components/Quizlet/writingComparison.ts");
+    const mistakeCount = load("../src/components/Quizlet/shared/QuizletMistakeCount.tsx", {
+        "./TrainingResults.module.css": { default: {} },
+    });
     const expandable = load("../src/components/Quizlet/shared/useExpandableMistakes.tsx", {
         "./TrainingResults.module.css": { default: {} },
     });
     const { default: Mistakes } = load("../src/components/Quizlet/QuizletWritingMistakes.tsx", {
+        "./shared/QuizletMistakeCount": mistakeCount,
         "./shared/useExpandableMistakes": expandable,
         "./writingComparison": comparison,
         "./shared/TrainingResults.module.css": { default: {} },
@@ -80,6 +95,7 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
     assert.match(plain, /たべるたべたесть食べる/);
 
     const { default: Results } = load("../src/components/Quizlet/QuizletSessionResults.tsx", {
+        "./shared/QuizletMistakeCount": mistakeCount,
         "./drawingModel": load("../src/components/Quizlet/drawingModel.ts"),
         "./QuizletWritingMistakes": { __esModule: true, default: Mistakes },
         "./sessionResultsModel": { getQuizletResultsStats },
@@ -100,6 +116,30 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
         assert.match(output.replace(/<[^>]+>/g, ""), /食べるたべるесть/);
     }
 
+    for (const quizType of ["flashcards", "pair", "writing", "drawing"]) {
+        const output = renderToStaticMarkup(React.createElement(Results, {
+            quizType,
+            words: [
+                { ...word, id: 3, correct_attempts: 0, incorrect_attempts: 0, is_skipped: true },
+                { ...word, incorrect_attempts: 5 },
+                { ...word, id: 2, incorrect_attempts: 2 },
+            ],
+        }));
+        const rows = Array.from(output.matchAll(/<tr>(.*?)<\/tr>/g), (match) => match[1]).slice(1);
+        assert.equal(rows.length, 3);
+        for (const [index, count] of [5, 2, 0].entries()) {
+            const firstCell = rows[index].match(/^<td[^>]*>(.*?)<\/td>/)[1];
+            assert.equal((firstCell.match(/bi-x-lg/g) ?? []).length, count, `${quizType}: word ${index + 1}`);
+            if (count > 0) {
+                assert.ok(firstCell.includes(`aria-label="Ошибок: ${count}"`));
+                assert.doesNotMatch(firstCell, /bi-dash-circle/);
+            } else {
+                assert.match(firstCell, /aria-label="Не выполнено"/);
+                assert.match(firstCell, /bi-dash-circle/);
+            }
+        }
+    }
+
     const many = renderToStaticMarkup(
         React.createElement(Mistakes, {
             words: Array.from({ length: 7 }, (_, index) => ({ ...word, id: index + 1 })),
@@ -112,7 +152,7 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
 
     for (const [answer, attempts, expected] of [
         [null, 1, "Ответ не сохранён"],
-        [null, 0, "Не выполнено"],
+        [null, 0, null],
         ["", 1, "Пустой ответ"],
     ]) {
         const output = renderToStaticMarkup(
@@ -120,7 +160,12 @@ test("Quizlet results separate dictionary columns and retain entered writing ans
                 words: [{ ...word, writing_answer: answer, correct_attempts: 0, incorrect_attempts: attempts }],
             }),
         );
-        assert.ok(output.includes(expected));
+        if (expected === null) {
+            const cells = Array.from(output.matchAll(/<td[^>]*>(.*?)<\/td>/g), (match) => match[1]);
+            assert.equal(cells[2], "");
+        } else {
+            assert.ok(output.includes(expected));
+        }
     }
 });
 

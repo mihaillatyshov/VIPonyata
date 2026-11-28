@@ -3,6 +3,7 @@ import type { TQuizletDrawingMode, TQuizletQuizType, TQuizletSessionWord } from 
 import { getDrawingFields } from "./drawingModel";
 import QuizletWritingMistakes from "./QuizletWritingMistakes";
 import { getQuizletResultsStats } from "./sessionResultsModel";
+import QuizletMistakeCount from "./shared/QuizletMistakeCount";
 import TrainingResults from "./shared/TrainingResults";
 import styles from "./shared/TrainingResults.module.css";
 import { useExpandableMistakes } from "./shared/useExpandableMistakes";
@@ -60,29 +61,21 @@ const QuizletSessionResults = ({
                         <table className={styles.dictionaryMistakes} aria-label="Ошибки и невыполненные задания">
                             <thead>
                                 <tr>
+                                    <th scope="col" className={styles.mistakeStatus}>
+                                        <span className="visually-hidden">Количество ошибок</span>
+                                    </th>
                                     <th scope="col">Кандзи</th>
                                     <th scope="col">Кана</th>
                                     <th scope="col">Перевод</th>
-                                    <th scope="col" className={styles.mistakeStatus}>
-                                        <span className="visually-hidden">Ошибка</span>
-                                    </th>
                                 </tr>
                             </thead>
                             <tbody id={bodyId}>
                                 {visibleItems.map((word) => (
                                     <tr key={word.id}>
+                                        <QuizletMistakeCount count={word.incorrect_attempts} />
                                         <td lang="ja">{word.char_jp || "—"}</td>
                                         <td lang="ja">{word.word_jp || "—"}</td>
                                         <td>{word.ru}</td>
-                                        <td className={styles.mistakeStatus}>
-                                            <span
-                                                className={styles.mistakeCross}
-                                                role="img"
-                                                aria-label={word.incorrect_attempts > 0 ? "Ошибка" : "Не выполнено"}
-                                            >
-                                                <i className="bi bi-x-lg" aria-hidden="true" />
-                                            </span>
-                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
