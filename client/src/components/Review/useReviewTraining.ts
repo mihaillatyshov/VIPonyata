@@ -163,10 +163,10 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
 
     const persistTrainingHistory = useCallback((entry: ReviewTrainingHistoryEntry) => {
         setTrainingHistory((prev) => {
-            const entries = dedupeReviewTrainingHistoryEntries([entry, ...prev.entries]).slice(
-                0,
-                REVIEW_TRAINING_HISTORY_LIMIT,
-            );
+            const entries = dedupeReviewTrainingHistoryEntries([
+                entry,
+                ...prev.entries.filter((item) => item.id !== entry.id),
+            ]).slice(0, REVIEW_TRAINING_HISTORY_LIMIT);
 
             try {
                 window.localStorage.setItem(REVIEW_TRAINING_HISTORY_STORAGE_KEY, JSON.stringify(entries));
@@ -177,7 +177,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
         });
     }, []);
 
-    const syncTrainingMemoryStates = (session: TrainingSession) => {
+    const syncTrainingMemoryStates = (session: TrainingSession, historyEntry: ReviewTrainingHistoryEntry) => {
         const results = session.initialWordIds
             .map((wordId) => {
                 const result = getTrainingResultForWord(session, wordId);
@@ -186,12 +186,21 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
             .filter((item): item is { word_id: number; result: ReviewTrainingResult } => item !== null);
 
         if (results.length === 0) {
+            persistTrainingHistory({ ...historyEntry, destinationCounts: { shaky: 0, passive: 0, active: 0 } });
             return;
         }
 
         saveReviewTrainingResults(results)
             .then((json) => {
                 updateCatalogWords(json.words);
+                const resultIds = new Set(results.map((result) => result.word_id));
+                const destinationCounts = { shaky: 0, passive: 0, active: 0 };
+                json.words
+                    .filter((word) => resultIds.has(word.id))
+                    .forEach((word) => {
+                        destinationCounts[word.status] += 1;
+                    });
+                persistTrainingHistory({ ...historyEntry, destinationCounts });
                 setMemoryStateError(null);
             })
             .catch(() => {
@@ -275,7 +284,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
         const summary = getTrainingResultSummary(finishedSession);
         const topicTitleById = new Map(topics.map((topic) => [topic.id, topic.title]));
 
-        persistTrainingHistory({
+        const historyEntry: ReviewTrainingHistoryEntry = {
             id: `${finishedSession.startedAt}_${Math.random().toString(36).slice(2, 10)}`,
             startedAt: finishedSession.startedAt,
             endedAt: finishedAt,
@@ -291,8 +300,9 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
             topicTitles: finishedSession.topicIds
                 .map((topicId) => topicTitleById.get(topicId))
                 .filter((topicTitle): topicTitle is string => Boolean(topicTitle)),
-        });
-        syncTrainingMemoryStates(finishedSession);
+        };
+        persistTrainingHistory(historyEntry);
+        syncTrainingMemoryStates(finishedSession, historyEntry);
         clearStoredActiveSession();
         setTrainingSession(finishedSession);
     };

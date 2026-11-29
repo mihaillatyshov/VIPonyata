@@ -47,7 +47,9 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
                 answer &&
                 Number.isInteger(answer.wordId) &&
                 typeof answer.answer === "string" &&
-                typeof answer.isCorrect === "boolean",
+                typeof answer.isCorrect === "boolean" &&
+                (answer.destinationStatus === undefined ||
+                    ["shaky", "passive", "active"].includes(answer.destinationStatus)),
         )
     ) {
         throw new Error("Invalid writing session");

@@ -60,10 +60,13 @@ export function useReviewWritingTraining(
                     [{ word_id: answer.wordId, result: answer.isCorrect ? "remember" : "forgot" }],
                     "drawing",
                 );
+                const updatedWord = json.words.find((word) => word.id === answer.wordId);
+                if (!updatedWord) throw new Error("Missing updated review word");
                 queryClient.setQueryData<TReviewCatalog>(reviewKeys.catalog(), (previous) =>
                     previous ? { ...previous, words: mergeUpdatedWords(previous.words, json.words) } : previous,
                 );
                 setMemoryStateError(null);
+                return updatedWord.status;
             } catch (error) {
                 setMemoryStateError("Не удалось обновить статус слова. Отправьте ответ ещё раз.");
                 throw error;

@@ -4,6 +4,7 @@ import HandwritingExercise from "components/Handwriting/HandwritingExercise";
 import { getHandwritingLanguage } from "components/Handwriting/languages";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
 import { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
+import type { TReviewWordStatus } from "models/TReview";
 
 import ReviewBlockResults from "../ReviewBlockResults";
 import {
@@ -21,7 +22,7 @@ import type { ReviewWritingProgress } from "./reviewWritingStorage";
 interface Props {
     initialProgress: ReviewWritingProgress;
     onProgress: (progress: ReviewWritingProgress) => void;
-    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<void>;
+    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<TReviewWordStatus>;
     onRestart: (words: ReviewWritingWord[]) => void;
     onSetup: () => void;
 }
@@ -166,14 +167,15 @@ export default function ReviewWritingSession({
                 const word = currentWord;
                 if (!word || word.id !== id) return null;
                 const correct = isWritingCorrectionCorrect(answer, word.word_jp, null);
+                let destinationStatus: TReviewWordStatus | undefined;
                 if (!answers.some((item) => item.wordId === id)) {
-                    await onFirstAnswer({ wordId: id, answer, isCorrect: correct });
+                    destinationStatus = await onFirstAnswer({ wordId: id, answer, isCorrect: correct });
                 }
                 setBlock((current) => answerReviewBlock(current, id, correct ? "remember" : "forgot", answer));
                 setAnswers((current) =>
                     current.some((item) => item.wordId === id)
                         ? current
-                        : [...current, { wordId: id, answer, isCorrect: correct }],
+                        : [...current, { wordId: id, answer, isCorrect: correct, destinationStatus }],
                 );
                 return {
                     is_correct: correct,

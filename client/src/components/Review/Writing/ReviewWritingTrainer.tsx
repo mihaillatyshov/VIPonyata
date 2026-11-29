@@ -1,5 +1,7 @@
 ﻿import { useState } from "react";
 
+import type { TReviewWordStatus } from "models/TReview";
+
 import { createReviewBlock, REVIEW_DRAWING_BLOCK_SIZE } from "../reviewBlocks";
 import { shuffleArray } from "../reviewTraining";
 import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
@@ -17,7 +19,7 @@ export default function ReviewWritingTrainer({
 }: {
     initialProgress: ReviewWritingProgress;
     onProgress: (progress: ReviewWritingProgress) => void;
-    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<void>;
+    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<TReviewWordStatus>;
     onBack: () => void;
 }) {
     const [progress, setProgress] = useState(initialProgress);

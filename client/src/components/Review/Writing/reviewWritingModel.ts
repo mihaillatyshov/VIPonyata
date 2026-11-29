@@ -4,7 +4,7 @@ import {
     normalizeWritingAnswer,
     shouldAutoRecognizeUnit,
 } from "components/Quizlet/writingComparison";
-import type { TReviewLanguage, TReviewWord } from "models/TReview";
+import type { TReviewLanguage, TReviewWord, TReviewWordStatus } from "models/TReview";
 
 import type { ReviewTrainingHistoryEntry } from "../ReviewTrainingHistory";
 import type { ReviewWritingProgress } from "./reviewWritingStorage";
@@ -14,6 +14,7 @@ export interface ReviewWritingAnswer {
     wordId: number;
     answer: string;
     isCorrect: boolean;
+    destinationStatus?: TReviewWordStatus;
 }
 
 // Use the first dictionary variant for the length hint; recognition never sees it.
@@ -85,6 +86,16 @@ export function getReviewWritingHistoryEntry(
     endedAt = Date.now(),
 ): ReviewTrainingHistoryEntry {
     const stats = getReviewWritingStats(progress.words, progress.answers);
+    const answers = [...new Map(progress.answers.map((answer) => [answer.wordId, answer])).values()];
+    const destinationCounts = answers.every((answer) => answer.destinationStatus !== undefined)
+        ? answers.reduce(
+              (counts, answer) => {
+                  counts[answer.destinationStatus!] += 1;
+                  return counts;
+              },
+              { shaky: 0, passive: 0, active: 0 },
+          )
+        : undefined;
     return {
         id: `drawing_${progress.startedAt}`,
         mode: "drawing",
@@ -100,5 +111,6 @@ export function getReviewWritingHistoryEntry(
         partialCount: 0,
         forgotCount: stats.incorrect,
         topicTitles: topics.filter((topic) => progress.topicIds.includes(topic.id)).map((topic) => topic.title),
+        destinationCounts,
     };
 }

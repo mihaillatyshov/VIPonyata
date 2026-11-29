@@ -345,6 +345,13 @@ export const isReviewTrainingHistoryEntry = (value: unknown): value is ReviewTra
         typeof entry.easyCount === "number" &&
         typeof entry.partialCount === "number" &&
         typeof entry.forgotCount === "number" &&
+        (entry.destinationCounts === undefined ||
+            (entry.destinationCounts !== null &&
+                typeof entry.destinationCounts === "object" &&
+                ["shaky", "passive", "active"].every((status) => {
+                    const count = entry.destinationCounts![status as TReviewWordStatus];
+                    return Number.isInteger(count) && count >= 0;
+                }))) &&
         Array.isArray(entry.topicTitles) &&
         entry.topicTitles.every((item) => typeof item === "string")
     );

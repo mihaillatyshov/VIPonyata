@@ -1,0 +1,75 @@
+.title {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.list:global(.quizlet-assignment-list) {
+    --assigned-accent: #7d6acf;
+    --assigned-strong: #5848a9;
+    --assigned-soft: rgba(125, 106, 207, 0.14);
+}
+
+.card {
+    cursor: pointer;
+    text-align: left;
+}
+
+.card:focus-visible {
+    outline: 2px solid var(--assigned-accent);
+    outline-offset: 3px;
+}
+
+.chevron {
+    flex-shrink: 0;
+    padding: 6px;
+    color: var(--assigned-strong);
+}
+
+.progress {
+    --review-status-background: #eef1f4;
+    margin-top: 12px;
+}
+
+.legend {
+    flex-wrap: wrap;
+}
+
+.progressTitle {
+    margin-bottom: 10px;
+    color: #60707d;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #808080;
+}
+
+.details {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(45, 58, 70, 0.1);
+}
+
+.detailTitle {
+    color: #233241;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.topics {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

@@ -261,6 +261,25 @@ test("drawing history retains first-attempt errors, skipped words, topics and du
     assert.deepEqual(Array.from(entry.topicTitles), ["Japanese", "Korean"]);
 });
 
+test("drawing history snapshots destination statuses and leaves legacy destinations unknown", () => {
+    const progress = {
+        ...writingProgress(),
+        words: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }],
+        answers: [
+            { wordId: 1, answer: "a", isCorrect: true, destinationStatus: "passive" },
+            { wordId: 2, answer: "b", isCorrect: true, destinationStatus: "active" },
+            { wordId: 3, answer: "c", isCorrect: false, destinationStatus: "shaky" },
+        ],
+    };
+    const entry = getReviewWritingHistoryEntry(progress, [], 5000);
+    assert.deepEqual(JSON.parse(JSON.stringify(entry.destinationCounts)), { shaky: 1, passive: 1, active: 1 });
+    assert.equal(entry.skippedWords, 1);
+    progress.answers[0].destinationStatus = "active";
+    assert.equal(entry.destinationCounts.passive, 1);
+    delete progress.answers[0].destinationStatus;
+    assert.equal(getReviewWritingHistoryEntry(progress, [], 5000).destinationCounts, undefined);
+});
+
 test("Japanese kana recognize automatically while kanji wait for confirmation, including mixed words", () => {
     assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("食べる", "ja")), [false, true, true]);
     assert.deepEqual(Array.from(getReviewWritingAutoRecognizeSlots("カタカナ", "ja")), [true, true, true, true]);
