@@ -49,6 +49,8 @@ def _normalize_review_word_memory_state(word: ReviewWord):
 
 def _apply_review_training_result(word: ReviewWord, result: str):
     current_index = _get_review_word_state_index(word.status, word.stage)
+    if result == "remember" and current_index == len(REVIEW_WORD_STAGE_FLOW) - 1:
+        word.is_frozen = True
     next_index = max(0, min(len(REVIEW_WORD_STAGE_FLOW) - 1, current_index + REVIEW_WORD_SESSION_RESULT_STEP[result]))
     word.status, word.stage = REVIEW_WORD_STAGE_FLOW[next_index]
 

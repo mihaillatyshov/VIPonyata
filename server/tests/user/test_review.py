@@ -1,5 +1,7 @@
 import datetime
 
+import pytest
+
 from server.common import DBsession
 from server.models.db_models import ReviewDictionary, ReviewTopic, ReviewWord, User
 from server.models.review import ReviewDictionaryCreateReq, ReviewTrainingSessionResultsReq, ReviewTrainingSessionResultReq, ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq
@@ -100,6 +102,35 @@ def test_apply_review_training_session_results_moves_word_states(create_db):
     assert (updated_by_id[word_ids[0]].status, updated_by_id[word_ids[0]].stage) == (ReviewWord.Status.PASSIVE, 1)
     assert (updated_by_id[word_ids[1]].status, updated_by_id[word_ids[1]].stage) == (ReviewWord.Status.PASSIVE, 2)
     assert (updated_by_id[word_ids[2]].status, updated_by_id[word_ids[2]].stage) == (ReviewWord.Status.PASSIVE, 3)
+
+
+@pytest.mark.parametrize("stage,result,expected_stage,expected_frozen", [
+    (2, "remember", 3, False),
+    (3, "remember", 3, True),
+    (3, "partial", 3, False),
+    (3, "forgot", 2, False),
+])
+def test_active_word_freezes_only_on_remember_at_stage_three(create_db, stage, result, expected_stage, expected_frozen):
+    topic_id = _create_review_owner(create_db)
+
+    with DBsession.begin() as session:
+        word = ReviewWord(topic_id=topic_id, word_jp="word", ru="translation",
+                          status=ReviewWord.Status.ACTIVE, stage=stage, is_frozen=False)
+        session.add(word)
+        session.flush()
+        word_id = word.id
+
+    updated_word, = ReviewDBqueries.apply_review_training_session_results(
+        1,
+        ReviewTrainingSessionResultsReq(results=[ReviewTrainingSessionResultReq(word_id=word_id, result=result)]),
+    )
+
+    assert updated_word.status == ReviewWord.Status.ACTIVE
+    assert updated_word.stage == expected_stage
+    assert updated_word.is_frozen is expected_frozen
+
+    saved_word = next(word for word in ReviewDBqueries.get_review_catalog(1)["words"] if word["id"] == word_id)
+    assert saved_word["is_frozen"] is expected_frozen
 
 
 def test_update_review_word_memory_state_toggles_freeze_flag(create_db):
