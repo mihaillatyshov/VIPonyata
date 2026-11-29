@@ -6,6 +6,13 @@ import { TReviewWord } from "models/TReview";
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import {
+    answerReviewBlock,
+    createReviewBlock,
+    hasNextReviewBlock,
+    nextReviewBlock,
+    REVIEW_CARD_BLOCK_SIZE,
+} from "./reviewBlocks";
 import { ReviewSetupState } from "./reviewSetupReducer";
 import {
     dedupeReviewTrainingHistoryEntries,
@@ -13,7 +20,6 @@ import {
     getTrainingIncorrectAnswers,
     getTrainingResultForWord,
     getTrainingResultSummary,
-    insertWordLater,
     isReviewTrainingHistoryEntry,
     isTrainingSessionValue,
     mergeUpdatedWords,
@@ -211,11 +217,13 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
 
         stopSpeaking();
         setMemoryStateError(null);
+        const block = createReviewBlock(shuffleArray(selectedWordIds), REVIEW_CARD_BLOCK_SIZE);
         setTrainingSession({
             allWordIds: [...(allWordIds ?? selectedWordIds)],
             initialWordIds: [...selectedWordIds],
             topicIds: [...sessionTopicIds],
-            queue: shuffleArray(selectedWordIds),
+            queue: block.wordIds,
+            block,
             openedWordIds: [],
             mode,
             direction: setup.direction,
@@ -340,18 +348,26 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
             ...trainingSession.assessments,
             [currentWordId]: { ...currentAssessment, [grade]: currentAssessment[grade] + 1 },
         };
-        // «Не помню» и «частично» возвращают слово в очередь позже.
-        const nextQueue =
-            grade === "remember" ? queueWithoutCurrent : insertWordLater(queueWithoutCurrent, currentWordId, 1);
+        const block = answerReviewBlock(trainingSession.block!, currentWordId, grade);
+        const nextQueue = queueWithoutCurrent;
+        const elapsedSeconds = Math.floor((Date.now() - trainingSession.startedAt) / 1000);
 
-        if (nextQueue.length === 0) {
-            finalizeTrainingSession(trainingSession, nextQueue, nextAssessments);
+        if (nextQueue.length === 0 && !hasNextReviewBlock(block)) {
+            finalizeTrainingSession({ ...trainingSession, block }, nextQueue, nextAssessments);
             return;
         }
 
         setTrainingSession((prev) =>
-            prev === null ? prev : { ...prev, queue: nextQueue, assessments: nextAssessments },
+            prev === null ? prev : { ...prev, queue: nextQueue, assessments: nextAssessments, block, elapsedSeconds },
         );
+    };
+
+    const continueNextBlock = () => {
+        if (!trainingSession?.block || trainingSession.isFinished || trainingSession.queue.length > 0) return;
+        const elapsedSeconds = Math.floor((Date.now() - trainingSession.startedAt) / 1000);
+        const block = nextReviewBlock(trainingSession.block, REVIEW_CARD_BLOCK_SIZE, elapsedSeconds);
+        if (!block.wordIds.length) return;
+        setTrainingSession({ ...trainingSession, block, queue: block.wordIds, elapsedSeconds });
     };
 
     const resetTraining = () => {
@@ -417,6 +433,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
         finishSavedTraining,
         revealCurrentWord,
         answerCurrentWord,
+        continueNextBlock,
         resetTraining,
         repeatAll,
         repeatForgotten,

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { TReviewCatalog } from "api/review";
 
+import { createReviewBlock, REVIEW_DRAWING_BLOCK_SIZE } from "../reviewBlocks";
 import { shuffleArray } from "../reviewTraining";
 import type { ReviewWritingWord } from "./reviewWritingModel";
 import {
@@ -38,8 +39,14 @@ export function useReviewWritingTraining(catalog: TReviewCatalog) {
     }, []);
     const start = (words: ReviewWritingWord[], topicIds: number[]) => {
         if (!words.length) return;
+        const shuffledWords = shuffleArray(words);
         const progress: ReviewWritingProgress = {
-            words: shuffleArray(words),
+            words: shuffledWords,
+            block: createReviewBlock(
+                shuffledWords.map((word) => word.id),
+                REVIEW_DRAWING_BLOCK_SIZE,
+            ),
+            blockComplete: false,
             topicIds,
             index: 0,
             answers: [],

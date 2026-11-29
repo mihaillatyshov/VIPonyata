@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 
+import { createReviewBlock, REVIEW_DRAWING_BLOCK_SIZE } from "../reviewBlocks";
 import { shuffleArray } from "../reviewTraining";
 import type { ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingSession from "./ReviewWritingSession";
@@ -20,9 +21,15 @@ export default function ReviewWritingTrainer({
     const [progress, setProgress] = useState(initialProgress);
     const [run, setRun] = useState(0);
     const start = (items: ReviewWritingWord[]) => {
+        const words = shuffleArray(items);
         const next = {
             ...initialProgress,
-            words: shuffleArray(items),
+            words,
+            block: createReviewBlock(
+                words.map((word) => word.id),
+                REVIEW_DRAWING_BLOCK_SIZE,
+            ),
+            blockComplete: false,
             index: 0,
             answers: [],
             startedAt: Date.now(),

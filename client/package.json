@@ -41,7 +41,8 @@
         "build": "vite build",
         "preview": "vite preview --port 3000",
         "test:handwriting": "node --test scripts/handwritingRecognition.test.cjs scripts/japaneseRecognition.test.cjs scripts/handwritingKana.test.cjs",
-        "test:review-writing": "node --test scripts/reviewWriting.test.cjs"
+        "test:review-writing": "node --test scripts/reviewWriting.test.cjs",
+        "test:review-blocks": "node --test scripts/reviewBlocks.test.cjs"
     },
     "browserslist": {
         "production": [

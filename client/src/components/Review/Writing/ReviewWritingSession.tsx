@@ -5,6 +5,15 @@ import { getHandwritingLanguage } from "components/Handwriting/languages";
 import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison";
 import { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
 
+import ReviewBlockResults from "../ReviewBlockResults";
+import {
+    answerReviewBlock,
+    createReviewBlock,
+    hasNextReviewBlock,
+    nextReviewBlock,
+    REVIEW_DRAWING_BLOCK_SIZE,
+} from "../reviewBlocks";
+import ReviewWritingMistakes from "./ReviewWritingMistakes";
 import { type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
 import type { ReviewWritingProgress } from "./reviewWritingStorage";
@@ -25,6 +34,17 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
     const [elapsed, setElapsed] = useState(initialProgress.elapsed);
     const [exercise, setExercise] = useState(initialProgress.exercise);
     const [draft, setDraft] = useState(initialProgress.draft);
+    const [block, setBlock] = useState(
+        () =>
+            initialProgress.block ??
+            createReviewBlock(
+                words.map((word) => word.id),
+                REVIEW_DRAWING_BLOCK_SIZE,
+            ),
+    );
+    const [blockComplete, setBlockComplete] = useState(initialProgress.blockComplete ?? false);
+    const blockWords = block.wordIds.map((id) => words.find((word) => word.id === id)!);
+    const currentWord = blockWords[index];
     const saveExercise = useCallback((snapshot: WritingExerciseSnapshot) => setExercise(snapshot), []);
     const saveDraft = useCallback((snapshot: NonNullable<ReviewWritingProgress["draft"]>) => setDraft(snapshot), []);
     const currentElapsed = useCallback(
@@ -35,12 +55,25 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
         setElapsed(currentElapsed());
         setFinished(true);
     }, [currentElapsed]);
+    const completeBlock = () => {
+        setElapsed(currentElapsed());
+        setBlockComplete(true);
+        if (!hasNextReviewBlock(block)) setFinished(true);
+    };
+    const continueBlock = () => {
+        const next = nextReviewBlock(block, REVIEW_DRAWING_BLOCK_SIZE, currentElapsed());
+        setBlock(next);
+        setIndex(0);
+        setBlockComplete(false);
+        setExercise(undefined);
+        setDraft(undefined);
+    };
 
     useEffect(() => {
-        if (finished) return;
+        if (finished || blockComplete) return;
         const timer = window.setInterval(() => setElapsed(currentElapsed()), 1000);
         return () => window.clearInterval(timer);
-    }, [currentElapsed, finished]);
+    }, [currentElapsed, finished, blockComplete]);
 
     useEffect(() => {
         onProgress({
@@ -49,11 +82,25 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
             answers,
             elapsed,
             finished,
+            block,
+            blockComplete,
             exercise:
-                exercise?.lastAnsweredId == null || exercise.lastAnsweredId === words[index].id ? exercise : undefined,
-            draft: draft?.wordId === words[index].id ? draft : undefined,
+                exercise?.lastAnsweredId == null || exercise.lastAnsweredId === currentWord.id ? exercise : undefined,
+            draft: draft?.wordId === currentWord.id ? draft : undefined,
         });
-    }, [index, answers, elapsed, finished, exercise, draft, words, initialProgress, onProgress]);
+    }, [
+        index,
+        answers,
+        elapsed,
+        finished,
+        exercise,
+        draft,
+        block,
+        blockComplete,
+        currentWord.id,
+        initialProgress,
+        onProgress,
+    ]);
 
     if (finished) {
         return (
@@ -67,30 +114,52 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
         );
     }
 
-    const language = getHandwritingLanguage(words[index].language)!;
+    if (blockComplete) {
+        const blockAnswers = block.answers.map((answer) => ({
+            wordId: answer.wordId,
+            answer: answer.answer ?? "",
+            isCorrect: answer.result === "remember",
+        }));
+        const mistakes = blockWords.filter((word) => block.retryWordIds.includes(word.id));
+        return (
+            <ReviewBlockResults
+                block={block}
+                drawing
+                elapsed={Math.max(0, elapsed - block.startedElapsed)}
+                details={mistakes.length > 0 && <ReviewWritingMistakes words={mistakes} answers={blockAnswers} />}
+                onContinue={continueBlock}
+                onFinish={finish}
+            />
+        );
+    }
+
+    const language = getHandwritingLanguage(currentWord.language)!;
+    const isInitialWord = block.number === (initialProgress.block?.number ?? 1) && index === initialProgress.index;
     return (
         <HandwritingExercise
-            key={language.id}
-            initialSnapshot={index === initialProgress.index ? initialProgress.exercise : undefined}
-            initialDraft={index === initialProgress.index ? initialProgress.draft : undefined}
+            key={`${block.number}:${language.id}`}
+            initialSnapshot={isInitialWord ? initialProgress.exercise : undefined}
+            initialDraft={isInitialWord ? initialProgress.draft : undefined}
             onSnapshot={saveExercise}
             onDraft={saveDraft}
             instruction={null}
-            words={words.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
-            queue={words.slice(index).map((word) => word.id)}
-            totalWords={words.length}
-            unresolvedCount={words.length - index}
+            words={blockWords.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
+            queue={blockWords.slice(index).map((word) => word.id)}
+            totalWords={blockWords.length}
+            showWordCounter
+            unresolvedCount={blockWords.length - index}
             targets={Object.fromEntries(words.map((word) => [word.id, word.word_jp]))}
             language={language}
             elapsedSeconds={elapsed}
-            incorrectAnswers={answers.filter((answer) => !answer.isCorrect).length}
-            onComplete={finish}
+            incorrectAnswers={block.retryWordIds.length}
+            onComplete={completeBlock}
             onFinishTraining={finish}
             onAdvance={() => setIndex((value) => value + 1)}
             onAnswer={async (id, answer) => {
-                const word = words[index];
+                const word = currentWord;
                 if (!word || word.id !== id) return null;
                 const correct = isWritingCorrectionCorrect(answer, word.word_jp, null);
+                setBlock((current) => answerReviewBlock(current, id, correct ? "remember" : "forgot", answer));
                 setAnswers((current) =>
                     current.some((item) => item.wordId === id)
                         ? current
@@ -100,7 +169,7 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
                     is_correct: correct,
                     word_jp: word.word_jp,
                     char_jp: null,
-                    isLastWord: index === words.length - 1,
+                    isLastWord: index === blockWords.length - 1,
                 };
             }}
         />

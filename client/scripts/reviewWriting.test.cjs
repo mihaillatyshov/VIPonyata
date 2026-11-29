@@ -29,6 +29,7 @@ const load = (path, imports = {}, globals = {}) => {
     return exports;
 };
 const comparison = load("../src/components/Quizlet/writingComparison.ts");
+const blocks = load("../src/components/Review/reviewBlocks.ts");
 const {
     getReviewWritingWords,
     getSelectedReviewWritingWords,
@@ -43,6 +44,7 @@ const { readKoreanUnit, readJapaneseUnit } = load("../src/components/Handwriting
 
 const storageModel = load("../src/components/Review/Writing/reviewWritingStorage.ts", {
     "./reviewWritingModel": { getSelectedReviewWritingWords },
+    "../reviewBlocks": blocks,
 });
 
 const writingCatalog = () => ({
@@ -164,6 +166,7 @@ test("writing uses Continue/Finish after reload and keeps the active run usable 
                     },
                 },
                 "../reviewTraining": { shuffleArray: (words) => [...words] },
+                "../reviewBlocks": blocks,
                 "./reviewWritingStorage": storageModel,
             },
             { localStorage },
@@ -240,7 +243,7 @@ test("writing uses the shared topic selection and inherits each dictionary's lan
 });
 
 test("Writing selects a mode without starting; the existing Start button launches it and topics persist", () => {
-    const training = load("../src/components/Review/reviewTraining.ts");
+    const training = load("../src/components/Review/reviewTraining.ts", { "./reviewBlocks": blocks });
     const { initialReviewSetupState, reviewSetupReducer } = load("../src/components/Review/reviewSetupReducer.ts", {
         "./reviewTraining": training,
     });
@@ -278,7 +281,16 @@ test("Writing selects a mode without starting; the existing Start button launche
         if (Array.isArray(tree)) return tree.map(textContent).join("");
         return textContent(tree.props?.children);
     };
-    const button = (tree, label) => nodes(tree).find((node) => node.type === "button" && textContent(node) === label);
+    const button = (tree, label) =>
+        nodes(tree).find(
+            (node) =>
+                node.type === "button" &&
+                (textContent(node) === label ||
+                    nodes(node.props.children).some(
+                        (child) =>
+                            child.props?.className === "quizlet-exercise-mode-title" && textContent(child) === label,
+                    )),
+        );
     button(render(), "Нарисуй").props.onClick();
     assert.equal(starts, 0);
     assert.equal(setup.writing, true);

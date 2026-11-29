@@ -2,6 +2,14 @@ import { TReviewCatalog, TReviewTrainingResult } from "api/review";
 import { ReviewTrainingHistoryEntry } from "components/Review/ReviewTrainingHistory";
 import { TReviewLanguage, TReviewTopic, TReviewWord, TReviewWordStatus } from "models/TReview";
 
+import {
+    createReviewBlock,
+    nextReviewBlock,
+    REVIEW_CARD_BLOCK_SIZE,
+    sanitizeReviewBlock,
+    type ReviewBlock,
+} from "./reviewBlocks";
+
 export const getReviewWordLanguage = (
     word: Pick<TReviewWord, "topic_id">,
     catalog: TReviewCatalog,
@@ -28,6 +36,7 @@ export interface TrainingSession {
     startedAt: number;
     elapsedSeconds: number;
     isFinished: boolean;
+    block?: ReviewBlock;
 }
 
 export type ReviewTrainingMode = "topics" | "random" | "smart_random";
@@ -254,7 +263,7 @@ export const sanitizeTrainingSession = (
 
     const initialWordIds = value.initialWordIds.filter((wordId) => validWordIds.has(wordId));
     const allWordIds = value.allWordIds.filter((wordId) => validWordIds.has(wordId));
-    const queue = value.queue.filter((wordId) => validWordIds.has(wordId));
+    let queue = value.queue.filter((wordId) => validWordIds.has(wordId));
     const openedWordIds = value.openedWordIds.filter((wordId) => validWordIds.has(wordId));
     const topicIds = value.topicIds.filter((topicId) => validTopicIds.has(topicId));
     const assessments = Object.fromEntries(
@@ -263,7 +272,15 @@ export const sanitizeTrainingSession = (
         }),
     ) as Record<number, TrainingAssessment>;
 
-    if (initialWordIds.length === 0 || (!value.isFinished && queue.length === 0)) {
+    let block = value.block
+        ? sanitizeReviewBlock(value.block, new Set(initialWordIds), REVIEW_CARD_BLOCK_SIZE)
+        : createReviewBlock(queue, REVIEW_CARD_BLOCK_SIZE, 1, value.elapsedSeconds);
+    if (block.wordIds.length === 0 && block.remainingWordIds.length > 0) {
+        block = nextReviewBlock(block, REVIEW_CARD_BLOCK_SIZE, value.elapsedSeconds);
+    }
+    queue = block.wordIds.filter((id) => !block.answers.some((answer) => answer.wordId === id));
+
+    if (initialWordIds.length === 0 || (!value.isFinished && block.wordIds.length === 0)) {
         return null;
     }
 
@@ -275,6 +292,7 @@ export const sanitizeTrainingSession = (
         queue,
         openedWordIds,
         assessments,
+        block,
     };
 };
 

@@ -5,17 +5,20 @@ interface TrainingSessionHeaderProps {
     elapsedSeconds: number;
     completedWords: number;
     totalWords: number;
+    showWordCounter?: boolean;
     onFinishTraining: () => void;
 }
 
 const TrainingSessionHeader = ({
     completedWords,
     totalWords,
+    showWordCounter = false,
     onFinishTraining,
 }: TrainingSessionHeaderProps) => {
     const completed = Math.max(0, Math.min(totalWords, completedWords));
     const progressPercent = totalWords > 0 ? (completed / totalWords) * 100 : 0;
     const progressText = `Закрыто слов: ${completed} из ${totalWords}`;
+    const currentWord = Math.min(completed + 1, totalWords);
 
     return (
         <div className="flashcard-card-header">
@@ -32,6 +35,11 @@ const TrainingSessionHeader = ({
                 <span className="training-word-progress-track" aria-hidden="true">
                     <span style={{ width: `${progressPercent}%` }} />
                 </span>
+                {showWordCounter ? (
+                    <span className="training-word-counter" aria-label={`Карточка ${currentWord} из ${totalWords}`}>
+                        {currentWord}/{totalWords}
+                    </span>
+                ) : null}
             </div>
             <div className="flashcard-header-side flashcard-header-right">
                 <button

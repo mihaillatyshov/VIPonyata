@@ -11,10 +11,25 @@ import {
 } from "./reviewTraining";
 import { getSelectedReviewWritingWords } from "./Writing/reviewWritingModel";
 
-const MODE_OPTIONS: Array<{ mode: ReviewTrainingMode; label: string }> = [
-    { mode: "topics", label: "По топикам" },
-    { mode: "random", label: "Random Review" },
-    { mode: "smart_random", label: "Smart Random Review" },
+const MODE_OPTIONS: Array<{ mode: ReviewTrainingMode; label: string; icon: string; description: string }> = [
+    {
+        mode: "topics",
+        label: "По топикам",
+        icon: "bi-collection",
+        description: "повторяй карточки из выбранных топиков",
+    },
+    {
+        mode: "random",
+        label: "Random Review",
+        icon: "bi-shuffle",
+        description: "повторяй случайные карточки из словарей",
+    },
+    {
+        mode: "smart_random",
+        label: "Smart Random Review",
+        icon: "bi-stars",
+        description: "повторяй карточки с учётом уровня запоминания",
+    },
 ];
 
 const DIRECTION_OPTIONS: Array<{ direction: TrainingSession["direction"]; label: string }> = [
@@ -174,12 +189,10 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                             onClick={() => dispatch({ type: "setMode", mode: option.mode })}
                         >
                             <span className="quizlet-exercise-mode-title">
-                                <i
-                                    className={`bi ${option.mode === "topics" ? "bi-collection" : option.mode === "random" ? "bi-shuffle" : "bi-stars"}`}
-                                    aria-hidden="true"
-                                />
-                                {option.label}
+                                <i className={`bi ${option.icon} text-primary`} aria-hidden="true" />
+                                <span>{option.label}</span>
                             </span>
+                            <span className="quizlet-exercise-mode-description">{option.description}</span>
                         </button>
                     ))}
                     <button
@@ -189,60 +202,65 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                         onClick={() => dispatch({ type: "setWriting" })}
                     >
                         <span className="quizlet-exercise-mode-title">
-                            <i className="bi bi-pencil" aria-hidden="true" />
-                            Нарисуй
+                            <i className="bi bi-pencil text-primary" aria-hidden="true" />
+                            <span>Нарисуй</span>
                         </span>
+                        <span className="quizlet-exercise-mode-description">рисуешь и запоминаешь, как пишется</span>
                     </button>
                 </div>
 
                 {!setup.writing && (
-                    <>
-                        <div className="quizlet-flashcard-directions review-direction-toggle">
-                            {DIRECTION_OPTIONS.map((option) => (
-                                <button
-                                    key={option.direction}
-                                    type="button"
-                                    className={toggleButtonClass(setup.direction === option.direction)}
-                                    aria-pressed={setup.direction === option.direction}
-                                    onClick={() => dispatch({ type: "setDirection", direction: option.direction })}
-                                >
-                                    {option.label}
-                                </button>
-                            ))}
+                    <div className="quizlet-flashcard-settings">
+                        <div>
+                            <div className="quizlet-flashcard-settings-heading">Направление перевода</div>
+                            <div
+                                className="quizlet-flashcard-directions"
+                                role="group"
+                                aria-label="Направление перевода"
+                            >
+                                {DIRECTION_OPTIONS.map((option) => (
+                                    <button
+                                        key={option.direction}
+                                        type="button"
+                                        className="quizlet-flashcard-direction"
+                                        aria-pressed={setup.direction === option.direction}
+                                        onClick={() => dispatch({ type: "setDirection", direction: option.direction })}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
-                        <div className="form-check mt-3 mb-0">
-                            <input
-                                className="form-check-input"
-                                id="reviewSpeakJpAfterFlip"
-                                type="checkbox"
-                                checked={setup.speakJpAfterFlip}
-                                onChange={(event) => {
-                                    dispatch({ type: "setSpeakJpAfterFlip", enabled: event.target.checked });
-                                    event.target.blur();
-                                }}
-                            />
-                            <label className="form-check-label" htmlFor="reviewSpeakJpAfterFlip">
-                                Озвучка слова после переворота
+                        <div>
+                            <div className="quizlet-flashcard-settings-heading">Дополнительно</div>
+                            <label className="quizlet-flashcard-hints" htmlFor="reviewSpeakJpAfterFlip">
+                                <input
+                                    id="reviewSpeakJpAfterFlip"
+                                    type="checkbox"
+                                    checked={setup.speakJpAfterFlip}
+                                    onChange={(event) => {
+                                        dispatch({ type: "setSpeakJpAfterFlip", enabled: event.target.checked });
+                                        event.target.blur();
+                                    }}
+                                />
+                                <span>Озвучка слова после переворота</span>
                             </label>
-                        </div>
 
-                        <div className="form-check mt-2 mb-0">
-                            <input
-                                className="form-check-input"
-                                id="reviewAutoSpeakCards"
-                                type="checkbox"
-                                checked={setup.autoSpeakCards}
-                                onChange={(event) => {
-                                    dispatch({ type: "setAutoSpeakCards", enabled: event.target.checked });
-                                    event.target.blur();
-                                }}
-                            />
-                            <label className="form-check-label" htmlFor="reviewAutoSpeakCards">
-                                Автоозвучка
+                            <label className="quizlet-flashcard-hints mt-2" htmlFor="reviewAutoSpeakCards">
+                                <input
+                                    id="reviewAutoSpeakCards"
+                                    type="checkbox"
+                                    checked={setup.autoSpeakCards}
+                                    onChange={(event) => {
+                                        dispatch({ type: "setAutoSpeakCards", enabled: event.target.checked });
+                                        event.target.blur();
+                                    }}
+                                />
+                                <span>Автоозвучка</span>
                             </label>
                         </div>
-                    </>
+                    </div>
                 )}
                 {setup.writing && (
                     <p className="small text-muted mt-3 mb-0">

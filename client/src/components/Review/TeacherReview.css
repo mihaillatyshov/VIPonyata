@@ -106,14 +106,8 @@
     gap: 10px;
 }
 
-.review-direction-toggle {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
 .review-training-mode-toggle {
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .review-direction-button.is-selected {
@@ -150,10 +144,50 @@
     margin-top: 10px;
 }
 
+.flashcard-exercise.review-flashcard-exercise {
+    --flashcard-max-width: 800px;
+    max-width: 880px;
+}
+
+.review-flashcard-exercise .flashcard-card {
+    aspect-ratio: auto;
+    min-height: 320px;
+}
+
+.review-flashcard-exercise .flashcard-flip-inner {
+    position: relative;
+    display: grid;
+    min-height: inherit;
+}
+
+.review-flashcard-exercise .flashcard-face {
+    position: relative;
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: inherit;
+}
+
+.review-flashcard-exercise .review-flashcard-back-content {
+    position: relative;
+    min-height: inherit;
+    height: 100%;
+    padding-top: 72px;
+    overflow: visible;
+}
+
+.review-flashcard-exercise .review-flashcard-speech-actions {
+    right: 74px;
+    pointer-events: none;
+}
+
+.review-flashcard-speech-actions .flashcard-speech-btn {
+    pointer-events: auto;
+}
+
 .review-flashcard-memory-actions {
     position: absolute;
-    left: 14px;
-    bottom: 14px;
+    right: 14px;
+    top: 14px;
     z-index: 3;
 }
 
@@ -175,12 +209,11 @@
     justify-content: flex-start;
     align-items: stretch;
     gap: 14px;
-    overflow-y: auto;
 }
 
 .review-flashcard-answer {
     flex: 1 1 auto;
-    min-height: 0;
+    min-height: 100px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -205,11 +238,11 @@
     display: grid;
     gap: 10px;
     text-align: left;
-    max-height: 120px;
-    overflow-y: auto;
 }
 
 .review-flashcard-extra-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
     border-radius: 14px;
     padding: 12px 14px;
     background: rgba(255, 255, 255, 0.88);

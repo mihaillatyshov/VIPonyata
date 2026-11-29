@@ -8,6 +8,7 @@ import ReviewTrainingHistory from "components/Review/ReviewTrainingHistory";
 
 import { useQuery } from "@tanstack/react-query";
 
+import ReviewBlockResults from "./ReviewBlockResults";
 import ReviewFlashcardSession from "./ReviewFlashcardSession";
 import { ReviewDictionariesPage, ReviewDictionaryPage, ReviewTopicPage } from "./ReviewLibraryPages";
 import { REVIEW_ROUTE_PATHS, ReviewRoute, useReviewRoute } from "./reviewRoutes";
@@ -309,6 +310,18 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                             onAnswer={training.answerCurrentWord}
                             onFinish={training.finishCurrentTraining}
                             onToggleFrozen={training.toggleCurrentWordFrozen}
+                        />
+                    )}
+
+                {route.kind === "flashcards" &&
+                    trainingSession?.block &&
+                    !trainingSession.isFinished &&
+                    trainingSession.queue.length === 0 && (
+                        <ReviewBlockResults
+                            block={trainingSession.block}
+                            elapsed={Math.max(0, trainingSession.elapsedSeconds - trainingSession.block.startedElapsed)}
+                            onContinue={training.continueNextBlock}
+                            onFinish={training.finishCurrentTraining}
                         />
                     )}
 

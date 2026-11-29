@@ -76,6 +76,7 @@ interface Props {
     words: WritingWord[];
     queue: number[];
     totalWords: number;
+    showWordCounter?: boolean;
     unresolvedCount: number;
     incorrectAnswers: number;
     elapsedSeconds: number;
@@ -116,6 +117,7 @@ const WritingExercise = ({
     words,
     queue,
     totalWords,
+    showWordCounter,
     unresolvedCount,
     incorrectAnswers,
     elapsedSeconds,
@@ -361,6 +363,7 @@ const WritingExercise = ({
                     elapsedSeconds={elapsedSeconds}
                     completedWords={completedWords}
                     totalWords={totalWords}
+                    showWordCounter={showWordCounter}
                     onFinishTraining={onFinishTraining}
                 />
 
@@ -419,7 +422,10 @@ const WritingExercise = ({
                                                     <i className="bi bi-check-lg" /> Верно:
                                                 </div>
                                                 <div className="writing-answer-box">
-                                                    <HighlightedAnswer symbols={comparison!.target} language={language} />
+                                                    <HighlightedAnswer
+                                                        symbols={comparison!.target}
+                                                        language={language}
+                                                    />
                                                 </div>
                                             </>
                                         )}
@@ -448,15 +454,14 @@ const WritingExercise = ({
                             </div>
                         )}
 
-                        {!renderInput ? (
-                            !needsCorrection && !correctionAccepted && (
-                                <div className="writing-next-slot">
-                                    {feedback !== null && !feedback.is_correct && nextAction}
-                                </div>
-                            )
-                        ) : (
-                            feedback !== null && !needsCorrection && !correctionAccepted && nextAction
-                        )}
+                        {!renderInput
+                            ? !needsCorrection &&
+                              !correctionAccepted && (
+                                  <div className="writing-next-slot">
+                                      {feedback !== null && !feedback.is_correct && nextAction}
+                                  </div>
+                              )
+                            : feedback !== null && !needsCorrection && !correctionAccepted && nextAction}
                     </div>
                 </form>
             </div>

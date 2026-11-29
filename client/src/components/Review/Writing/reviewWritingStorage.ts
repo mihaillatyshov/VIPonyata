@@ -2,6 +2,14 @@ import type { TReviewCatalog } from "api/review";
 import type { HandwritingDraft } from "components/Handwriting/HandwritingAnswer";
 import type { WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
 
+import {
+    answerReviewBlock,
+    createReviewBlock,
+    nextReviewBlock,
+    REVIEW_DRAWING_BLOCK_SIZE,
+    sanitizeReviewBlock,
+    type ReviewBlock,
+} from "../reviewBlocks";
 import { getSelectedReviewWritingWords, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 
 export const REVIEW_WRITING_STORAGE_KEY = "review_active_writing_v1";
@@ -14,6 +22,8 @@ export interface ReviewWritingProgress {
     startedAt: number;
     elapsed: number;
     finished: boolean;
+    block?: ReviewBlock;
+    blockComplete?: boolean;
     exercise?: WritingExerciseSnapshot;
     draft?: { wordId: number; correction: boolean; drawing: HandwritingDraft };
 }
@@ -51,14 +61,57 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
     );
     const words = saved.words.flatMap((word) => (available.has(word.id) ? [available.get(word.id)!] : []));
     if (!words.length || new Set(words.map((word) => word.id)).size !== words.length) return null;
-    const index = Math.min(
+    let index = Math.min(
         saved.words.slice(0, saved.index).filter((word) => available.has(word.id)).length,
         words.length - 1,
     );
-    const sameWord =
-        words[index].id === saved.words[saved.index].id && words[index].word_jp === saved.words[saved.index].word_jp;
     const ids = new Set(words.map((word) => word.id));
     const answers = saved.answers.filter((answer) => ids.has(answer.wordId));
+    let block: ReviewBlock;
+    if (saved.block) {
+        block = sanitizeReviewBlock(saved.block, ids, REVIEW_DRAWING_BLOCK_SIZE);
+        if (
+            saved.index >= saved.block.wordIds.length ||
+            (saved.blockComplete !== undefined && typeof saved.blockComplete !== "boolean") ||
+            (saved.blockComplete && block.answers.length !== block.wordIds.length)
+        )
+            throw new Error("Invalid writing block");
+        index = Math.min(
+            saved.block.wordIds.slice(0, saved.index).filter((id) => ids.has(id)).length,
+            Math.max(0, block.wordIds.length - 1),
+        );
+        if (!block.wordIds.length) {
+            block = nextReviewBlock(block, REVIEW_DRAWING_BLOCK_SIZE, saved.elapsed);
+            index = 0;
+            if (!block.wordIds.length) return null;
+        }
+    } else {
+        block = createReviewBlock(
+            words.slice(index).map((word) => word.id),
+            REVIEW_DRAWING_BLOCK_SIZE,
+            1,
+            saved.elapsed,
+        );
+        // Old sessions may have errors in words already passed. Carry them into later blocks.
+        const earlierErrors = answers.filter((answer) => !answer.isCorrect && !block.wordIds.includes(answer.wordId));
+        block.remainingWordIds = [
+            ...new Set([...earlierErrors.map((answer) => answer.wordId), ...block.remainingWordIds]),
+        ];
+        const currentAnswer = answers.find((answer) => answer.wordId === block.wordIds[0]);
+        if (currentAnswer)
+            block = answerReviewBlock(
+                block,
+                currentAnswer.wordId,
+                currentAnswer.isCorrect ? "remember" : "forgot",
+                currentAnswer.answer,
+            );
+        index = 0;
+    }
+    const currentWord = words.find((word) => word.id === block.wordIds[index])!;
+    const oldCurrentId = saved.block ? saved.block.wordIds[saved.index] : saved.words[saved.index].id;
+    const sameWord =
+        currentWord.id === oldCurrentId &&
+        currentWord.word_jp === saved.words.find((word) => word.id === oldCurrentId)?.word_jp;
     const topicIds = catalog.words.filter((word) => ids.has(word.id)).map((word) => word.topic_id);
     let exercise = sameWord ? saved.exercise : undefined;
     if (exercise) {
@@ -66,10 +119,10 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
         if (
             typeof exercise.answer !== "string" ||
             typeof exercise.correctionAccepted !== "boolean" ||
-            (exercise.lastAnsweredId !== null && exercise.lastAnsweredId !== words[index].id) ||
+            (exercise.lastAnsweredId !== null && exercise.lastAnsweredId !== currentWord.id) ||
             (feedback !== null &&
                 (!feedback ||
-                    feedback.word?.id !== words[index].id ||
+                    feedback.word?.id !== currentWord.id ||
                     typeof feedback.answer !== "string" ||
                     typeof feedback.word_jp !== "string" ||
                     (feedback.char_jp !== null && typeof feedback.char_jp !== "string") ||
@@ -78,23 +131,30 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
         ) {
             exercise = undefined;
         } else if (feedback) {
-            exercise = { ...exercise, feedback: { ...feedback, isLastWord: index === words.length - 1 } };
+            exercise = { ...exercise, feedback: { ...feedback, isLastWord: index === block.wordIds.length - 1 } };
         }
     }
     if (!exercise?.feedback) {
-        const answer = answers.find((answer) => answer.wordId === words[index].id);
+        const blockAnswer = block.answers.find((answer) => answer.wordId === currentWord.id);
+        const answer = blockAnswer
+            ? {
+                  answer:
+                      blockAnswer.answer ?? answers.find((answer) => answer.wordId === currentWord.id)?.answer ?? "",
+                  isCorrect: blockAnswer.result === "remember",
+              }
+            : undefined;
         if (answer)
             exercise = {
                 answer: "",
-                lastAnsweredId: words[index].id,
+                lastAnsweredId: currentWord.id,
                 correctionAccepted: false,
                 feedback: {
-                    word: { id: words[index].id, ru: words[index].ru, is_correct: answer.isCorrect },
+                    word: { id: currentWord.id, ru: currentWord.ru, is_correct: answer.isCorrect },
                     answer: answer.answer,
-                    word_jp: words[index].word_jp,
+                    word_jp: currentWord.word_jp,
                     char_jp: null,
                     is_correct: answer.isCorrect,
-                    isLastWord: index === words.length - 1,
+                    isLastWord: index === block.wordIds.length - 1,
                 },
             };
     }
@@ -102,7 +162,7 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
     if (draft) {
         const drawing = draft.drawing;
         if (
-            draft.wordId !== words[index].id ||
+            draft.wordId !== currentWord.id ||
             typeof draft.correction !== "boolean" ||
             !drawing ||
             !Array.isArray(drawing.slots) ||
@@ -138,5 +198,15 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
             draft = undefined;
         }
     }
-    return { ...saved, words, index, answers, topicIds: [...new Set(topicIds)], exercise, draft };
+    return {
+        ...saved,
+        words,
+        index,
+        answers,
+        block,
+        blockComplete: saved.blockComplete && block.number === saved.block?.number,
+        topicIds: [...new Set(topicIds)],
+        exercise,
+        draft,
+    };
 }
