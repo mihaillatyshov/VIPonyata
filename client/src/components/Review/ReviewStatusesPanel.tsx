@@ -14,7 +14,6 @@ const STATUS_CARDS: Array<{ status: TReviewWordStatus; label: string }> = [
     { status: "active", label: "Active" },
 ];
 
-const STAGE_ICONS = { 1: "◔", 2: "◑", 3: "◕" } as const;
 const StatusPlant = ({ status }: { status: TReviewWordStatus }) => (
     <svg viewBox="0 0 80 80" className="review-status-plant" fill="none" aria-hidden="true">
         <circle cx="40" cy="40" r="39" fill="currentColor" opacity="0.11" />
@@ -138,8 +137,8 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                             </span>
                             <span className="review-status-card-stages">
                                 {([1, 2, 3] as const).map((stage) => (
-                                    <span key={stage} className="review-status-card-stage-pill">
-                                        <span aria-hidden="true">{STAGE_ICONS[stage]}</span>
+                                    <span key={stage} className={`review-status-card-stage-pill stage-${stage}`}>
+                                        <span className="review-status-card-stage-icon" aria-hidden="true" />
                                         <span className="visually-hidden">Стадия {stage}: </span>
                                         {summary.stages[status][stage]}
                                     </span>
@@ -148,19 +147,19 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                         </span>
                     </button>
                 ))}
-                <button
-                    type="button"
-                    className="review-status-card review-status-card-button frozen"
-                    aria-expanded={selectedStatus === "frozen"}
-                    aria-controls="review-status-words"
-                    onClick={() => setSelectedStatus(selectedStatus === "frozen" ? null : "frozen")}
-                >
-                    <i className="bi bi-snow review-status-frozen-icon" aria-hidden="true" />
-                    <span className="review-status-card-label">Frozen</span>
-                    <span className="review-status-card-note">Скрыты из smart review</span>
-                    <span className="review-status-card-value">{summary.frozen}</span>
-                </button>
             </div>
+            <button
+                type="button"
+                className="review-status-card review-status-card-button frozen"
+                aria-expanded={selectedStatus === "frozen"}
+                aria-controls="review-status-words"
+                onClick={() => setSelectedStatus(selectedStatus === "frozen" ? null : "frozen")}
+            >
+                <i className="bi bi-snow review-status-frozen-icon" aria-hidden="true" />
+                <span className="review-status-card-label">Frozen</span>
+                <span className="review-status-card-note">Скрыты из smart review</span>
+                <span className="review-status-card-value">{summary.frozen}</span>
+            </button>
             <div id="review-status-words" className="review-status-words">
                 {selectedStatus !== null && (
                     <>
