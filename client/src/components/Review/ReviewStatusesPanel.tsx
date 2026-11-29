@@ -9,12 +9,41 @@ import { createEmptyStageSummary } from "./reviewTraining";
 import ReviewWordFreezeButton from "./ReviewWordFreezeButton";
 
 const STATUS_CARDS: Array<{ status: TReviewWordStatus; label: string }> = [
-    { status: "shaky", label: "🔴 shaky" },
-    { status: "passive", label: "🟡 passive" },
-    { status: "active", label: "🟢 active" },
+    { status: "shaky", label: "Shaky" },
+    { status: "passive", label: "Passive" },
+    { status: "active", label: "Active" },
 ];
 
 const STAGE_ICONS = { 1: "◔", 2: "◑", 3: "◕" } as const;
+const StatusPlant = ({ status }: { status: TReviewWordStatus }) => (
+    <svg viewBox="0 0 80 80" className="review-status-plant" fill="none" aria-hidden="true">
+        <circle cx="40" cy="40" r="39" fill="currentColor" opacity="0.11" />
+        <g stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round">
+            {status === "shaky" ? (
+                <>
+                    <path d="M40 64V39C40 27 31 20 16 20c0 17 7 24 24 24" />
+                </>
+            ) : status === "passive" ? (
+                <>
+                    <path d="M40 65V35M40 46C23 46 15 38 15 23c16 0 25 7 25 23ZM40 34C40 19 49 13 65 13c0 15-8 22-25 22Z" />
+                </>
+            ) : (
+                <>
+                    <path d="M40 65V31M40 49C24 49 16 43 16 35c14-2 24 3 24 14ZM40 54c16 0 24-7 24-19-15 0-24 6-24 19Z" />
+                    <g fill="currentColor" stroke="none" opacity="0.78">
+                        <ellipse cx="40" cy="15" rx="8" ry="13" />
+                        <ellipse cx="27" cy="23" rx="12" ry="8" transform="rotate(30 27 23)" />
+                        <ellipse cx="53" cy="23" rx="12" ry="8" transform="rotate(-30 53 23)" />
+                        <ellipse cx="32" cy="35" rx="8" ry="12" transform="rotate(30 32 35)" />
+                        <ellipse cx="48" cy="35" rx="8" ry="12" transform="rotate(-30 48 35)" />
+                    </g>
+                    <circle cx="40" cy="26" r="7" fill="#e2ce80" stroke="none" />
+                </>
+            )}
+        </g>
+    </svg>
+);
+
 const WORD_COLUMNS = [
     { field: "source", label: "Источник" },
     { field: "word_jp", label: "Словосочетание" },
@@ -51,7 +80,7 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
         else wordsByTopic.set(word.topic_id, [word]);
     }
     const selectedLabel =
-        selectedStatus === "frozen" ? "❄️ frozen" : STATUS_CARDS.find(({ status }) => status === selectedStatus)?.label;
+        selectedStatus === "frozen" ? "Frozen" : STATUS_CARDS.find(({ status }) => status === selectedStatus)?.label;
     const summary = useMemo(
         () =>
             words.reduce(
@@ -93,13 +122,29 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                         onClick={() => setSelectedStatus(selectedStatus === status ? null : status)}
                     >
                         <span className="review-status-card-label">{label}</span>
-                        <span className="review-status-card-value">{summary[status]}</span>
-                        <span className="review-status-card-stages">
-                            {([1, 2, 3] as const).map((stage) => (
-                                <span key={stage} className="review-status-card-stage-pill">
-                                    {STAGE_ICONS[stage]} {summary.stages[status][stage]}
-                                </span>
-                            ))}
+                        <span className="review-status-card-summary">
+                            <StatusPlant status={status} />
+                            <span className="review-status-card-value">{summary[status]}</span>
+                        </span>
+                        <span className="review-status-card-breakdown">
+                            <span className="review-status-card-bar" aria-hidden="true">
+                                {([1, 2, 3] as const).map((stage) => (
+                                    <span
+                                        key={stage}
+                                        className={`review-status-card-bar-segment stage-${stage}`}
+                                        style={{ flexGrow: summary.stages[status][stage] }}
+                                    />
+                                ))}
+                            </span>
+                            <span className="review-status-card-stages">
+                                {([1, 2, 3] as const).map((stage) => (
+                                    <span key={stage} className="review-status-card-stage-pill">
+                                        <span aria-hidden="true">{STAGE_ICONS[stage]}</span>
+                                        <span className="visually-hidden">Стадия {stage}: </span>
+                                        {summary.stages[status][stage]}
+                                    </span>
+                                ))}
+                            </span>
                         </span>
                     </button>
                 ))}
@@ -110,9 +155,10 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                     aria-controls="review-status-words"
                     onClick={() => setSelectedStatus(selectedStatus === "frozen" ? null : "frozen")}
                 >
-                    <span className="review-status-card-label">❄️ frozen</span>
-                    <span className="review-status-card-value">{summary.frozen}</span>
+                    <i className="bi bi-snow review-status-frozen-icon" aria-hidden="true" />
+                    <span className="review-status-card-label">Frozen</span>
                     <span className="review-status-card-note">Скрыты из smart review</span>
+                    <span className="review-status-card-value">{summary.frozen}</span>
                 </button>
             </div>
             <div id="review-status-words" className="review-status-words">
