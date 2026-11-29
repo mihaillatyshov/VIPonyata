@@ -82,13 +82,15 @@ export function DictationSymbols({
 export default function DictationFeedback({
     result,
     inlineAnswer = false,
+    compact = false,
 }: {
     result: DictationResult;
     inlineAnswer?: boolean;
+    compact?: boolean;
 }) {
     return (
-        <div className="dictation-review" role="status">
-            {!inlineAnswer && <div className="small text-muted mb-2">Твой ответ</div>}
+        <div className={`dictation-review${compact ? " dictation-review--compact" : ""}`} role="status">
+            {!inlineAnswer && !compact && <div className="small text-muted mb-2">Твой ответ</div>}
             <fieldset className="dictation-answer-result">
                 <legend
                     className={`dictation-answer-status ${result.correct ? "dictation-success" : "dictation-answer-status--error"}`}
@@ -98,26 +100,33 @@ export default function DictationFeedback({
                 </legend>
                 <DictationSymbols symbols={result.entered} label="Твой ответ" />
             </fieldset>
-            <hr className="dictation-review-separator" />
+            {!compact && <hr className="dictation-review-separator" />}
             <div className="dictation-correct-label">
                 <DictationSuccessMark />
                 <span>Правильный ответ</span>
             </div>
-            <DictationSymbols symbols={result.target} label="Правильный ответ" target highlightErrorsOnly={!result.correct} />
-            <div className="dictation-color-legend" aria-label="Обозначения подсветки">
-                <span>
-                    <i className="dictation-color-swatch dictation-color-swatch--error" aria-hidden="true" />
-                    ошибки и пропуски
-                </span>
-                <span>
-                    <i className="dictation-color-swatch dictation-color-swatch--correct" aria-hidden="true" />
-                    правильный ответ
-                </span>
-                <span>
-                    <i className="dictation-color-swatch dictation-color-swatch--warning" aria-hidden="true" />
-                    пунктуация без снижения результата
-                </span>
-            </div>
+            <DictationSymbols
+                symbols={result.target}
+                label="Правильный ответ"
+                target
+                highlightErrorsOnly={!result.correct}
+            />
+            {!compact && (
+                <div className="dictation-color-legend" aria-label="Обозначения подсветки">
+                    <span>
+                        <i className="dictation-color-swatch dictation-color-swatch--error" aria-hidden="true" />
+                        ошибки и пропуски
+                    </span>
+                    <span>
+                        <i className="dictation-color-swatch dictation-color-swatch--correct" aria-hidden="true" />
+                        правильный ответ
+                    </span>
+                    <span>
+                        <i className="dictation-color-swatch dictation-color-swatch--warning" aria-hidden="true" />
+                        пунктуация без снижения результата
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

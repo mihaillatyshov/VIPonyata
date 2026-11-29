@@ -19,22 +19,16 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
         const first = data.segments.findIndex((segment) => !results[segment.id]);
         return first < 0 ? data.segments.length : first;
     });
-    const [retryIds, setRetryIds] = useState<string[] | null>(null);
-    const [retryDraft, setRetryDraft] = useState("");
     const [feedback, setFeedback] = useState<DictationResult>();
-    const [retryHint, setRetryHint] = useState<DictationHint>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const pending = useRef(false);
     const latest = useRef(data);
     latest.current = data;
-    const queue = retryIds ? data.segments.filter((segment) => retryIds.includes(segment.id)) : data.segments;
+    const queue = data.segments;
     const segment = queue[index];
-    const hint = retryIds ? retryHint : segment ? data.hints?.[segment.id] : undefined;
-    const answer = retryIds ? retryDraft : segment ? (drafts[segment.id] ?? "") : "";
-    const wrongIds = data.segments
-        .filter((part) => results[part.id] && !results[part.id].correct)
-        .map((part) => part.id);
+    const hint = segment ? data.hints?.[segment.id] : undefined;
+    const answer = segment ? (drafts[segment.id] ?? "") : "";
     const check = async () => {
         if (!segment || !answer.trim() || pending.current) return;
         pending.current = true;
@@ -50,7 +44,7 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                       taskId,
                       segmentId: segment.id,
                       answer,
-                      retry: !!retryIds,
+                      retry: false,
                       reveal: !!hint,
                   };
             const response = await AjaxPost<{ result?: DictationResult; hint?: DictationHint }>({
@@ -58,27 +52,24 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                 body,
             });
             if (response.hint) {
-                if (retryIds) setRetryHint(response.hint);
-                else
-                    setTaskData({
-                        id: taskId,
-                        data: {
-                            ...latest.current,
-                            hints: { ...(latest.current.hints ?? {}), [segment.id]: response.hint },
-                        },
-                    });
-                return;
-            }
-            if (!response.result) throw new Error("Missing dictation result");
-            setFeedback(response.result.correction ?? response.result);
-            if (!retryIds)
                 setTaskData({
                     id: taskId,
                     data: {
                         ...latest.current,
-                        results: { ...(latest.current.results ?? {}), [segment.id]: response.result },
+                        hints: { ...(latest.current.hints ?? {}), [segment.id]: response.hint },
                     },
                 });
+                return;
+            }
+            if (!response.result) throw new Error("Missing dictation result");
+            setFeedback(response.result.correction ?? response.result);
+            setTaskData({
+                id: taskId,
+                data: {
+                    ...latest.current,
+                    results: { ...(latest.current.results ?? {}), [segment.id]: response.result },
+                },
+            });
         } catch (e) {
             setError(getApiErrorMessage(e, "Не удалось проверить ответ. Попробуйте ещё раз."));
         } finally {
@@ -90,26 +81,11 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
     if (!segment)
         return (
             <div className="dictation-student">
-                <h5>{retryIds ? "Повтор завершён" : "Диктант завершён"}</h5>
+                <h5>Диктант завершён</h5>
                 <p>
                     С первой проверки: {Object.values(results).filter((result) => result.correct).length} из{" "}
                     {data.segments.length} предложений верно.
                 </p>
-                {wrongIds.length > 0 && (
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => {
-                            setRetryIds(wrongIds);
-                            setIndex(0);
-                            setRetryDraft("");
-                            setRetryHint(undefined);
-                            setFeedback(undefined);
-                        }}
-                    >
-                        Повторить предложения с ошибками ({wrongIds.length})
-                    </button>
-                )}
             </div>
         );
     return (
@@ -119,7 +95,7 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                     <span className="dictation-student-icon">
                         <i className="bi bi-headphones" aria-hidden="true" />
                     </span>
-                    {retryIds ? "Повтор ошибок" : "Аудиодиктант"}
+                    Аудиодиктант
                 </h3>
                 <span className="dictation-student-counter">
                     Предложение {index + 1} из {queue.length}
@@ -155,12 +131,10 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                     disabled={busy || !!feedback}
                     maxLength={2000}
                     onChange={(e) => {
-                        if (retryIds) setRetryDraft(e.target.value);
-                        else
-                            setTaskData({
-                                id: taskId,
-                                data: { ...data, drafts: { ...drafts, [segment.id]: e.target.value } },
-                            });
+                        setTaskData({
+                            id: taskId,
+                            data: { ...data, drafts: { ...drafts, [segment.id]: e.target.value } },
+                        });
                     }}
                     onKeyDown={(event) => {
                         if (
@@ -197,31 +171,31 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                     {error}
                 </div>
             )}
-            <div className="dictation-student-footer">
-                {feedback ? (
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => {
-                            setFeedback(undefined);
-                            setRetryDraft("");
-                            setRetryHint(undefined);
-                            setIndex(index + 1);
-                        }}
-                    >
-                        {index === queue.length - 1 ? "Результат" : "Далее"} <i className="bi bi-arrow-right" />
-                    </button>
-                ) : (
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={busy || !answer.trim()}
-                        onClick={() => void check()}
-                    >
-                        {busy ? "Проверяю…" : "Проверить"} <i className="bi bi-arrow-right" />
-                    </button>
-                )}
-            </div>
+            {(!feedback || index < queue.length - 1) && (
+                <div className="dictation-student-footer">
+                    {feedback ? (
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => {
+                                setFeedback(undefined);
+                                setIndex(index + 1);
+                            }}
+                        >
+                            Далее <i className="bi bi-arrow-right" />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            disabled={busy || !answer.trim()}
+                            onClick={() => void check()}
+                        >
+                            {busy ? "Проверяю…" : "Проверить"} <i className="bi bi-arrow-right" />
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

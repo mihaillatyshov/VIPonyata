@@ -123,17 +123,14 @@ test("correct first answer completes with one check and allows the next sentence
     assert.equal(textarea(h.render()).props.value, "");
 });
 
-test("repeat errors checks only the error queue and preserves the first results", async () => {
+test("completed dictation has no repeat or next buttons and preserves the results", () => {
     const h = harness({ completed: true });
     const original = JSON.stringify(h.data().results);
-    button(h.render(), "Повторить").props.onClick();
-    textarea(h.render()).props.onChange({ target: { value: "valid" } });
-    button(h.render(), "Проверить").props.onClick();
-    await new Promise(setImmediate);
-    assert.equal(h.requests[0].body.retry, true);
-    assert.equal(h.requests[0].body.segmentId, "a");
+    assert.equal(button(h.render(), "Повторить"), undefined);
+    assert.equal(h.requests.length, 0);
     assert.equal(JSON.stringify(h.data().results), original);
-    button(h.render(), "Результат").props.onClick();
+    assert.equal(button(h.render(), "Результат"), undefined);
+    assert.equal(button(h.render(), "Далее"), undefined);
     assert.equal(textarea(h.render()), undefined);
 });
 

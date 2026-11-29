@@ -19,6 +19,7 @@ interface Props {
     segments?: DictationSegment[];
     editing?: boolean;
     student?: boolean;
+    compact?: boolean;
     fileName?: string;
     uploadInputId?: string;
     onDuration?: (duration: number) => void;
@@ -35,6 +36,7 @@ export default function DictationAudio({
     segments = [],
     editing,
     student,
+    compact,
     fileName,
     uploadInputId,
     onDuration,
@@ -260,7 +262,7 @@ export default function DictationAudio({
     const displayName = fileName || "Аудиофайл.mp3";
     return (
         <div
-            className={`dictation-audio${editing ? " dictation-audio--editor" : student ? " dictation-audio--student" : ""}`}
+            className={`dictation-audio${editing ? " dictation-audio--editor" : student ? " dictation-audio--student" : compact ? " dictation-audio--compact" : ""}`}
             tabIndex={editing ? 0 : undefined}
             onKeyDown={(event) => {
                 if (
@@ -447,7 +449,7 @@ export default function DictationAudio({
                 >
                     <i className={`bi bi-${playing ? "pause" : "play"}-fill`} />
                 </button>
-                {!student && (
+                {!student && !compact && (
                     <button
                         type="button"
                         className="btn btn-outline-secondary dictation-restart-button"
@@ -481,69 +483,71 @@ export default function DictationAudio({
                         </button>
                     </div>
                 )}
-                {!editing && !student && (
+                {!editing && !student && !compact && (
                     <span className="small text-muted">
                         {dictationTime(relativePosition)} / {dictationTime(end - start)}
                     </span>
                 )}
-                <div className={`dictation-speed d-flex gap-2 align-items-center${editing ? "" : " ms-auto"}`}>
-                    {student ? (
-                        <Dropdown className="dictation-speed-dropdown">
-                            <Dropdown.Toggle
-                                className="dictation-speed-toggle"
-                                variant="light"
-                                aria-label={`Скорость воспроизведения: ${speed.toFixed(2)}`}
-                            >
-                                <i className="bi bi-speedometer2 dictation-speed-icon" aria-hidden="true" />
-                                <span>{speed.toFixed(2)}</span>
-                                <i className="bi bi-chevron-down dictation-speed-chevron" aria-hidden="true" />
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu className="dictation-speed-menu" align="end" role="menu">
-                                <Dropdown.Header>Скорость</Dropdown.Header>
-                                {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => (
-                                    <Dropdown.Item
-                                        key={value}
-                                        as="button"
-                                        role="menuitemradio"
-                                        aria-checked={speed === value}
-                                        active={speed === value}
-                                        onClick={() => {
-                                            setSpeed(value);
-                                            if (audio.current) {
-                                                audio.current.preservesPitch = true;
-                                                audio.current.playbackRate = value;
-                                            }
-                                        }}
-                                    >
-                                        <span>{value.toFixed(2)}</span>
-                                        {speed === value && <i className="bi bi-check2" aria-hidden="true" />}
-                                    </Dropdown.Item>
-                                ))}
-                            </Dropdown.Menu>
-                        </Dropdown>
-                    ) : (
-                        <>
-                            <input
-                                type="range"
-                                className="form-range mb-0"
-                                min={0.5}
-                                max={2}
-                                step={0.01}
-                                value={speed}
-                                aria-label="Скорость воспроизведения"
-                                onChange={(event) => {
-                                    const value = Number(event.target.value);
-                                    setSpeed(value);
-                                    if (audio.current) {
-                                        audio.current.preservesPitch = true;
-                                        audio.current.playbackRate = value;
-                                    }
-                                }}
-                            />
-                            <span className="small text-nowrap dictation-speed-value">{speed.toFixed(2)}×</span>
-                        </>
-                    )}
-                </div>
+                {!compact && (
+                    <div className={`dictation-speed d-flex gap-2 align-items-center${editing ? "" : " ms-auto"}`}>
+                        {student ? (
+                            <Dropdown className="dictation-speed-dropdown">
+                                <Dropdown.Toggle
+                                    className="dictation-speed-toggle"
+                                    variant="light"
+                                    aria-label={`Скорость воспроизведения: ${speed.toFixed(2)}`}
+                                >
+                                    <i className="bi bi-speedometer2 dictation-speed-icon" aria-hidden="true" />
+                                    <span>{speed.toFixed(2)}</span>
+                                    <i className="bi bi-chevron-down dictation-speed-chevron" aria-hidden="true" />
+                                </Dropdown.Toggle>
+                                <Dropdown.Menu className="dictation-speed-menu" align="end" role="menu">
+                                    <Dropdown.Header>Скорость</Dropdown.Header>
+                                    {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => (
+                                        <Dropdown.Item
+                                            key={value}
+                                            as="button"
+                                            role="menuitemradio"
+                                            aria-checked={speed === value}
+                                            active={speed === value}
+                                            onClick={() => {
+                                                setSpeed(value);
+                                                if (audio.current) {
+                                                    audio.current.preservesPitch = true;
+                                                    audio.current.playbackRate = value;
+                                                }
+                                            }}
+                                        >
+                                            <span>{value.toFixed(2)}</span>
+                                            {speed === value && <i className="bi bi-check2" aria-hidden="true" />}
+                                        </Dropdown.Item>
+                                    ))}
+                                </Dropdown.Menu>
+                            </Dropdown>
+                        ) : (
+                            <>
+                                <input
+                                    type="range"
+                                    className="form-range mb-0"
+                                    min={0.5}
+                                    max={2}
+                                    step={0.01}
+                                    value={speed}
+                                    aria-label="Скорость воспроизведения"
+                                    onChange={(event) => {
+                                        const value = Number(event.target.value);
+                                        setSpeed(value);
+                                        if (audio.current) {
+                                            audio.current.preservesPitch = true;
+                                            audio.current.playbackRate = value;
+                                        }
+                                    }}
+                                />
+                                <span className="small text-nowrap dictation-speed-value">{speed.toFixed(2)}×</span>
+                            </>
+                        )}
+                    </div>
+                )}
                 {editing && (
                     <>
                         <div className="dictation-marker-controls">
