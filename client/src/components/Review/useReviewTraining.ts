@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { reviewKeys, saveReviewTrainingResults, setReviewWordFrozen, TReviewCatalog } from "api/review";
 import { ReviewTrainingHistoryEntry } from "components/Review/ReviewTrainingHistory";
@@ -161,7 +161,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
         }
     }, [trainingSession]);
 
-    const persistTrainingHistory = (entry: ReviewTrainingHistoryEntry) => {
+    const persistTrainingHistory = useCallback((entry: ReviewTrainingHistoryEntry) => {
         setTrainingHistory((prev) => {
             const entries = dedupeReviewTrainingHistoryEntries([entry, ...prev.entries]).slice(
                 0,
@@ -175,7 +175,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
                 return { entries, hasError: true };
             }
         });
-    };
+    }, []);
 
     const syncTrainingMemoryStates = (session: TrainingSession) => {
         const results = session.initialWordIds
@@ -424,6 +424,7 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
         savedTrainingSession,
         hasSavedTrainingSessionError,
         trainingHistory: trainingHistory.entries,
+        persistTrainingHistory,
         hasTrainingHistoryError: trainingHistory.hasError,
         memoryStateError,
         isUpdatingWordMemoryState,

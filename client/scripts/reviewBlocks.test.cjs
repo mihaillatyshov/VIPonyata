@@ -206,10 +206,20 @@ test("drawing pauses after correction, retries an error in the next block, prese
         "./ReviewWritingMistakes": () => {},
     });
     const progress = { words: catalog(12).words, index: 0, answers: [], elapsed: 0, startedAt: 1, finished: false };
+    const synced = [];
+    let failSync = true;
     const render = () =>
         runtime.render(() =>
-            Session({ initialProgress: progress, onProgress: () => {}, onRestart: () => {}, onSetup: () => {} }),
+            Session({ initialProgress: progress, onProgress: () => {}, onRestart: () => {}, onSetup: () => {},
+                onFirstAnswer: async (answer) => {
+                    if (failSync) throw new Error("Network error");
+                    synced.push(answer);
+                } }),
         );
+    await assert.rejects(render().props.onAnswer(1, "wrong"));
+    assert.equal(render().props.incorrectAnswers, 0);
+    assert.equal(render().props.queue[0], 1);
+    failSync = false;
     for (let i = 0; i < 10; i++) {
         let tree = render();
         assert.equal(tree.type, Handwriting);
@@ -238,6 +248,9 @@ test("drawing pauses after correction, retries an error in the next block, prese
     assert.equal(tree.type, Results);
     assert.equal(tree.props.answers.length, 12);
     assert.equal(tree.props.answers.find((answer) => answer.wordId === 1).isCorrect, false);
+    assert.equal(synced.length, 12); // The successfully retried error receives no second status update.
+    assert.equal(synced[0].isCorrect, false);
+    assert.equal(synced[1].isCorrect, true);
 });
 
 test("block persistence restores a retry's current answer and keeps completed drawing blocks resumable", () => {

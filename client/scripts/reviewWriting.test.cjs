@@ -37,6 +37,7 @@ const {
     toggleReviewWritingTopics,
     getReviewWritingSlotCount,
     getReviewWritingAutoRecognizeSlots,
+    getReviewWritingHistoryEntry,
 } = load("../src/components/Review/Writing/reviewWritingModel.ts", {
     "components/Quizlet/writingComparison": comparison,
 });
@@ -139,7 +140,12 @@ test("writing resume drops removed words and unsafe drawings, rejects corrupt re
     }
 });
 
-test("writing uses Continue/Finish after reload and keeps the active run usable if localStorage fails", () => {
+test("writing syncs first answers, records history once, resumes and survives localStorage failures", async () => {
+    const history = [];
+    const synced = [];
+    let catalog = writingCatalog();
+    let failSync = false;
+    const queryClient = { setQueryData: (_key, update) => { catalog = update(catalog); } };
     const values = new Map();
     const localStorage = {
         getItem: (key) => values.get(key) ?? null,
@@ -153,6 +159,11 @@ test("writing uses Continue/Finish after reload and keeps the active run usable 
             "../src/components/Review/Writing/useReviewWritingTraining.ts",
             {
                 react: {
+                    useRef: (initial) => {
+                        const index = cursor++;
+                        if (!(index in state)) state[index] = { current: initial };
+                        return state[index];
+                    },
                     useCallback: (fn) => fn,
                     useState: (initial) => {
                         const index = cursor++;
@@ -165,18 +176,42 @@ test("writing uses Continue/Finish after reload and keeps the active run usable 
                         ];
                     },
                 },
-                "../reviewTraining": { shuffleArray: (words) => [...words] },
+                "../reviewTraining": {
+                    shuffleArray: (words) => [...words],
+                    mergeUpdatedWords: (words, updated) => words.map((word) => updated.find((item) => item.id === word.id) ?? word),
+                },
                 "../reviewBlocks": blocks,
                 "./reviewWritingStorage": storageModel,
+                "./reviewWritingModel": { getReviewWritingHistoryEntry },
+                "api/review": {
+                    reviewKeys: { catalog: () => ["review", "catalog"] },
+                    saveReviewTrainingResults: async (results, mode) => {
+                        synced.push({ results, mode });
+                        if (failSync) throw new Error("Network error");
+                        return { words: [{ ...catalog.words[0], status: "active", stage: 1 }] };
+                    },
+                },
+                "@tanstack/react-query": { useQueryClient: () => queryClient },
             },
             { localStorage },
         );
         return () => {
             cursor = 0;
-            return useReviewWritingTraining(writingCatalog());
+            return useReviewWritingTraining(writingCatalog(), (entry) => history.push(entry));
         };
     };
     let render = mount();
+    await render().submitFirstAnswer({ wordId: 1, answer: "日", isCorrect: true });
+    assert.equal(synced[0].mode, "drawing");
+    assert.equal(synced[0].results[0].result, "remember");
+    assert.equal(catalog.words[0].status, "active");
+    failSync = true;
+    await assert.rejects(render().submitFirstAnswer({ wordId: 1, answer: "wrong", isCorrect: false }));
+    assert.equal(synced[1].results[0].result, "forgot");
+    assert(render().memoryStateError);
+    failSync = false;
+    await render().submitFirstAnswer({ wordId: 1, answer: "日", isCorrect: true });
+    assert.equal(render().memoryStateError, null);
     render().start(writingProgress().words, [10, 20]);
     render().persist(writingProgress());
     assert.equal(render().savedSession.elapsed, 12);
@@ -192,6 +227,11 @@ test("writing uses Continue/Finish after reload and keeps the active run usable 
     assert.equal(render().session.elapsed, 12);
     render().resume(true);
     assert.equal(render().session.finished, true);
+    assert.equal(history.length, 1);
+    assert.equal(history[0].mode, "drawing");
+    assert.equal(history[0].skippedWords, 2);
+    render().persist(render().session);
+    assert.equal(history.length, 1);
     assert.equal(values.has(storageModel.REVIEW_WRITING_STORAGE_KEY), false);
     localStorage.setItem = () => {
         throw new Error("Storage full");
@@ -199,6 +239,26 @@ test("writing uses Continue/Finish after reload and keeps the active run usable 
     render().start(writingProgress().words, [10, 20]);
     assert.equal(render().hasError, true);
     assert.equal(render().session.words.length, 2);
+});
+
+test("drawing history retains first-attempt errors, skipped words, topics and duration", () => {
+    const progress = writingProgress();
+    progress.words.push({ id: 3, word_jp: "月", ru: "луна", language: "ja" });
+    progress.answers = [
+        { wordId: 1, answer: "日", isCorrect: true },
+        { wordId: 2, answer: "wrong", isCorrect: false },
+    ];
+    const entry = getReviewWritingHistoryEntry(progress, [
+        { id: 10, title: "Japanese" }, { id: 20, title: "Korean" }, { id: 30, title: "Other" },
+    ], 5000);
+    assert.equal(entry.mode, "drawing");
+    assert.equal(entry.reviewedWords, 2);
+    assert.equal(entry.skippedWords, 1);
+    assert.equal(entry.easyCount, 1);
+    assert.equal(entry.forgotCount, 1);
+    assert.equal(entry.incorrectAnswers, 1);
+    assert.equal(entry.elapsedSeconds, 12);
+    assert.deepEqual(Array.from(entry.topicTitles), ["Japanese", "Korean"]);
 });
 
 test("Japanese kana recognize automatically while kanji wait for confirmation, including mixed words", () => {

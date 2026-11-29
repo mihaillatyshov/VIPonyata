@@ -6,6 +6,9 @@ import {
 } from "components/Quizlet/writingComparison";
 import type { TReviewLanguage, TReviewWord } from "models/TReview";
 
+import type { ReviewTrainingHistoryEntry } from "../ReviewTrainingHistory";
+import type { ReviewWritingProgress } from "./reviewWritingStorage";
+
 export type ReviewWritingWord = Pick<TReviewWord, "id" | "word_jp" | "ru"> & { language: TReviewLanguage };
 export interface ReviewWritingAnswer {
     wordId: number;
@@ -30,7 +33,7 @@ export function getReviewWritingPrefilledSlots(word: string, language: string): 
     const first = (getWritingVariants(word, null)[0] ?? "").normalize("NFKC");
     return Array.from(new Intl.Segmenter(language, { granularity: "grapheme" }).segment(first))
         .filter(({ segment }) => normalizeWritingAnswer(segment) !== "")
-        .map(({ segment }) => language === "ja" && "ゔヴ々〆〇".includes(segment) ? segment : null);
+        .map(({ segment }) => (language === "ja" && "ゔヴ々〆〇".includes(segment) ? segment : null));
 }
 
 export function getReviewWritingWords(catalog: TReviewCatalog, language: string, topicIds: number[]) {
@@ -73,5 +76,29 @@ export function getReviewWritingStats(words: ReviewWritingWord[], answers: Revie
         incorrect: words.filter((word) => answered.get(word.id)?.isCorrect === false).length,
         skipped: words.filter((word) => !answered.has(word.id)).length,
         retry: words.filter((word) => answered.get(word.id)?.isCorrect !== true),
+    };
+}
+
+export function getReviewWritingHistoryEntry(
+    progress: ReviewWritingProgress,
+    topics: TReviewCatalog["topics"],
+    endedAt = Date.now(),
+): ReviewTrainingHistoryEntry {
+    const stats = getReviewWritingStats(progress.words, progress.answers);
+    return {
+        id: `drawing_${progress.startedAt}`,
+        mode: "drawing",
+        startedAt: progress.startedAt,
+        endedAt,
+        elapsedSeconds: progress.elapsed,
+        reviewedWords: stats.correct + stats.incorrect,
+        skippedWords: stats.skipped,
+        incorrectAnswers: stats.incorrect,
+        totalWords: progress.words.length,
+        direction: "ru_to_jp",
+        easyCount: stats.correct,
+        partialCount: 0,
+        forgotCount: stats.incorrect,
+        topicTitles: topics.filter((topic) => progress.topicIds.includes(topic.id)).map((topic) => topic.title),
     };
 }

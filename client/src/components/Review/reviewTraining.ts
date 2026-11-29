@@ -333,6 +333,7 @@ export const isReviewTrainingHistoryEntry = (value: unknown): value is ReviewTra
 
     return (
         typeof entry.id === "string" &&
+        (entry.mode === undefined || entry.mode === "cards" || entry.mode === "drawing") &&
         typeof entry.startedAt === "number" &&
         typeof entry.endedAt === "number" &&
         typeof entry.elapsedSeconds === "number" &&
@@ -351,6 +352,7 @@ export const isReviewTrainingHistoryEntry = (value: unknown): value is ReviewTra
 
 export const getReviewTrainingHistoryFingerprint = (entry: ReviewTrainingHistoryEntry) =>
     JSON.stringify({
+        mode: entry.mode ?? "cards",
         startedAt: entry.startedAt,
         endedAt: entry.endedAt,
         elapsedSeconds: entry.elapsedSeconds,

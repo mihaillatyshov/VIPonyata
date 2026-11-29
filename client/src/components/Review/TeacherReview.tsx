@@ -143,7 +143,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const [setup, dispatchSetup] = useReducer(reviewSetupReducer, initialReviewSetupState);
     const [expandedHistoryEntryId, setExpandedHistoryEntryId] = useState<string | null>(null);
     const training = useReviewTraining(catalog, setup);
-    const writing = useReviewWritingTraining(catalog);
+    const writing = useReviewWritingTraining(catalog, training.persistTrainingHistory);
     const { trainingSession, currentWord } = training;
 
     const isSessionRoute = route.kind === "flashcards" || route.kind === "results";
@@ -232,6 +232,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                                 key={writing.session.startedAt}
                                 initialProgress={writing.session}
                                 onProgress={writing.persist}
+                                onFirstAnswer={writing.submitFirstAnswer}
                                 onBack={() => {
                                     writing.close();
                                     navigate(REVIEW_ROUTE_PATHS.training);
@@ -242,6 +243,11 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                     {writing.hasError && (
                         <p className="alert alert-warning" role="alert">
                             Не удалось сохранить прогресс письма. Не закрывайте страницу до завершения тренировки.
+                        </p>
+                    )}
+                    {writing.memoryStateError && (
+                        <p className="alert alert-danger" role="alert">
+                            {writing.memoryStateError}
                         </p>
                     )}
                 </div>

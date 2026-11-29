@@ -21,11 +21,18 @@ import type { ReviewWritingProgress } from "./reviewWritingStorage";
 interface Props {
     initialProgress: ReviewWritingProgress;
     onProgress: (progress: ReviewWritingProgress) => void;
+    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<void>;
     onRestart: (words: ReviewWritingWord[]) => void;
     onSetup: () => void;
 }
 
-export default function ReviewWritingSession({ initialProgress, onProgress, onRestart, onSetup }: Props) {
+export default function ReviewWritingSession({
+    initialProgress,
+    onProgress,
+    onFirstAnswer,
+    onRestart,
+    onSetup,
+}: Props) {
     const [words] = useState(initialProgress.words);
     const [index, setIndex] = useState(initialProgress.index);
     const [answers, setAnswers] = useState<ReviewWritingAnswer[]>(initialProgress.answers);
@@ -159,6 +166,9 @@ export default function ReviewWritingSession({ initialProgress, onProgress, onRe
                 const word = currentWord;
                 if (!word || word.id !== id) return null;
                 const correct = isWritingCorrectionCorrect(answer, word.word_jp, null);
+                if (!answers.some((item) => item.wordId === id)) {
+                    await onFirstAnswer({ wordId: id, answer, isCorrect: correct });
+                }
                 setBlock((current) => answerReviewBlock(current, id, correct ? "remember" : "forgot", answer));
                 setAnswers((current) =>
                     current.some((item) => item.wordId === id)

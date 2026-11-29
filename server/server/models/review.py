@@ -49,3 +49,4 @@ class ReviewTrainingSessionResultReq(BaseModel):
 
 class ReviewTrainingSessionResultsReq(BaseModel):
     results: list[ReviewTrainingSessionResultReq]
+    mode: Literal["cards", "drawing"] = "cards"

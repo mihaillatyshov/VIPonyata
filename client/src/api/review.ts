@@ -57,8 +57,10 @@ export const updateReviewWord = (wordId: number, word: TReviewWordFields) =>
 
 export const deleteReviewWord = (wordId: number) => AjaxDelete({ url: `/api/review/words/${wordId}` });
 
-export const saveReviewTrainingResults = (results: Array<{ word_id: number; result: TReviewTrainingResult }>) =>
-    AjaxPost<{ words: TReviewWord[] }>({ url: "/api/review/training/session-results", body: { results } });
+export const saveReviewTrainingResults = (
+    results: Array<{ word_id: number; result: TReviewTrainingResult }>,
+    mode: "cards" | "drawing" = "cards",
+) => AjaxPost<{ words: TReviewWord[] }>({ url: "/api/review/training/session-results", body: { results, mode } });
 
 export const setReviewWordFrozen = (wordId: number, isFrozen: boolean) =>
     AjaxPatch<{ word: TReviewWord }>({

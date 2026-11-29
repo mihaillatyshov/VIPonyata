@@ -47,11 +47,12 @@ def _normalize_review_word_memory_state(word: ReviewWord):
         word.stage = 1
 
 
-def _apply_review_training_result(word: ReviewWord, result: str):
+def _apply_review_training_result(word: ReviewWord, result: str, mode: str = "cards"):
     current_index = _get_review_word_state_index(word.status, word.stage)
-    if result == "remember" and current_index == len(REVIEW_WORD_STAGE_FLOW) - 1:
+    step = 3 if mode == "drawing" and result == "remember" else REVIEW_WORD_SESSION_RESULT_STEP[result]
+    if result == "remember" and current_index + step >= len(REVIEW_WORD_STAGE_FLOW):
         word.is_frozen = True
-    next_index = max(0, min(len(REVIEW_WORD_STAGE_FLOW) - 1, current_index + REVIEW_WORD_SESSION_RESULT_STEP[result]))
+    next_index = max(0, min(len(REVIEW_WORD_STAGE_FLOW) - 1, current_index + step))
     word.status, word.stage = REVIEW_WORD_STAGE_FLOW[next_index]
 
 
@@ -243,7 +244,7 @@ def apply_review_training_session_results(user_id: int, data: ReviewTrainingSess
 
         for word in words:
             _normalize_review_word_memory_state(word)
-            _apply_review_training_result(word, result_by_word_id[word.id])
+            _apply_review_training_result(word, result_by_word_id[word.id], data.mode)
 
         session.flush()
         return words

@@ -2,7 +2,7 @@
 
 import { createReviewBlock, REVIEW_DRAWING_BLOCK_SIZE } from "../reviewBlocks";
 import { shuffleArray } from "../reviewTraining";
-import type { ReviewWritingWord } from "./reviewWritingModel";
+import type { ReviewWritingAnswer, ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingSession from "./ReviewWritingSession";
 import type { ReviewWritingProgress } from "./reviewWritingStorage";
 
@@ -12,10 +12,12 @@ import "./ReviewWriting.css";
 export default function ReviewWritingTrainer({
     initialProgress,
     onProgress,
+    onFirstAnswer,
     onBack,
 }: {
     initialProgress: ReviewWritingProgress;
     onProgress: (progress: ReviewWritingProgress) => void;
+    onFirstAnswer: (answer: ReviewWritingAnswer) => Promise<void>;
     onBack: () => void;
 }) {
     const [progress, setProgress] = useState(initialProgress);
@@ -48,6 +50,7 @@ export default function ReviewWritingTrainer({
             key={run}
             initialProgress={progress}
             onProgress={onProgress}
+            onFirstAnswer={onFirstAnswer}
             onRestart={start}
             onSetup={onBack}
         />

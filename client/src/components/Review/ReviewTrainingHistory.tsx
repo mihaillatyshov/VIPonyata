@@ -5,6 +5,7 @@ import "components/Quizlet/QuizletShared.css";
 
 export interface ReviewTrainingHistoryEntry {
     id: string;
+    mode?: "cards" | "drawing";
     startedAt: number;
     endedAt: number;
     elapsedSeconds: number;
@@ -105,7 +106,9 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
                                                                     Режим
                                                                 </div>
                                                                 <div className="text-muted small">
-                                                                    {getDirectionLabel(entry.direction)}
+                                                                    {entry.mode === "drawing"
+                                                                        ? "Нарисуй"
+                                                                        : getDirectionLabel(entry.direction)}
                                                                 </div>
                                                             </div>
                                                             <div>
@@ -114,7 +117,10 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
                                                                 </div>
                                                                 <div className="review-history-badges">
                                                                     <span className="badge text-bg-success">
-                                                                        Помню сразу: {entry.easyCount}
+                                                                        {entry.mode === "drawing"
+                                                                            ? "Верно с первого раза"
+                                                                            : "Помню сразу"}
+                                                                        : {entry.easyCount}
                                                                     </span>
                                                                     <span className="badge text-bg-warning">
                                                                         Частично: {entry.partialCount}
