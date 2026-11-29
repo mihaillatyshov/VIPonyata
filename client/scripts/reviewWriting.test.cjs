@@ -329,6 +329,8 @@ test("Writing selects a mode without starting; the existing Start button launche
     const { default: Setup } = load("../src/components/Review/ReviewTrainingSetup.tsx", {
         react: require("react"),
         "react/jsx-runtime": require("react/jsx-runtime"),
+        "./RandomReviewSettings": { default: () => null },
+        "./ReviewFlashcardSettings": { default: () => null },
         "./reviewTraining": training,
         "./Writing/reviewWritingModel": { getSelectedReviewWritingWords },
     });
@@ -502,4 +504,14 @@ test("own results count first attempts once and repeat errors plus unanswered wo
         [1, 3],
     );
     assert.equal(JSON.stringify({ words, answers }), original);
+});
+
+test("random session sizes accept custom positive integers and reject invalid input", () => {
+    const { initialReviewSetupState, reviewSetupReducer } = load("../src/components/Review/reviewSetupReducer.ts");
+    for (const count of [1, 37, 50, 200, 375]) {
+        assert.equal(reviewSetupReducer(initialReviewSetupState, { type: "setRandomCount", count }).randomCount, count);
+    }
+    for (const count of [0, -1, 2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+        assert.equal(reviewSetupReducer(initialReviewSetupState, { type: "setRandomCount", count }), initialReviewSetupState);
+    }
 });

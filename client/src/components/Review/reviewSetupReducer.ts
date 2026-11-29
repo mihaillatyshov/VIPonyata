@@ -1,6 +1,6 @@
-import { REVIEW_RANDOM_SESSION_SIZES, ReviewTrainingMode, TrainingSession } from "./reviewTraining";
+import { ReviewTrainingMode, TrainingSession } from "./reviewTraining";
 
-export type ReviewRandomSessionSize = (typeof REVIEW_RANDOM_SESSION_SIZES)[number];
+export type ReviewRandomSessionSize = number;
 
 /** Настройки тренировки; живут, пока открыт раздел, и переживают переходы между вкладками. */
 export interface ReviewSetupState {
@@ -45,7 +45,9 @@ export const reviewSetupReducer = (state: ReviewSetupState, action: ReviewSetupA
         case "setWriting":
             return { ...state, writing: true };
         case "setRandomCount":
-            return { ...state, randomCount: action.count };
+            return Number.isSafeInteger(action.count) && action.count > 0
+                ? { ...state, randomCount: action.count }
+                : state;
         case "toggleExcludedDictionary":
             return {
                 ...state,

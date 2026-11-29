@@ -7,7 +7,6 @@ import server.queries.OtherDBqueries as DBQO
 import server.queries.StudentDBqueries as DBQS
 import server.queries.TeacherDBqueries as DBQT
 from server.common import DBsession
-from server.log_lib import LogW
 from server.models.db_models import (ActivityTryType, ActivityType,
                                      AssessmentTry, DrillingTry, FinalBossTry,
                                      HieroglyphTry, LexisTryType, User)
@@ -20,7 +19,7 @@ from server.study_time import TEST_IDLE_SECONDS, elapsed_seconds
 #########################################################################################################################
 def get_activity_check_tasks_timers(activity_type: type[ActivityType],
                                     activity_try_type: type[ActivityTryType]) -> list[tuple[ActivityType, ActivityTryType]]:
-    LogW("GetActivityCheckTasksTimers", activity_type.__name__, activity_try_type.__name__)
+    # LogW("GetActivityCheckTasksTimers", activity_type.__name__, activity_try_type.__name__)
 
     with DBsession.begin() as session:
         return session.execute(
