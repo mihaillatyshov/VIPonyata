@@ -93,6 +93,7 @@ const getAssignmentDictionaries = (item: TStudentQuizletAssignmentRecord) =>
 
 export const buildAssignmentsHubViewModel = ({
     notifications,
+    completedTests,
     quizletAssignments,
     homeworkAssignments,
     quizletSessions,
@@ -120,13 +121,15 @@ export const buildAssignmentsHubViewModel = ({
             }
         });
 
-    const completedTestNotifications = studentNotifications.filter(
-        (item): item is TStudentNotificationActivity =>
-            item.type === "assessment_try" || item.type === "final_boss_try",
-    );
+    const completedTestAttempts =
+        completedTests ??
+        studentNotifications.filter(
+            (item): item is TStudentNotificationActivity =>
+                item.type === "assessment_try" || item.type === "final_boss_try",
+        );
 
     const completedTestItems = dedupeAssignmentItems(
-        completedTestNotifications.map<THubAssignmentItem>((item) => ({
+        completedTestAttempts.map<THubAssignmentItem>((item) => ({
             id: `${item.type}_${item.activity_try_id}`,
             title: item.lesson.name,
             typeLabel: "Тест",
@@ -135,7 +138,7 @@ export const buildAssignmentsHubViewModel = ({
             kind: item.type,
             lessonId: item.lesson.id,
             activityBaseId: item.activity_try.base_id,
-            sortDate: item.activity_try.end_datetime || item.creation_datetime,
+            sortDate: item.activity_try.end_datetime,
             startedAt: item.activity_try.start_datetime,
             elapsedSeconds:
                 item.activity_try.elapsed_seconds ??
@@ -301,15 +304,10 @@ export const buildAssignmentsHubViewModel = ({
         reviewSeconds:
             resultsWithoutSession.reduce((sum, item) => sum + (item.result?.elapsed_seconds ?? 0), 0) +
             completedQuizletSessions.reduce((sum, item) => sum + item.elapsed_seconds, 0),
-        testsCompleted: completedTestNotifications.length + completedHomeworkItems.length,
+        testsCompleted: completedTestItems.length + completedHomeworkItems.length,
         testsSeconds:
-            completedTestNotifications.reduce(
-                (sum, item) =>
-                    sum +
-                    (item.activity_try.elapsed_seconds ??
-                        getElapsedSeconds(item.activity_try.start_datetime, item.activity_try.end_datetime)),
-                0,
-            ) + completedHomeworkItems.reduce((sum, item) => sum + (item.elapsedSeconds ?? 0), 0),
+            completedTestItems.reduce((sum, item) => sum + (item.elapsedSeconds ?? 0), 0) +
+            completedHomeworkItems.reduce((sum, item) => sum + (item.elapsedSeconds ?? 0), 0),
     };
 
     return {

@@ -116,3 +116,26 @@ test("repeated test notifications deduplicate per attempt and preserve both atte
     hub.notifications = [notification(1), notification(2), notification(1)];
     assert.equal(build(hub).completedItems.length, 2);
 });
+
+test("completed attempts leave pending immediately without a teacher result notification", () => {
+    const hub = empty();
+    hub.notifications = [{
+        id: 1, type: "lesson", lesson_id: 3, lesson: { id: 3, name: "Test" },
+        creation_datetime: "2026-11-20T09:00:00Z",
+    }];
+    hub.completedTests = [{
+        type: "assessment_try", activity_try_id: 8, lesson: { id: 3, name: "Test" },
+        activity_try: {
+            id: 8, base_id: 5, start_datetime: "2026-11-20T10:00:00Z",
+            end_datetime: "2026-11-20T10:01:00Z", elapsed_seconds: 60,
+            mistakes_count: 2, correct_answers: 3,
+        },
+    }];
+    const model = build(hub);
+    assert.equal(model.pendingItems.length, 0);
+    assert.equal(model.completedItems.length, 1);
+    assert.equal(model.completedItems[0].mistakesCount, 2);
+    assert.equal(model.completedItems[0].correctAnswersCount, 3);
+    assert.equal(model.stats.testsCompleted, 1);
+    assert.equal(model.stats.testsSeconds, 60);
+});

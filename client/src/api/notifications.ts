@@ -1,5 +1,5 @@
 import { AjaxGet, AjaxPost } from "libs/ServerAPI";
-import { TStudentNotification } from "models/TNotification";
+import { TStudentNotification, TStudentNotificationActivity } from "models/TNotification";
 import {
     TQuizletAssignment,
     TQuizletAssignmentResult,
@@ -35,6 +35,11 @@ export interface TStudentHomeworkAssignmentRecord {
 /** Данные главной ученика: уведомления, назначения Quizlet и домашки, статистика тренировок. */
 export interface TStudentHub {
     notifications: TStudentNotification[];
+    completedTests?: Array<
+        Pick<TStudentNotificationActivity, "type" | "activity_try_id" | "activity_try"> & {
+            lesson: { id: number; name: string };
+        }
+    >;
     quizletAssignments: TStudentQuizletAssignmentRecord[];
     homeworkAssignments: TStudentHomeworkAssignmentRecord[];
     quizletSessions: TQuizletSession[];
@@ -51,7 +56,10 @@ export const notificationsKeys = {
 
 const fetchStudentHub = async (signal: AbortSignal): Promise<TStudentHub> => {
     const [notifications, quizletAssignments, homeworkAssignments, quizletSessions] = await Promise.all([
-        AjaxGet<{ notifications: TStudentNotification[] }>({ url: "/api/notifications", signal }),
+        AjaxGet<{ notifications: TStudentNotification[]; completed_tests?: TStudentHub["completedTests"] }>({
+            url: "/api/notifications",
+            signal,
+        }),
         AjaxGet<{ assignments: TStudentQuizletAssignmentRecord[] }>({ url: "/api/quizlet/assignments/my", signal }),
         AjaxGet<{ assignments: TStudentHomeworkAssignmentRecord[] }>({ url: "/api/tasks/assignments/my", signal }),
         AjaxGet<{ sessions: TQuizletSession[] }>({ url: "/api/quizlet/sessions/stats", signal }),
@@ -59,6 +67,7 @@ const fetchStudentHub = async (signal: AbortSignal): Promise<TStudentHub> => {
 
     return {
         notifications: notifications.notifications,
+        completedTests: notifications.completed_tests,
         quizletAssignments: quizletAssignments.assignments,
         homeworkAssignments: homeworkAssignments.assignments,
         quizletSessions: quizletSessions.sessions,

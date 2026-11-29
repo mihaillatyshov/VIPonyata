@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { activityQueries } from "api/activities";
+import { coursesKeys } from "api/courses";
+import { notificationsKeys } from "api/notifications";
 import { StudentAssessmentCheckBlockModal } from "components/Activities/Assessment/StudentAssessmentCheckBlockModal";
 import PageTitle from "components/Common/PageTitle";
 import InputError from "components/Form/InputError";
@@ -201,6 +203,8 @@ const StudentAssessmentPage = () => {
                 url: `/api/assessment/${assessmentId}/endtry`,
                 body: { done_tasks: items },
             });
+            void queryClient.invalidateQueries({ queryKey: notificationsKeys.studentHub() });
+            void queryClient.invalidateQueries({ queryKey: coursesKeys.all });
             navigate(`/assessment/try/${info?.try.id}`, { replace: true });
         } catch (error) {
             setErrors({

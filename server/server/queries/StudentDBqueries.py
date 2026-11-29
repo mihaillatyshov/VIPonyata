@@ -35,6 +35,40 @@ from server.study_time import QUIZLET_IDLE_SECONDS, TEST_IDLE_SECONDS, elapsed_s
 #########################################################################################################################
 ################ Course and Lesson ######################################################################################
 #########################################################################################################################
+def get_completed_tests_for_student(user_id: int) -> list[dict]:
+    """Completion history is independent of teacher checks and result notifications."""
+    result = []
+    with DBsession.begin() as session:
+        for try_type, activity_type, name in (
+                (AssessmentTry, Assessment, "assessment_try"),
+                (FinalBossTry, FinalBoss, "final_boss_try")):
+            rows = session.execute(
+                select(try_type, Lesson)
+                .join(activity_type, activity_type.id == try_type.base_id)
+                .join(Lesson, Lesson.id == activity_type.lesson_id)
+                .join(Lesson.users)
+                .where(User.id == user_id, try_type.user_id == user_id, try_type.end_datetime != None)
+            ).all()
+            for attempt, lesson in rows:
+                checks = json.loads(attempt.checked_tasks or "[]")
+                result.append({
+                    "type": name,
+                    "activity_try_id": attempt.id,
+                    "lesson": {"id": lesson.id, "name": lesson.name},
+                    "activity_try": {
+                        "id": attempt.id,
+                        "base_id": attempt.base_id,
+                        "start_datetime": attempt.start_datetime,
+                        "end_datetime": attempt.end_datetime,
+                        "elapsed_seconds": attempt.elapsed_seconds,
+                        "mistakes_count": sum(task.get("mistakes_count", 0) for task in checks),
+                        "correct_answers": _get_correct_answers_count(
+                            json.loads(attempt.done_tasks or "[]"), checks),
+                    },
+                })
+    return result
+
+
 def get_available_courses(user_id: int) -> list[Course]:
     with DBsession.begin() as session:
         return session.scalars(

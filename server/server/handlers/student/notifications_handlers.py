@@ -215,7 +215,10 @@ def get_notifications():
         return DBQN.get_student_notifications_page(user_id, cursor, limit)
 
     if req.limit is None:
-        return {"notifications": _build_notifications(fetch(None, None))}
+        return {
+            "notifications": _build_notifications(fetch(None, None)),
+            "completed_tests": DBQS.get_completed_tests_for_student(user_id),
+        }
 
     notifications, next_cursor = paginate_by_cursor(fetch, notification_cursor, _build_notifications, req.limit,
                                                     req.cursor)

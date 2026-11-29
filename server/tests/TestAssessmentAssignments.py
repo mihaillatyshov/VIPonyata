@@ -11,6 +11,7 @@ from server.common import DBsession
 from server.handlers.teacher.assessment_handlers import get_assessment_assignments
 from server.models.db_models import (Assessment, AssessmentTry, Base, Course, Lesson, NotificationTeacherToStudent,
                                      User, a_users_lessons)
+from server.queries.StudentDBqueries import get_completed_tests_for_student
 
 
 class TestAssessmentAssignments(unittest.TestCase):
@@ -76,6 +77,19 @@ class TestAssessmentAssignments(unittest.TestCase):
         self.assertEqual(target["status"], "completed")
         self.assertTrue(target["latest_try"]["is_checked"])
         self.assertEqual(target["latest_try"]["mistakes_count"], 3)
+
+    def test_student_history_includes_unchecked_completion_without_notification(self):
+        with DBsession.begin() as session:
+            attempt = session.get(AssessmentTry, 1)
+            attempt.checked_tasks = '[{"cheked":false,"mistakes_count":2}]'
+        history = get_completed_tests_for_student(2)
+        self.assertEqual([item["activity_try_id"] for item in history], [1])
+        self.assertEqual(history[0]["lesson"], {"id": 1, "name": "Assigned"})
+        self.assertIsNotNone(history[0]["activity_try"]["end_datetime"])
+        self.assertEqual(history[0]["activity_try"]["mistakes_count"], 2)
+        self.assertEqual(history[0]["activity_try"]["correct_answers"], 0)
+        self.assertEqual(get_completed_tests_for_student(1), [])
+        self.assertEqual(get_completed_tests_for_student(3), [])
 
     def test_revoking_access_removes_assignment_even_with_attempts(self):
         with DBsession.begin() as session:
