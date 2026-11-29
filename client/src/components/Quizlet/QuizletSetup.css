@@ -1,0 +1,192 @@
+.quizlet-setup {
+    --bs-primary: #3d9256;
+    --bs-primary-rgb: 61, 146, 86;
+    --bs-border-color: #dce9df;
+    --bs-secondary-color: #6b7c70;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fbf9;
+    border-color: #dce9df;
+    box-shadow: 0 6px 20px rgb(35 107 57 / 5%);
+}
+
+.quizlet-setup .topic-picker-topics-panel,
+.quizlet-setup .quizlet-drawing-mode,
+.quizlet-setup .quizlet-flashcard-settings {
+    padding: 16px;
+    border: 1px solid #dce9df;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.quizlet-setup .topic-picker-topics-heading {
+    margin-bottom: 14px;
+    color: #243c2b;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.quizlet-setup .quizlet-exercise-modes {
+    gap: 10px;
+}
+
+.quizlet-setup .quizlet-exercise-mode,
+.quizlet-setup .quizlet-drawing-mode-option {
+    padding: 12px;
+    border: 1px solid #dce9df;
+    border-radius: 12px;
+    background: #fbfefb;
+    color: #243c2b;
+    box-shadow: none;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+
+.quizlet-setup .quizlet-exercise-mode:hover,
+.quizlet-setup .quizlet-drawing-mode-option:hover {
+    border-color: #91bf9e;
+    background: #f0f8f2;
+}
+
+.quizlet-setup .quizlet-exercise-mode.is-selected,
+.quizlet-setup .quizlet-drawing-mode-option.is-selected {
+    border-color: #3d9256;
+    background: #e2f1e6;
+    box-shadow: 0 0 0 1px rgb(61 146 86 / 10%);
+}
+
+.quizlet-setup .quizlet-exercise-mode-title {
+    font-size: 14px;
+}
+
+.quizlet-setup .quizlet-drawing-mode {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    overflow: visible;
+}
+
+.quizlet-setup .quizlet-writing-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quizlet-setup .quizlet-drawing-mode-label {
+    justify-content: flex-start;
+    margin: 0 0 4px;
+    color: #243c2b;
+    text-align: left;
+}
+
+.quizlet-setup .quizlet-drawing-mode-answer {
+    background: #d7ebde;
+    color: #2f7844;
+}
+
+.quizlet-setup .form-check-input:checked {
+    border-color: #3d9256;
+    background-color: #3d9256;
+}
+
+.quizlet-setup .form-check-input:focus {
+    border-color: #3d9256;
+    box-shadow: 0 0 0 3px rgb(61 146 86 / 16%);
+}
+
+.quizlet-setup .quizlet-flashcard-direction:hover,
+.quizlet-setup .quizlet-flashcard-direction[aria-pressed="true"] {
+    background: #e2f1e6;
+    color: #2f7844;
+}
+
+.quizlet-setup .quizlet-flashcard-hints {
+    background: #fbfefb;
+    border-radius: 12px;
+}
+
+.quizlet-setup .quizlet-flashcard-hints:has(input:checked) {
+    border-color: #3d9256;
+    background: #e2f1e6;
+}
+
+.quizlet-setup .quizlet-flashcard-hints input:checked {
+    border-color: #3d9256;
+    background: #3d9256;
+}
+
+.quizlet-setup-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid #dce9df;
+}
+
+.quizlet-setup .btn-primary {
+    --bs-btn-bg: #3d9256;
+    --bs-btn-border-color: #3d9256;
+    --bs-btn-hover-bg: #317b47;
+    --bs-btn-hover-border-color: #317b47;
+    --bs-btn-active-bg: #28683b;
+    --bs-btn-active-border-color: #28683b;
+    --bs-btn-focus-shadow-rgb: 61, 146, 86;
+    --bs-btn-disabled-bg: #8dbb9b;
+    --bs-btn-disabled-border-color: #8dbb9b;
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.quizlet-setup .form-control {
+    border-color: #dce9df;
+    border-radius: 12px;
+}
+
+.quizlet-setup .form-control:focus {
+    border-color: #3d9256;
+    box-shadow: 0 0 0 3px rgb(61 146 86 / 16%);
+}
+
+.quizlet-assignment-student {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid #dce9df;
+    border-radius: 12px;
+    background: #fbfefb;
+    color: #243c2b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.quizlet-assignment-student .form-check-input {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.quizlet-assignment-student:has(input:checked) {
+    border-color: #3d9256;
+    background: #e2f1e6;
+}
+
+@media (max-width: 575px) {
+    .quizlet-setup {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .quizlet-setup .topic-picker-topics-panel,
+    .quizlet-setup .quizlet-drawing-mode,
+    .quizlet-setup .quizlet-flashcard-settings {
+        padding: 12px;
+    }
+
+    .quizlet-setup .quizlet-drawing-mode {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

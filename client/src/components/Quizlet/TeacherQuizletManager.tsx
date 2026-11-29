@@ -93,7 +93,7 @@ const TeacherQuizletManager = () => {
     return (
         <div className="container quizlet-page">
             <div className="quizlet-teacher-page">
-                <nav className="quizlet-teacher-nav" aria-label="Разделы Quizlet">
+                <nav className="quizlet-teacher-nav quizlet-teacher-nav--green" aria-label="Разделы Quizlet">
                     {TABS.map((tab) => (
                         <button
                             key={tab.path}

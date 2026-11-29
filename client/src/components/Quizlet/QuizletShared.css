@@ -347,6 +347,41 @@
     outline-offset: 3px;
 }
 
+.quizlet-teacher-nav--green {
+    border-color: #dce9df;
+    background: linear-gradient(120deg, #f0f8f2, #e2f1e6);
+    box-shadow: 0 8px 24px rgb(35 107 57 / 6%);
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab {
+    border-color: #c5dfcd;
+    color: #243c2b;
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab .bi {
+    color: #3d9256;
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab:hover {
+    background: #f5fbf7;
+    box-shadow: 0 3px 10px rgb(35 107 57 / 8%);
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab.is-active {
+    border-color: #3d9256;
+    background: linear-gradient(120deg, #4b9f64, #317b47);
+    color: #fff;
+    box-shadow: 0 4px 10px rgb(35 107 57 / 19%);
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab.is-active .bi {
+    color: #fff;
+}
+
+.quizlet-teacher-nav--green .quizlet-teacher-nav__tab:focus-visible {
+    outline-color: #91bf9e;
+}
+
 :is(.quizlet-teacher-page, .quizlet-student-dictionary-page) .quizlet-catalog-breadcrumb {
     width: fit-content;
     max-width: 100%;

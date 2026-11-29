@@ -2,6 +2,8 @@ import { Dispatch } from "react";
 
 import { TReviewCatalog } from "api/review";
 
+import "../Quizlet/shared/TopicPicker.css";
+
 import RandomReviewSettings from "./RandomReviewSettings";
 import ReviewFlashcardSettings from "./ReviewFlashcardSettings";
 import { ReviewSetupAction, ReviewSetupState } from "./reviewSetupReducer";
@@ -37,11 +39,11 @@ interface TopicsPickerProps {
 
 const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps) => {
     return (
-        <section className="review-training-panel review-training-topics-panel" aria-labelledby="review-topics-heading">
-            <h2 id="review-topics-heading" className="review-training-topics-heading">
+        <section className="review-training-panel topic-picker-topics-panel" aria-labelledby="review-topics-heading">
+            <h2 id="review-topics-heading" className="topic-picker-topics-heading">
                 Топики
             </h2>
-            <div className="review-training-topic-list">
+            <div className="topic-picker-topic-list">
                 {catalog.dictionaries.map((dictionary) => {
                     const dictionaryTopics = catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id);
                     const dictionaryTopicIds = dictionaryTopics.map((topic) => topic.id);
@@ -51,10 +53,10 @@ const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps
                     const isDictionarySelected =
                         dictionaryTopicIds.length > 0 && selectedTopicsCount === dictionaryTopicIds.length;
                     return (
-                        <div className="review-training-dictionary" key={dictionary.id}>
+                        <div className="topic-picker-dictionary" key={dictionary.id}>
                             <button
                                 type="button"
-                                className="review-training-dictionary-title"
+                                className="topic-picker-dictionary-title"
                                 aria-label={`Выбрать все топики: ${dictionary.title}`}
                                 aria-pressed={isDictionarySelected ? true : selectedTopicsCount > 0 ? "mixed" : false}
                                 disabled={dictionaryTopics.length === 0}
@@ -66,19 +68,19 @@ const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps
                                 <span>{dictionary.title}</span>
                             </button>
                             {dictionaryTopics.length === 0 ? (
-                                <div className="review-training-topics-empty">Нет топиков</div>
+                                <div className="topic-picker-topics-empty">Нет топиков</div>
                             ) : (
-                                <div className="review-training-topic-chips">
+                                <div className="topic-picker-topic-chips">
                                     {dictionaryTopics.map((topic) => (
                                         <button
                                             key={topic.id}
                                             type="button"
-                                            className={`review-training-topic-chip${selectedTopicIds.includes(topic.id) ? " is-selected" : ""}`}
+                                            className={`topic-picker-topic-chip${selectedTopicIds.includes(topic.id) ? " is-selected" : ""}`}
                                             aria-pressed={selectedTopicIds.includes(topic.id)}
                                             onClick={() => dispatch({ type: "toggleTopic", topicId: topic.id })}
                                         >
                                             <span>{topic.title}</span>
-                                            <span className="review-training-topic-count">
+                                            <span className="topic-picker-topic-count">
                                                 (<i className="bi bi-stack" aria-hidden="true" />{" "}
                                                 {catalog.words.filter((word) => word.topic_id === topic.id).length})
                                             </span>

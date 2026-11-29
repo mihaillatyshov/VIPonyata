@@ -14,6 +14,7 @@ import {
 
 import { isDrawingWordEligible } from "./drawingModel";
 import { isPairWordEligible } from "./pairModel";
+import DictionaryTopicsCard from "./shared/DictionaryTopicsCard";
 import DrawingModeSelect from "./shared/DrawingModeSelect";
 import FlashcardSettings from "./shared/FlashcardSettings";
 import PairModeSelect from "./shared/PairModeSelect";
@@ -22,6 +23,7 @@ import WritingModeSelect from "./shared/WritingModeSelect";
 import { isWritingWordEligible } from "./writingModel";
 
 import "./QuizletShared.css";
+import "./QuizletSetup.css";
 
 export interface StartPayload {
     quiz_type: TQuizletQuizType;
@@ -71,29 +73,8 @@ const QuizletQuizStart = ({
     const [autoSpeakAfterFlip, setAutoSpeakAfterFlip] = useState<boolean>(false);
     const [selectedTeacherSubgroups, setSelectedTeacherSubgroups] = useState<number[]>([]);
     const [selectedPersonalSubgroups, setSelectedPersonalSubgroups] = useState<number[]>([]);
-    const [expandedTeacherGroups, setExpandedTeacherGroups] = useState<number[]>([]);
-    const [isPersonalExpanded, setIsPersonalExpanded] = useState<boolean>(false);
 
     const selectedDictionariesCount = selectedTeacherSubgroups.length + selectedPersonalSubgroups.length;
-
-    const wordsCountByGroup = useMemo(() => {
-        const counts = new Map<number, number>();
-
-        groups.forEach((group) => {
-            const groupSubgroupIds = subgroups.filter((item) => item.group_id === group.id).map((item) => item.id);
-            const groupWordIds = new Set(
-                subgroupWords.filter((item) => groupSubgroupIds.includes(item.subgroup_id)).map((item) => item.word_id),
-            );
-
-            counts.set(group.id, groupWordIds.size);
-        });
-
-        return counts;
-    }, [groups, subgroups, subgroupWords]);
-
-    const personalLessonWordsCount = useMemo(() => {
-        return new Set(personalWords.map((word) => word.id)).size;
-    }, [personalWords]);
 
     const wordsCountBySubgroup = useMemo(() => {
         const counts = new Map<number, number>();
@@ -167,28 +148,6 @@ const QuizletQuizStart = ({
         }));
     }, [groups, subgroups]);
 
-    const allTeacherGroupIds = useMemo(() => groups.map((group) => group.id), [groups]);
-
-    const allDictionaryIds = useMemo(
-        () =>
-            personalLesson !== null ? ["personal", ...allTeacherGroupIds.map(String)] : allTeacherGroupIds.map(String),
-        [allTeacherGroupIds, personalLesson],
-    );
-
-    const areAllDictionariesExpanded = useMemo(() => {
-        const expandedIds = new Set(expandedTeacherGroups.map(String));
-
-        if (personalLesson !== null && !isPersonalExpanded) {
-            return false;
-        }
-
-        return allDictionaryIds.every((id) => id === "personal" || expandedIds.has(id));
-    }, [allDictionaryIds, expandedTeacherGroups, isPersonalExpanded, personalLesson]);
-
-    useEffect(() => {
-        setExpandedTeacherGroups((prev) => prev.filter((groupId) => allTeacherGroupIds.includes(groupId)));
-    }, [allTeacherGroupIds]);
-
     const toggleSelection = (ids: number[], setIds: (value: number[]) => void, id: number) => {
         if (ids.includes(id)) {
             setIds(ids.filter((item) => item !== id));
@@ -219,23 +178,6 @@ const QuizletQuizStart = ({
         }
 
         setSelectedPersonalSubgroups(Array.from(new Set([...selectedPersonalSubgroups, ...personalSubgroupIds])));
-    };
-
-    const toggleTeacherGroupExpanded = (groupId: number) => {
-        setExpandedTeacherGroups((prev) =>
-            prev.includes(groupId) ? prev.filter((item) => item !== groupId) : [...prev, groupId],
-        );
-    };
-
-    const toggleAllDictionariesExpanded = () => {
-        if (areAllDictionariesExpanded) {
-            setExpandedTeacherGroups([]);
-            setIsPersonalExpanded(false);
-            return;
-        }
-
-        setExpandedTeacherGroups(allTeacherGroupIds);
-        setIsPersonalExpanded(personalLesson !== null);
     };
 
     const start = () => {
@@ -271,10 +213,11 @@ const QuizletQuizStart = ({
     };
 
     return (
-        <div className="quizlet-main-container">
-            <h4 className="mb-3">Выбери упражнение</h4>
-
-            <div className="mb-3">
+        <div className="quizlet-main-container quizlet-setup topic-picker-compact">
+            <section className="topic-picker-topics-panel" aria-labelledby="quizlet-setup-exercise-heading">
+                <h2 id="quizlet-setup-exercise-heading" className="topic-picker-topics-heading">
+                    Выбери упражнение
+                </h2>
                 <QuizletModeSelect
                     value={quizType}
                     onChange={(value) => {
@@ -286,9 +229,9 @@ const QuizletQuizStart = ({
                         setShowQuizTypeError(false);
                     }}
                 />
-            </div>
+            </section>
             {quizType === "pair" && (
-                <div className="mb-3">
+                <div>
                     <PairModeSelect
                         value={hasSelectedSettings ? pairMode : null}
                         onChange={(value) => {
@@ -304,7 +247,7 @@ const QuizletQuizStart = ({
                 </div>
             )}
             {quizType === "writing" && (
-                <div className="mb-3">
+                <div>
                     <WritingModeSelect
                         value={hasSelectedSettings ? writingMode : null}
                         onChange={(value) => {
@@ -320,7 +263,7 @@ const QuizletQuizStart = ({
                 </div>
             )}
             {quizType === "drawing" && (
-                <div className="mb-3">
+                <div>
                     <DrawingModeSelect
                         value={hasSelectedSettings ? drawingMode : null}
                         onChange={(value) => {
@@ -334,7 +277,7 @@ const QuizletQuizStart = ({
                 </div>
             )}
             {quizType === "flashcards" && (
-                <div className="mb-3">
+                <div>
                     <FlashcardSettings
                         direction={hasSelectedSettings ? direction : null}
                         onDirectionChange={(value) => {
@@ -350,7 +293,7 @@ const QuizletQuizStart = ({
             )}
 
             {quizType === "pair" && hasSelectedSettings && pairMode === "kanji_translation" && (
-                <div className="form-check quizlet-setup-check mb-3">
+                <div className="form-check quizlet-setup-check">
                     <input
                         className="form-check-input"
                         id="quizletShowHints"
@@ -369,221 +312,51 @@ const QuizletQuizStart = ({
 
             {hasSelectedSettings && (
                 <>
-                    <div className="d-flex align-items-center justify-content-between gap-2 mt-4 mb-3 flex-wrap">
-                        <h4 className="mb-0">Выбери словари</h4>
-                        <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary quizlet-setup-expand-all-btn"
-                            onClick={toggleAllDictionariesExpanded}
+                    {personalLesson !== null && (
+                        <section
+                            className="topic-picker-topics-panel topic-picker-theme-green"
+                            aria-labelledby="quizlet-setup-personal-heading"
                         >
-                            {areAllDictionariesExpanded ? "Свернуть все" : "Раскрыть все"}
-                        </button>
-                    </div>
-                    <div className="mb-4">
-                        {personalLesson !== null && (
-                            <div className="quizlet-setup-dictionary-card mb-2">
-                                <div className="quizlet-setup-dictionary-header">
-                                    <div className="quizlet-setup-dictionary-checkbox-wrap">
-                                        <input
-                                            className="form-check-input mt-0"
-                                            type="checkbox"
-                                            checked={
-                                                personalSubgroups.length > 0 &&
-                                                personalSubgroups.every((subgroup) =>
-                                                    selectedPersonalSubgroups.includes(subgroup.id),
-                                                )
-                                            }
-                                            disabled={personalSubgroups.length === 0}
-                                            ref={(input) => {
-                                                if (input === null) {
-                                                    return;
-                                                }
+                            <h2 id="quizlet-setup-personal-heading" className="topic-picker-topics-heading">
+                                Мой словарь
+                            </h2>
+                            <DictionaryTopicsCard
+                                title="Все темы"
+                                topics={personalSubgroups}
+                                selectedIds={selectedPersonalSubgroups}
+                                wordCounts={personalWordsCountBySubgroup}
+                                onToggleAll={togglePersonalGroup}
+                                onToggleTopic={(id) =>
+                                    toggleSelection(selectedPersonalSubgroups, setSelectedPersonalSubgroups, id)
+                                }
+                            />
+                        </section>
+                    )}
+                    <section
+                        className="topic-picker-topics-panel topic-picker-theme-green"
+                        aria-labelledby="quizlet-setup-dictionaries-heading"
+                    >
+                        <h2 id="quizlet-setup-dictionaries-heading" className="topic-picker-topics-heading">
+                            Словари учителя
+                        </h2>
+                        <div className="topic-picker-topic-list">
+                            {subgroupsByGroup.map(({ group, subgroups: nestedSubgroups }) => (
+                                <DictionaryTopicsCard
+                                    key={group.id}
+                                    title={group.title}
+                                    topics={nestedSubgroups}
+                                    selectedIds={selectedTeacherSubgroups}
+                                    wordCounts={wordsCountBySubgroup}
+                                    onToggleAll={() => toggleGroup(group.id)}
+                                    onToggleTopic={(id) =>
+                                        toggleSelection(selectedTeacherSubgroups, setSelectedTeacherSubgroups, id)
+                                    }
+                                />
+                            ))}
+                        </div>
+                    </section>
 
-                                                const selectedCount = personalSubgroups.filter((subgroup) =>
-                                                    selectedPersonalSubgroups.includes(subgroup.id),
-                                                ).length;
-                                                input.indeterminate =
-                                                    selectedCount > 0 && selectedCount < personalSubgroups.length;
-                                            }}
-                                            onChange={(e) => {
-                                                togglePersonalGroup();
-                                                e.target.blur();
-                                            }}
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="quizlet-setup-dictionary-toggle"
-                                        onClick={() => setIsPersonalExpanded((prev) => !prev)}
-                                        aria-expanded={isPersonalExpanded}
-                                        aria-controls="quizlet-personal-subgroups"
-                                    >
-                                        <span className="quizlet-setup-dictionary-toggle-icon" aria-hidden="true">
-                                            {isPersonalExpanded ? "−" : "+"}
-                                        </span>
-                                        <span className="fw-bold text-dark quizlet-group-checkbox-title">
-                                            Мой словарь
-                                            <span className="quizlet-dictionary-word-count">
-                                                {" "}
-                                                ({personalLessonWordsCount})
-                                            </span>
-                                        </span>
-                                        {selectedPersonalSubgroups.length > 0 && (
-                                            <span className="quizlet-setup-selected-badge">
-                                                {selectedPersonalSubgroups.length} выбрано
-                                            </span>
-                                        )}
-                                    </button>
-                                </div>
-                                {personalSubgroups.length === 0 && (
-                                    <div className="text-muted small quizlet-setup-empty-state">
-                                        Добавьте подгруппы в личный урок
-                                    </div>
-                                )}
-                                {personalSubgroups.length > 0 && (
-                                    <div
-                                        id="quizlet-personal-subgroups"
-                                        className={`quizlet-setup-topics-collapse ${isPersonalExpanded ? "is-expanded" : ""}`}
-                                    >
-                                        <div className="quizlet-setup-topics-collapse-inner">
-                                            <div className="d-flex flex-wrap gap-2 quizlet-setup-topic-list">
-                                                {personalSubgroups.map((subgroup) => (
-                                                    <label
-                                                        key={subgroup.id}
-                                                        className="form-check me-3 quizlet-topic-checkbox-label quizlet-setup-topic-chip"
-                                                    >
-                                                        <input
-                                                            className="form-check-input"
-                                                            type="checkbox"
-                                                            checked={selectedPersonalSubgroups.includes(subgroup.id)}
-                                                            onChange={(e) => {
-                                                                toggleSelection(
-                                                                    selectedPersonalSubgroups,
-                                                                    setSelectedPersonalSubgroups,
-                                                                    subgroup.id,
-                                                                );
-                                                                e.target.blur();
-                                                            }}
-                                                        />
-                                                        <span className="form-check-label">
-                                                            {subgroup.title}
-                                                            <span className="quizlet-dictionary-word-count">
-                                                                {" "}
-                                                                ({personalWordsCountBySubgroup.get(subgroup.id) ?? 0})
-                                                            </span>
-                                                        </span>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {subgroupsByGroup.map(({ group, subgroups: nestedSubgroups }) => (
-                            <div key={group.id} className="quizlet-setup-dictionary-card mb-2">
-                                <div className="quizlet-setup-dictionary-header">
-                                    <div className="quizlet-setup-dictionary-checkbox-wrap">
-                                        <input
-                                            className="form-check-input mt-0"
-                                            type="checkbox"
-                                            checked={
-                                                nestedSubgroups.length > 0 &&
-                                                nestedSubgroups.every((subgroup) =>
-                                                    selectedTeacherSubgroups.includes(subgroup.id),
-                                                )
-                                            }
-                                            disabled={nestedSubgroups.length === 0}
-                                            ref={(input) => {
-                                                if (input === null) {
-                                                    return;
-                                                }
-
-                                                const selectedCount = nestedSubgroups.filter((subgroup) =>
-                                                    selectedTeacherSubgroups.includes(subgroup.id),
-                                                ).length;
-                                                input.indeterminate =
-                                                    selectedCount > 0 && selectedCount < nestedSubgroups.length;
-                                            }}
-                                            onChange={(e) => {
-                                                toggleGroup(group.id);
-                                                e.target.blur();
-                                            }}
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="quizlet-setup-dictionary-toggle"
-                                        onClick={() => toggleTeacherGroupExpanded(group.id)}
-                                        aria-expanded={expandedTeacherGroups.includes(group.id)}
-                                        aria-controls={`quizlet-group-subgroups-${group.id}`}
-                                    >
-                                        <span className="quizlet-setup-dictionary-toggle-icon" aria-hidden="true">
-                                            {expandedTeacherGroups.includes(group.id) ? "−" : "+"}
-                                        </span>
-                                        <span className="fw-bold text-dark quizlet-group-checkbox-title">
-                                            {group.title}
-                                            <span className="quizlet-dictionary-word-count">
-                                                {" "}
-                                                ({wordsCountByGroup.get(group.id) ?? 0})
-                                            </span>
-                                        </span>
-                                        {nestedSubgroups.filter((subgroup) =>
-                                            selectedTeacherSubgroups.includes(subgroup.id),
-                                        ).length > 0 && (
-                                            <span className="quizlet-setup-selected-badge">
-                                                {
-                                                    nestedSubgroups.filter((subgroup) =>
-                                                        selectedTeacherSubgroups.includes(subgroup.id),
-                                                    ).length
-                                                }{" "}
-                                                выбрано
-                                            </span>
-                                        )}
-                                    </button>
-                                </div>
-                                <div
-                                    id={`quizlet-group-subgroups-${group.id}`}
-                                    className={`quizlet-setup-topics-collapse ${expandedTeacherGroups.includes(group.id) ? "is-expanded" : ""}`}
-                                >
-                                    <div className="quizlet-setup-topics-collapse-inner">
-                                        <div className="d-flex flex-wrap gap-2 quizlet-setup-topic-list">
-                                            {nestedSubgroups.map((subgroup) => (
-                                                <label
-                                                    key={subgroup.id}
-                                                    className="form-check me-3 quizlet-topic-checkbox-label quizlet-setup-topic-chip"
-                                                >
-                                                    <input
-                                                        className="form-check-input"
-                                                        type="checkbox"
-                                                        checked={selectedTeacherSubgroups.includes(subgroup.id)}
-                                                        onChange={(e) => {
-                                                            toggleSelection(
-                                                                selectedTeacherSubgroups,
-                                                                setSelectedTeacherSubgroups,
-                                                                subgroup.id,
-                                                            );
-                                                            e.target.blur();
-                                                        }}
-                                                    />
-                                                    <span className="form-check-label">
-                                                        {subgroup.title}
-                                                        <span className="quizlet-dictionary-word-count">
-                                                            {" "}
-                                                            ({wordsCountBySubgroup.get(subgroup.id) ?? 0})
-                                                        </span>
-                                                    </span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="d-flex justify-content-end align-items-center flex-wrap gap-2">
+                    <div className="quizlet-setup-footer">
                         {showDictionariesError && <span className="text-danger small">выбери словари!</span>}
                         {showQuizTypeError && <span className="text-danger small">выбери упражнение!</span>}
                         <span
