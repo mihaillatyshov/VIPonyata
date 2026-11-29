@@ -1,4 +1,4 @@
-import { Dispatch, useState } from "react";
+import { Dispatch } from "react";
 
 import { TReviewCatalog } from "api/review";
 
@@ -36,10 +36,11 @@ interface TopicsPickerProps {
 }
 
 const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps) => {
-    const [collapsedIds, setCollapsedIds] = useState<number[]>([]);
     return (
-        <section className="review-training-panel">
-            <div className="review-training-section-label">Топики</div>
+        <section className="review-training-panel review-training-topics-panel" aria-labelledby="review-topics-heading">
+            <h2 id="review-topics-heading" className="review-training-topics-heading">
+                Топики
+            </h2>
             <div className="review-training-topic-list">
                 {catalog.dictionaries.map((dictionary) => {
                     const dictionaryTopics = catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id);
@@ -49,96 +50,40 @@ const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps
                     ).length;
                     const isDictionarySelected =
                         dictionaryTopicIds.length > 0 && selectedTopicsCount === dictionaryTopicIds.length;
-                    const dictionaryWordCount = catalog.words.filter((word) =>
-                        dictionaryTopicIds.includes(word.topic_id),
-                    ).length;
-                    const isExpanded = !collapsedIds.includes(dictionary.id);
-
                     return (
-                        <div className="quizlet-setup-dictionary-card" key={dictionary.id}>
-                            <div className="quizlet-setup-dictionary-header">
-                                <div className="quizlet-setup-dictionary-checkbox-wrap">
-                                    <input
-                                        className="form-check-input mt-0"
-                                        type="checkbox"
-                                        aria-label={`Выбрать все темы: ${dictionary.title}`}
-                                        checked={isDictionarySelected}
-                                        disabled={dictionaryTopics.length === 0}
-                                        ref={(input) => {
-                                            if (input !== null) {
-                                                input.indeterminate = selectedTopicsCount > 0 && !isDictionarySelected;
-                                            }
-                                        }}
-                                        onChange={(event) => {
-                                            dispatch({ type: "toggleDictionaryTopics", topicIds: dictionaryTopicIds });
-                                            event.target.blur();
-                                        }}
-                                    />
-                                </div>
-                                <button
-                                    type="button"
-                                    className="quizlet-setup-dictionary-toggle"
-                                    aria-expanded={isExpanded}
-                                    aria-controls={`review-dictionary-topics-${dictionary.id}`}
-                                    onClick={() =>
-                                        setCollapsedIds((ids) =>
-                                            isExpanded
-                                                ? [...ids, dictionary.id]
-                                                : ids.filter((id) => id !== dictionary.id),
-                                        )
-                                    }
-                                >
-                                    <span className="quizlet-setup-dictionary-toggle-icon" aria-hidden="true">
-                                        {isExpanded ? "−" : "+"}
-                                    </span>
-                                    <span className="fw-bold text-dark quizlet-group-checkbox-title">
-                                        {dictionary.title}
-                                        <span className="quizlet-dictionary-word-count">
-                                            {` (${dictionaryTopics.length} тем • ${dictionaryWordCount} карточек)`}
-                                        </span>
-                                    </span>
-                                    {selectedTopicsCount > 0 && (
-                                        <span className="quizlet-setup-selected-badge">
-                                            {selectedTopicsCount} выбрано
-                                        </span>
-                                    )}
-                                </button>
-                            </div>
-
+                        <div className="review-training-dictionary" key={dictionary.id}>
+                            <button
+                                type="button"
+                                className="review-training-dictionary-title"
+                                aria-label={`Выбрать все топики: ${dictionary.title}`}
+                                aria-pressed={isDictionarySelected ? true : selectedTopicsCount > 0 ? "mixed" : false}
+                                disabled={dictionaryTopics.length === 0}
+                                onClick={() =>
+                                    dispatch({ type: "toggleDictionaryTopics", topicIds: dictionaryTopicIds })
+                                }
+                            >
+                                <i className="bi bi-folder2" aria-hidden="true" />
+                                <span>{dictionary.title}</span>
+                            </button>
                             {dictionaryTopics.length === 0 ? (
-                                <div className="small text-muted quizlet-setup-empty-state">Нет топиков</div>
+                                <div className="review-training-topics-empty">Нет топиков</div>
                             ) : (
-                                <div
-                                    id={`review-dictionary-topics-${dictionary.id}`}
-                                    className={`quizlet-setup-topics-collapse${isExpanded ? " is-expanded" : ""}`}
-                                    inert={!isExpanded}
-                                >
-                                    <div className="quizlet-setup-topics-collapse-inner">
-                                        <div className="d-flex flex-wrap gap-2 quizlet-setup-topic-list">
-                                            {dictionaryTopics.map((topic) => (
-                                                <label
-                                                    key={topic.id}
-                                                    className="form-check me-3 quizlet-topic-checkbox-label quizlet-setup-topic-chip"
-                                                >
-                                                    <input
-                                                        className="form-check-input"
-                                                        type="checkbox"
-                                                        checked={selectedTopicIds.includes(topic.id)}
-                                                        onChange={(event) => {
-                                                            dispatch({ type: "toggleTopic", topicId: topic.id });
-                                                            event.target.blur();
-                                                        }}
-                                                    />
-                                                    <span className="form-check-label">
-                                                        {topic.title}
-                                                        <span className="quizlet-dictionary-word-count">
-                                                            {` (${catalog.words.filter((word) => word.topic_id === topic.id).length})`}
-                                                        </span>
-                                                    </span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
+                                <div className="review-training-topic-chips">
+                                    {dictionaryTopics.map((topic) => (
+                                        <button
+                                            key={topic.id}
+                                            type="button"
+                                            className={`review-training-topic-chip${selectedTopicIds.includes(topic.id) ? " is-selected" : ""}`}
+                                            aria-pressed={selectedTopicIds.includes(topic.id)}
+                                            onClick={() => dispatch({ type: "toggleTopic", topicId: topic.id })}
+                                        >
+                                            <span>{topic.title}</span>
+                                            <span className="review-training-topic-count">
+                                                (<i className="bi bi-stack" aria-hidden="true" />{" "}
+                                                {catalog.words.filter((word) => word.topic_id === topic.id).length})
+                                            </span>
+                                        </button>
+                                    ))}
                                 </div>
                             )}
                         </div>
