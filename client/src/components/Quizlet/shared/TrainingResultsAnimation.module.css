@@ -1,0 +1,134 @@
+.chart {
+    overflow: visible;
+}
+
+.arc {
+    animation: drawArc 350ms cubic-bezier(0.22, 0.7, 0.25, 1) var(--draw-delay) both;
+    filter: drop-shadow(0 1px 0 rgb(67 50 80 / 12%));
+}
+
+.arcBounce {
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    animation: squashArc 300ms ease-in-out var(--pop-delay) both;
+}
+
+.stat {
+    position: relative;
+}
+
+.count {
+    display: inline-block;
+    animation: popCount 400ms ease-out var(--pop-delay) both;
+}
+
+.particle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: burst 400ms ease-out var(--pop-delay) both;
+}
+
+.percentage {
+    display: inline-block;
+    animation: popCount 400ms ease-out var(--finish-delay) both;
+}
+
+.shimmer {
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    pointer-events: none;
+    animation: shimmerRing 500ms ease-in-out var(--finish-delay) both;
+}
+
+@keyframes drawArc {
+    from {
+        stroke-dasharray: 0 100;
+    }
+    to {
+        stroke-dasharray: var(--arc-length) 100;
+    }
+}
+
+@keyframes squashArc {
+    0%,
+    100% {
+        transform: scaleY(1);
+    }
+    30% {
+        transform: scaleY(0.86);
+    }
+    65% {
+        transform: scaleY(1.08);
+    }
+}
+
+@keyframes popCount {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scale(0.15);
+    }
+    35% {
+        opacity: 1;
+        transform: translateY(-8px) scale(1.45);
+    }
+    60% {
+        opacity: 1;
+        transform: translateY(0) scale(0.88);
+    }
+    80% {
+        opacity: 1;
+        transform: translateY(0) scale(1.08);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes burst {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    10% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--particle-x)), calc(-50% + var(--particle-y))) scale(0.1);
+    }
+}
+
+@keyframes shimmerRing {
+    0% {
+        opacity: 0;
+        transform: rotate(-90deg);
+    }
+    15%,
+    75% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: rotate(270deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arc,
+    .arcBounce,
+    .count,
+    .percentage {
+        animation: none;
+    }
+
+    .particle,
+    .shimmer {
+        display: none;
+    }
+}
