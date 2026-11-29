@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import "components/Quizlet/QuizletProgressHistory.css";
 import "components/Quizlet/QuizletShared.css";
@@ -26,6 +26,8 @@ interface Props {
     onRowClick: (entryId: string) => void;
 }
 
+const HISTORY_PAGE_SIZE = 20;
+
 const toDateText = (value: number) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "-";
@@ -44,9 +46,12 @@ const getDirectionLabel = (direction: ReviewTrainingHistoryEntry["direction"]) =
     direction === "jp_to_ru" ? "Слово → перевод" : "Перевод → слово";
 
 const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRowClick }: Props) => {
+    const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
+    const sortedEntries = useMemo(() => [...entries].sort((a, b) => b.endedAt - a.endedAt), [entries]);
+
     return (
         <div className="quizlet-main-container quizlet-results quizlet-progress-history review-training-history">
-            <h2 className="quizlet-results-title quizlet-progress-history-title">История</h2>
+            <h2 className="quizlet-results-title quizlet-progress-history-title">История ({entries.length})</h2>
 
             {hasStorageError && (
                 <div className="alert alert-warning mb-3">
@@ -72,7 +77,7 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
                             </tr>
                         </thead>
                         <tbody>
-                            {entries.map((entry) => {
+                            {sortedEntries.slice(0, visibleCount).map((entry) => {
                                 const isExpanded = expandedEntryId === entry.id;
 
                                 return (
@@ -148,6 +153,18 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
                             })}
                         </tbody>
                     </table>
+                </div>
+            )}
+
+            {visibleCount < entries.length && (
+                <div className="text-center mt-3">
+                    <button
+                        type="button"
+                        className="btn btn-outline-primary"
+                        onClick={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
+                    >
+                        Показать ещё
+                    </button>
                 </div>
             )}
         </div>

@@ -345,6 +345,84 @@
     background: rgba(255, 233, 233, 0.95);
 }
 
+.review-status-card-button {
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.review-status-card-button:hover,
+.review-status-card-button[aria-expanded="true"] {
+    border-color: #9b82b5;
+    box-shadow: 0 3px 12px rgb(55 40 94 / 10%);
+}
+
+.review-status-card-button:focus-visible {
+    outline: 2px solid #7b668f;
+    outline-offset: 3px;
+}
+
+.review-status-words {
+    margin-top: 24px;
+}
+
+.review-status-tables {
+    display: grid;
+    gap: 32px;
+    min-width: 0;
+}
+
+.review-status-tables > section {
+    min-width: 0;
+}
+
+.review-status-table-heading {
+    margin: 0 0 14px;
+    padding: 16px 20px;
+    border-left: 4px solid #9b82b5;
+    border-radius: 4px 12px 12px 4px;
+    background: #f5f0fb;
+    color: #634a7d;
+    font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.review-status-table-count {
+    color: #8f98a3;
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.review-status-table-wrap {
+    overflow: visible;
+    max-height: none;
+    margin-bottom: 0;
+}
+
+.review-status-table .review-status-stage {
+    width: 72px;
+    padding-inline: 6px;
+}
+
+.review-status-table td {
+    padding: 10px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.review-status-table-heading a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.review-status-table-heading a:hover {
+    text-decoration: underline;
+}
+
 .review-status-card.passive {
     background: rgba(255, 248, 219, 0.96);
 }

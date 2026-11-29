@@ -278,7 +278,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                                 />
                             )}
 
-                            {route.kind === "statuses" && <ReviewStatusesPanel words={catalog.words} />}
+                            {route.kind === "statuses" && <ReviewStatusesPanel catalog={catalog} />}
                         </div>
                     </div>
                 )}
