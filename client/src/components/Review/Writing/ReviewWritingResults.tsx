@@ -1,7 +1,8 @@
-import TrainingResults from "components/Quizlet/shared/TrainingResults";
-
+import ReviewResults from "../ReviewResults";
 import ReviewWritingMistakes from "./ReviewWritingMistakes";
 import { getReviewWritingStats, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
+
+import styles from "components/Quizlet/shared/TrainingResults.module.css";
 
 interface Props {
     words: ReviewWritingWord[];
@@ -17,20 +18,42 @@ export default function ReviewWritingResults({ words, answers, elapsed, onRestar
     const remaining = words.filter((word) => !answered.has(word.id));
 
     return (
-        <TrainingResults
-            title="Результаты · нарисуй"
-            correct={stats.correct}
-            incorrect={stats.incorrect}
-            skipped={stats.skipped}
-            total={words.length}
+        <ReviewResults
+            titleId="review-writing-results-title"
+            title={
+                <>
+                    Результаты · нарисуй <span aria-hidden="true">🎉</span>
+                </>
+            }
+            stats={[
+                { label: "Ошибки", count: stats.incorrect, tone: "incorrect" },
+                { label: "Верно", count: stats.correct, tone: "correct" },
+                { label: "Не повторено", count: stats.skipped, tone: "remaining" },
+            ]}
             elapsed={elapsed}
-            retryCount={stats.retry.length}
-            details={stats.retry.length > 0 && <ReviewWritingMistakes words={stats.retry} answers={answers} />}
-            onRetryRemaining={() => onRestart(remaining)}
-            onRetryIncorrect={() => onRestart(stats.retry)}
-            onRetryAll={() => onRestart(words)}
-            onFinish={onSetup}
-            finishLabel="К выбору словарей"
-        />
+            timeLabel="Время тренировки"
+        >
+            {stats.retry.length > 0 && <ReviewWritingMistakes words={stats.retry} answers={answers} />}
+            <div className={styles.actions}>
+                {stats.skipped > 0 && (
+                    <button type="button" className={styles.secondary} onClick={() => onRestart(remaining)}>
+                        Повторить оставшееся ({stats.skipped})
+                    </button>
+                )}
+                {stats.retry.length > 0 && (
+                    <button type="button" className={styles.primary} onClick={() => onRestart(stats.retry)}>
+                        Повторить ошибки ({stats.retry.length})
+                    </button>
+                )}
+                <div className={styles.bottomActions}>
+                    <button type="button" className={styles.outline} onClick={() => onRestart(words)}>
+                        Повторить всё
+                    </button>
+                    <button type="button" className={styles.outline} onClick={onSetup}>
+                        К выбору словарей
+                    </button>
+                </div>
+            </div>
+        </ReviewResults>
     );
 }

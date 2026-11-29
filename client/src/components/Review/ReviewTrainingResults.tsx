@@ -1,4 +1,5 @@
-﻿import { getTrainingResultSummary, TrainingSession } from "./reviewTraining";
+﻿import ReviewResults, { type ReviewResultStat } from "./ReviewResults";
+import { getTrainingResultSummary, TrainingSession } from "./reviewTraining";
 
 import styles from "components/Quizlet/shared/TrainingResults.module.css";
 
@@ -18,32 +19,25 @@ const ReviewTrainingResults = ({
     onReset,
 }: ReviewTrainingResultsProps) => {
     const summary = getTrainingResultSummary(session);
-    const stats = [
-        { label: "Помню сразу", value: summary.easy, className: styles.correct },
-        { label: "Частично", value: summary.partial, className: styles.skipped },
-        { label: "Забыла", value: summary.forgot, className: styles.incorrect },
-        { label: "Не повторено", value: summary.notReviewed, className: styles.skipped },
+    const stats: ReviewResultStat[] = [
+        { label: "Забыла", count: summary.forgot, tone: "incorrect" },
+        { label: "Частично", count: summary.partial, tone: "partial" },
+        { label: "Помню сразу", count: summary.easy, tone: "correct" },
+        { label: "Не повторено", count: summary.notReviewed, tone: "remaining" },
     ];
 
     return (
-        <section className={styles.card} aria-labelledby="review-results-title">
-            <h2 id="review-results-title" className={styles.title}>
-                Результаты <span aria-hidden="true">🎉</span>
-            </h2>
-            <dl className={`${styles.stats} ${styles.reviewStats}`}>
-                {stats.map((stat) => (
-                    <div key={stat.label} className={stat.className}>
-                        <dt>{stat.label}</dt>
-                        <dd>{stat.value}</dd>
-                    </div>
-                ))}
-            </dl>
-            <div className={styles.time} aria-label="Время тренировки">
-                <i className="bi bi-clock" aria-hidden="true" />
-                <span>
-                    {Math.floor(session.elapsedSeconds / 60)}:{String(session.elapsedSeconds % 60).padStart(2, "0")}
-                </span>
-            </div>
+        <ReviewResults
+            titleId="review-results-title"
+            title={
+                <>
+                    Результаты <span aria-hidden="true">🎉</span>
+                </>
+            }
+            stats={stats}
+            elapsed={session.elapsedSeconds}
+            timeLabel="Время тренировки"
+        >
             <div className={styles.actions}>
                 <button
                     type="button"
@@ -63,7 +57,7 @@ const ReviewTrainingResults = ({
                 </div>
             </div>
             {memoryStateError && <div className="alert alert-warning mt-3 mb-0">{memoryStateError}</div>}
-        </section>
+        </ReviewResults>
     );
 };
 
