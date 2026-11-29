@@ -20,6 +20,7 @@ import {
     REVIEW_TOPIC_FIELDS,
 } from "./reviewTopicColumns";
 import { normalizeText } from "./reviewTraining";
+import ReviewWordFreezeButton from "./ReviewWordFreezeButton";
 
 interface EditorRow {
     key: string;
@@ -108,6 +109,7 @@ const ReviewTopicEditor = ({ initialWords, onSave, headerAction }: ReviewTopicEd
         initialWords.length > 0 ? wordsToRows(initialWords) : [makeEmptyRow()],
     );
     const [savedWords, setSavedWords] = useState<TReviewWord[]>(initialWords);
+    const wordsById = useMemo(() => new Map(initialWords.map((word) => [word.id, word])), [initialWords]);
     const [deletedIds, setDeletedIds] = useState<number[]>([]);
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -303,6 +305,9 @@ const ReviewTopicEditor = ({ initialWords, onSave, headerAction }: ReviewTopicEd
                                     {FIELD_LABELS[field]}
                                 </th>
                             ))}
+                            <th scope="col" className="quizlet-dictionary-table-head review-word-freeze-column">
+                                Заморозка
+                            </th>
                             <th style={{ width: "56px" }}>{headerAction}</th>
                         </tr>
                     </thead>
@@ -334,6 +339,11 @@ const ReviewTopicEditor = ({ initialWords, onSave, headerAction }: ReviewTopicEd
                                         />
                                     </td>
                                 ))}
+                                <td className="text-center">
+                                    {row.id !== undefined && wordsById.has(row.id) && (
+                                        <ReviewWordFreezeButton word={wordsById.get(row.id)!} disabled={isSaving} />
+                                    )}
+                                </td>
                                 <td className="text-center p-0">
                                     <button
                                         type="button"

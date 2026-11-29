@@ -205,6 +205,31 @@
     background: #d8efff;
 }
 
+.review-word-freeze-column {
+    width: 100px;
+    text-align: center;
+}
+
+.review-table-freeze-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    vertical-align: middle;
+    white-space: nowrap;
+    line-height: 1;
+    box-shadow: none;
+    border: 1px solid #d8e2eb;
+    font-size: 1rem;
+}
+
+.review-table-freeze-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
 .review-flashcard-back-content {
     justify-content: flex-start;
     align-items: stretch;
@@ -404,8 +429,87 @@
 }
 
 .review-status-table .review-status-stage {
-    width: 72px;
-    padding-inline: 6px;
+    width: 112px;
+    padding-inline: 10px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.review-status-table thead .review-status-stage {
+    background: #ece9f7;
+    color: #222538;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.review-stage-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.review-stage-heading-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: #dfdbf0;
+    color: #8076ab;
+    font-size: 15px;
+}
+
+.review-stage-indicator {
+    --review-stage-fill: #968dbb;
+    --review-stage-rim: #d5d0e7;
+    --review-stage-tint: #ece9f6;
+    --review-stage-text: #39315e;
+    --review-stage-angle: 90deg;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    vertical-align: middle;
+}
+
+.review-stage-indicator-2 {
+    --review-stage-fill: #ffc43d;
+    --review-stage-rim: #ffcf64;
+    --review-stage-tint: #fff4dc;
+    --review-stage-text: #76600a;
+    --review-stage-angle: 180deg;
+}
+
+.review-stage-indicator-3 {
+    --review-stage-fill: #419d49;
+    --review-stage-rim: #4ba153;
+    --review-stage-tint: #e1f3df;
+    --review-stage-text: #12521c;
+    --review-stage-angle: 270deg;
+}
+
+.review-stage-circle {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--review-stage-rim);
+    border-radius: 50%;
+    background: conic-gradient(var(--review-stage-fill) var(--review-stage-angle), #fff 0);
+}
+
+.review-stage-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--review-stage-tint);
+    color: var(--review-stage-text);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .review-status-table td {

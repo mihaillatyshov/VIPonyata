@@ -6,6 +6,7 @@ import { TReviewWord, TReviewWordStatus } from "models/TReview";
 
 import { REVIEW_ROUTE_PATHS } from "./reviewRoutes";
 import { createEmptyStageSummary } from "./reviewTraining";
+import ReviewWordFreezeButton from "./ReviewWordFreezeButton";
 
 const STATUS_CARDS: Array<{ status: TReviewWordStatus; label: string }> = [
     { status: "shaky", label: "🔴 shaky" },
@@ -172,7 +173,21 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                                                                 scope="col"
                                                                 className="quizlet-dictionary-table-head review-status-stage"
                                                             >
-                                                                Стадия
+                                                                <span className="review-stage-heading">
+                                                                    <span
+                                                                        className="review-stage-heading-icon"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <i className="bi bi-layers" />
+                                                                    </span>
+                                                                    Стадия
+                                                                </span>
+                                                            </th>
+                                                            <th
+                                                                scope="col"
+                                                                className="quizlet-dictionary-table-head review-word-freeze-column"
+                                                            >
+                                                                Заморозка
                                                             </th>
                                                         </tr>
                                                     </thead>
@@ -184,8 +199,24 @@ const ReviewStatusesPanel = ({ catalog }: { catalog: TReviewCatalog }) => {
                                                                         {word[field]?.trim() ? word[field] : "—"}
                                                                     </td>
                                                                 ))}
-                                                                <td>
-                                                                    {STAGE_ICONS[word.stage]} {word.stage}
+                                                                <td className="review-status-stage">
+                                                                    <span
+                                                                        className={`review-stage-indicator review-stage-indicator-${word.stage}`}
+                                                                    >
+                                                                        <span
+                                                                            className="review-stage-circle"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        <span className="review-stage-number">
+                                                                            <span className="visually-hidden">
+                                                                                Стадия{" "}
+                                                                            </span>
+                                                                            {word.stage}
+                                                                        </span>
+                                                                    </span>
+                                                                </td>
+                                                                <td className="text-center">
+                                                                    <ReviewWordFreezeButton word={word} />
                                                                 </td>
                                                             </tr>
                                                         ))}
