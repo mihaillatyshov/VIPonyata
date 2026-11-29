@@ -3,10 +3,64 @@
     text-align: center;
 }
 
-.list:global(.quizlet-assignment-list) {
+.list .card:nth-child(8n + 1) {
     --assigned-accent: #7d6acf;
     --assigned-strong: #5848a9;
     --assigned-soft: rgba(125, 106, 207, 0.14);
+    --history-card-tint: #f5f2fc;
+}
+
+.list .card:nth-child(8n + 2) {
+    --assigned-accent: #4a8bc4;
+    --assigned-strong: #2e6493;
+    --assigned-soft: rgba(74, 139, 196, 0.14);
+    --history-card-tint: #f0f7fc;
+}
+
+.list .card:nth-child(8n + 3) {
+    --assigned-accent: #c77f96;
+    --assigned-strong: #9a4966;
+    --assigned-soft: rgba(199, 127, 150, 0.14);
+    --history-card-tint: #fcf2f5;
+}
+
+.list .card:nth-child(8n + 4) {
+    --assigned-accent: #78a68c;
+    --assigned-strong: #426f56;
+    --assigned-soft: rgba(120, 166, 140, 0.14);
+    --history-card-tint: #f1f8f3;
+}
+
+.list .card:nth-child(8n + 5) {
+    --assigned-accent: #ca9852;
+    --assigned-strong: #8a6029;
+    --assigned-soft: rgba(202, 152, 82, 0.14);
+    --history-card-tint: #fcf6ed;
+}
+
+.list .card:nth-child(8n + 6) {
+    --assigned-accent: #53a6a4;
+    --assigned-strong: #2d7472;
+    --assigned-soft: rgba(83, 166, 164, 0.14);
+    --history-card-tint: #eef9f8;
+}
+
+.list .card:nth-child(8n + 7) {
+    --assigned-accent: #cd8870;
+    --assigned-strong: #964f39;
+    --assigned-soft: rgba(205, 136, 112, 0.14);
+    --history-card-tint: #fcf3ef;
+}
+
+.list .card:nth-child(8n + 8) {
+    --assigned-accent: #929c5b;
+    --assigned-strong: #626c32;
+    --assigned-soft: rgba(146, 156, 91, 0.14);
+    --history-card-tint: #f7f8ee;
+}
+
+.list .card:global(.quizlet-assignment-card) {
+    background: linear-gradient(180deg, #fff, var(--history-card-tint));
 }
 
 .card {
