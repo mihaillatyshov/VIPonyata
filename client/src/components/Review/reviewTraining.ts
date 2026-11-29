@@ -353,6 +353,15 @@ export const isReviewTrainingHistoryEntry = (value: unknown): value is ReviewTra
                     return Number.isInteger(count) && count >= 0;
                 }))) &&
         Array.isArray(entry.topicTitles) &&
+        (entry.repeatedTopics === undefined ||
+            (Array.isArray(entry.repeatedTopics) &&
+                entry.repeatedTopics.every(
+                    (topic) =>
+                        topic !== null &&
+                        typeof topic === "object" &&
+                        Number.isInteger(topic.id) &&
+                        typeof topic.title === "string",
+                ))) &&
         entry.topicTitles.every((item) => typeof item === "string")
     );
 };

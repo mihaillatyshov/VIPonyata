@@ -111,6 +111,9 @@ export function getReviewWritingHistoryEntry(
         partialCount: 0,
         forgotCount: stats.incorrect,
         topicTitles: topics.filter((topic) => progress.topicIds.includes(topic.id)).map((topic) => topic.title),
+        repeatedTopics: topics
+            .filter((topic) => progress.topicIds.includes(topic.id))
+            .map(({ id, title }) => ({ id, title })),
         destinationCounts,
     };
 }

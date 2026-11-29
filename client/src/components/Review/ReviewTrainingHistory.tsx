@@ -1,8 +1,11 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 import AssignmentResultTags from "components/Quizlet/shared/AssignmentResultTags";
 import { QuizletTag } from "components/Quizlet/shared/QuizletModeTags";
+import type { TReviewTopic } from "models/TReview";
 
+import { REVIEW_ROUTE_PATHS } from "./reviewRoutes";
 import styles from "./ReviewTrainingHistory.module.css";
 
 import assignedStyles from "components/Quizlet/shared/AssignedWork.module.css";
@@ -24,14 +27,14 @@ export interface ReviewTrainingHistoryEntry {
     partialCount: number;
     forgotCount: number;
     topicTitles: string[];
+    repeatedTopics?: { id: number; title: string }[];
     destinationCounts?: { shaky: number; passive: number; active: number };
 }
 
 interface Props {
     entries: ReviewTrainingHistoryEntry[];
-    expandedEntryId: string | null;
+    topics: TReviewTopic[];
     hasStorageError: boolean;
-    onRowClick: (entryId: string) => void;
 }
 
 const HISTORY_PAGE_SIZE = 20;
@@ -39,15 +42,53 @@ const HISTORY_PAGE_SIZE = 20;
 const getDirectionLabel = (direction: ReviewTrainingHistoryEntry["direction"]) =>
     direction === "jp_to_ru" ? "Слово → перевод" : "Перевод → слово";
 
-const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRowClick }: Props) => {
-    const detailsId = useId();
+interface HistoryProgressItem {
+    label: string;
+    count: number;
+    tone: string;
+}
+
+const HistoryProgress = ({ items, compact = false }: { items: HistoryProgressItem[]; compact?: boolean }) => {
+    return (
+        <div className={styles.progress}>
+            <div
+                className={`${styles.bar} ${compact ? styles.compact : ""}`}
+                role="img"
+                aria-label={items.map((item) => `${item.label}: ${item.count}`).join(", ")}
+            >
+                {items
+                    .filter((item) => item.count > 0)
+                    .map((item) => {
+                        return (
+                            <span
+                                key={item.label}
+                                className={`${styles.segment} ${styles[item.tone]}`}
+                                style={{ flexGrow: item.count }}
+                                title={item.label}
+                            >
+                                <span>{item.count}</span>
+                            </span>
+                        );
+                    })}
+            </div>
+            <div className={styles.legend}>
+                {items.map((item) => (
+                    <span key={item.label} className={styles.outcome}>
+                        <span className={`${styles.dot} ${styles[item.tone]}`} aria-hidden="true" />
+                        <span>{item.label}</span>
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+const ReviewTrainingHistory = ({ entries, topics, hasStorageError }: Props) => {
     const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
     const sortedEntries = useMemo(() => [...entries].sort((a, b) => b.endedAt - a.endedAt), [entries]);
 
     return (
         <div className="quizlet-main-container quizlet-main-container--plain">
-            <h2 className={`quizlet-results-title ${styles.title}`}>История ({entries.length})</h2>
-
             {hasStorageError && (
                 <div className="alert alert-warning mb-3">
                     Не удалось полностью прочитать историю тренировок из браузера. Новые попытки будут сохраняться
@@ -58,59 +99,64 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
             {entries.length === 0 && <div className="text-muted">Завершённых тренировок пока нет.</div>}
 
             <div className={`quizlet-assignment-list ${assignedStyles.list} ${styles.list}`}>
-                {sortedEntries.slice(0, visibleCount).map((entry, index) => {
-                    const isExpanded = expandedEntryId === entry.id;
-                    const entryDetailsId = `${detailsId}-${index}`;
+                {sortedEntries.slice(0, visibleCount).map((entry) => {
+                    const repeatedTopics =
+                        entry.repeatedTopics ??
+                        entry.topicTitles.map((title) => {
+                            const matches = topics.filter((topic) => topic.title === title);
+                            return { id: matches.length === 1 ? matches[0].id : null, title };
+                        });
                     const modeLabel = entry.mode === "drawing" ? "Нарисуй" : "Карточки";
                     const destinations = [
-                        { status: "shaky", label: "Shaky", color: "#b98089", icon: "◔" },
-                        { status: "passive", label: "Passive", color: "#aaa65c", icon: "◑" },
-                        { status: "active", label: "Active", color: "#8faa90", icon: "◕" },
-                    ] as const;
+                        { label: "Shaky", count: entry.destinationCounts?.shaky ?? 0, tone: "pink" },
+                        { label: "Passive", count: entry.destinationCounts?.passive ?? 0, tone: "yellow" },
+                        { label: "Active", count: entry.destinationCounts?.active ?? 0, tone: "green" },
+                    ];
                     const outcomes = [
                         {
                             label: entry.mode === "drawing" ? "Верно с первого раза" : "Помню сразу",
                             count: entry.easyCount,
-                            icon: "◕",
-                            color: "#8faa90",
+                            tone: "green",
                         },
-                        { label: "Частично", count: entry.partialCount, icon: "◑", color: "#aaa65c" },
-                        { label: "Забыла", count: entry.forgotCount, icon: "◔", color: "#b98089" },
-                        { label: "Не выполнено", count: entry.skippedWords, icon: "○", color: "#adb5bd" },
+                        { label: "Частично", count: entry.partialCount, tone: "yellow" },
+                        { label: "Забыла", count: entry.forgotCount, tone: "pink" },
+                        { label: "Не выполнено", count: entry.skippedWords, tone: "neutral" },
                     ];
 
                     return (
-                        <div
-                            key={entry.id}
-                            className={`card quizlet-assignment-card ${styles.card}`}
-                            role="button"
-                            tabIndex={0}
-                            aria-label={`${modeLabel}, попытка от ${new Date(entry.endedAt).toLocaleString("ru-RU")}`}
-                            aria-expanded={isExpanded}
-                            aria-controls={entryDetailsId}
-                            onClick={() => onRowClick(entry.id)}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                    event.preventDefault();
-                                    onRowClick(entry.id);
-                                }
-                            }}
-                        >
+                        <div key={entry.id} className={`card quizlet-assignment-card ${styles.card}`}>
                             <div className="card-body quizlet-assignment-card__body">
                                 <div className="quizlet-assignment-card__header">
                                     <div className="quizlet-assignment-card__main">
-                                        <div className="quizlet-assignment-card__heading">
+                                        <div className={`quizlet-assignment-card__heading ${styles.heading}`}>
                                             <QuizletTag label={modeLabel} />
                                             {entry.mode !== "drawing" && (
                                                 <QuizletTag label={getDirectionLabel(entry.direction)} />
                                             )}
                                             <span className="quizlet-assignment-pill">Слов: {entry.totalWords}</span>
                                         </div>
+                                        <ul className={styles.topics} aria-label="Повторенные темы">
+                                            {repeatedTopics.map((topic, index) => {
+                                                const currentTopic = topics.find((item) => item.id === topic.id);
+                                                return (
+                                                    <li key={`${topic.id}_${index}`}>
+                                                        {currentTopic ? (
+                                                            <Link
+                                                                className={styles.topicTag}
+                                                                to={REVIEW_ROUTE_PATHS.topic(currentTopic.id)}
+                                                            >
+                                                                {currentTopic.title}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className={styles.topicTag} title="Топик недоступен">
+                                                                {topic.title}
+                                                            </span>
+                                                        )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
                                     </div>
-                                    <i
-                                        className={`bi ${isExpanded ? "bi-chevron-up" : "bi-chevron-down"} ${styles.chevron}`}
-                                        aria-hidden="true"
-                                    />
                                 </div>
 
                                 <AssignmentResultTags
@@ -119,80 +165,16 @@ const ReviewTrainingHistory = ({ entries, expandedEntryId, hasStorageError, onRo
                                     completedAt={new Date(entry.endedAt).toISOString()}
                                 />
 
-                                <div className={`review-status-card-breakdown ${styles.progress}`}>
-                                    <div className="review-status-card-bar" aria-hidden="true">
-                                        {outcomes.map((outcome) => (
-                                            <span
-                                                key={outcome.label}
-                                                className="review-status-card-bar-segment"
-                                                style={{ flexGrow: outcome.count, color: outcome.color }}
-                                            />
-                                        ))}
-                                    </div>
-                                    <div className={`review-status-card-stages ${styles.legend}`}>
-                                        {outcomes.map((outcome) => (
-                                            <span key={outcome.label} className={styles.outcome} title={outcome.label}>
-                                                <span aria-hidden="true" style={{ color: outcome.color }}>
-                                                    {outcome.icon}
-                                                </span>
-                                                <span>
-                                                    {outcome.label}: {outcome.count}
-                                                </span>
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
+                                <HistoryProgress items={outcomes} />
 
-                                <div className={`review-status-card-breakdown ${styles.progress}`}>
+                                <section className={styles.destinations}>
                                     <div className={styles.progressTitle}>Статусы после попытки</div>
                                     {entry.destinationCounts ? (
-                                        <>
-                                            <div className="review-status-card-bar" aria-hidden="true">
-                                                {destinations.map(({ status, color }) => (
-                                                    <span
-                                                        key={status}
-                                                        className="review-status-card-bar-segment"
-                                                        style={{ flexGrow: entry.destinationCounts![status], color }}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <div className={`review-status-card-stages ${styles.legend}`}>
-                                                {destinations.map(({ status, label, color, icon }) => (
-                                                    <span key={status} className={styles.outcome}>
-                                                        <span aria-hidden="true" style={{ color }}>
-                                                            {icon}
-                                                        </span>
-                                                        <span>
-                                                            {label}: {entry.destinationCounts![status]}
-                                                        </span>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </>
+                                        <HistoryProgress items={destinations} compact />
                                     ) : (
                                         <div className="text-muted small">Данные о конечных статусах не сохранены.</div>
                                     )}
-                                </div>
-
-                                <div id={entryDetailsId} hidden={!isExpanded}>
-                                    <div className={styles.details}>
-                                        <div className={styles.detailTitle}>Повторенные темы</div>
-                                        {entry.topicTitles.length === 0 ? (
-                                            <div className="text-muted small">Темы не найдены.</div>
-                                        ) : (
-                                            <ul className={styles.topics}>
-                                                {entry.topicTitles.map((topicTitle, topicIndex) => (
-                                                    <li
-                                                        key={`${topicIndex}_${topicTitle}`}
-                                                        className="quizlet-assignment-pill"
-                                                    >
-                                                        {topicTitle}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                    </div>
-                                </div>
+                                </section>
                             </div>
                         </div>
                     );

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useReducer, useState } from "react";
+import { lazy, Suspense, useEffect, useReducer } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { reviewQueries, TReviewCatalog } from "api/review";
@@ -35,7 +35,7 @@ const MODE_TABS: Array<{ kind: ReviewRoute["kind"]; label: string; icon: string;
 
 const ReviewWritingTrainer = lazy(() => import("./Writing/ReviewWritingTrainer"));
 
-const ReviewModeTabs = ({ activeKind }: { activeKind: ReviewRoute["kind"] }) => {
+const ReviewModeTabs = ({ activeKind, historyCount }: { activeKind: ReviewRoute["kind"]; historyCount: number }) => {
     const navigate = useNavigate();
     const selectedKind = activeKind === "dictionary" || activeKind === "topic" ? "root" : activeKind;
 
@@ -51,6 +51,7 @@ const ReviewModeTabs = ({ activeKind }: { activeKind: ReviewRoute["kind"] }) => 
                 >
                     <i className={`bi ${tab.icon}`} aria-hidden="true" />
                     <span>{tab.label}</span>
+                    {tab.kind === "history" && <span className="review-history-count">{historyCount}</span>}
                 </button>
             ))}
         </nav>
@@ -141,7 +142,6 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const navigate = useNavigate();
     const { pathname, route } = useReviewRoute();
     const [setup, dispatchSetup] = useReducer(reviewSetupReducer, initialReviewSetupState);
-    const [expandedHistoryEntryId, setExpandedHistoryEntryId] = useState<string | null>(null);
     const training = useReviewTraining(catalog, setup);
     const writing = useReviewWritingTraining(catalog, training.persistTrainingHistory);
     const { trainingSession, currentWord } = training;
@@ -258,7 +258,9 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     return (
         <div className="container quizlet-page">
             <div className="quizlet-teacher-page review-page">
-                {!isSessionRoute && <ReviewModeTabs activeKind={route.kind} />}
+                {!isSessionRoute && (
+                    <ReviewModeTabs activeKind={route.kind} historyCount={training.trainingHistory.length} />
+                )}
                 {!isSessionRoute && <ReviewResumeBanner training={training} catalog={catalog} />}
                 {!isSessionRoute && (
                     <ReviewResumeBanner
@@ -292,11 +294,8 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                 {route.kind === "history" && (
                     <ReviewTrainingHistory
                         entries={training.trainingHistory}
-                        expandedEntryId={expandedHistoryEntryId}
+                        topics={catalog.topics}
                         hasStorageError={training.hasTrainingHistoryError}
-                        onRowClick={(entryId) =>
-                            setExpandedHistoryEntryId((prev) => (prev === entryId ? null : entryId))
-                        }
                     />
                 )}
 

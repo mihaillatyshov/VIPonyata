@@ -300,6 +300,10 @@ export const useReviewTraining = (catalog: TReviewCatalog, setup: ReviewSetupSta
             topicTitles: finishedSession.topicIds
                 .map((topicId) => topicTitleById.get(topicId))
                 .filter((topicTitle): topicTitle is string => Boolean(topicTitle)),
+            repeatedTopics: finishedSession.topicIds.flatMap((id) => {
+                const topic = topics.find((item) => item.id === id);
+                return topic ? [{ id: topic.id, title: topic.title }] : [];
+            }),
         };
         persistTrainingHistory(historyEntry);
         syncTrainingMemoryStates(finishedSession, historyEntry);
