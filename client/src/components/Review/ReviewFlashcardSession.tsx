@@ -192,8 +192,8 @@ const ReviewFlashcardSession = ({
     );
 
     return (
-        <div className="flashcard-exercise review-flashcard-exercise">
-            <div className="flashcard-card-shell review-flashcard-shell">
+        <div className="flashcard-exercise quizlet-flashcard-exercise review-flashcard-exercise">
+            <div className="quizlet-flashcard-header">
                 <TrainingSessionHeader
                     incorrectAnswers={getTrainingIncorrectAnswers(session)}
                     elapsedSeconds={elapsedSeconds}
@@ -201,7 +201,8 @@ const ReviewFlashcardSession = ({
                     totalWords={session.initialWordIds.length}
                     onFinishTraining={onFinish}
                 />
-
+            </div>
+            <div className="flashcard-card-shell">
                 <div className="flashcard-speech-actions review-flashcard-speech-actions" aria-label="Озвучка карточки">
                     {showSpeechButton ? (
                         <button

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type MouseEvent } from "react";
 
+import { escapeClipboardCell } from "./quizletClipboardTable";
+
 interface TableCellPosition {
     rowIndex: number;
     colIndex: number;
@@ -16,6 +18,16 @@ const normalizeSelection = (selection: TableSelection) => ({
     startCol: Math.min(selection.start.colIndex, selection.end.colIndex),
     endCol: Math.max(selection.start.colIndex, selection.end.colIndex),
 });
+
+export const getTablePastePosition = (event: ClipboardEvent<HTMLTableElement>, selection: TableSelection | null) => {
+    const cell = event.target instanceof Element ? event.target.closest("td") : null;
+    if (cell?.closest("table") === event.currentTarget && cell.parentElement?.parentElement?.tagName === "TBODY") {
+        return { rowIndex: (cell.parentElement as HTMLTableRowElement).sectionRowIndex, colIndex: cell.cellIndex };
+    }
+    if (!selection) return null;
+    const { startRow, startCol } = normalizeSelection(selection);
+    return { rowIndex: startRow, colIndex: startCol };
+};
 
 const hasNativeTextSelection = () => {
     const activeElement = document.activeElement;
@@ -45,13 +57,13 @@ export const copyTableRowsAsTsv = <TCol extends string, TRow extends Record<TCol
               .map((row) =>
                   cols
                       .slice(normalizedSelection.startCol, normalizedSelection.endCol + 1)
-                      .map((col) => row[col].trim())
+                      .map((col) => escapeClipboardCell(row[col].trim()))
                       .join("\t"),
               )
               .join("\r\n")
         : rows
               .filter((row) => !isRowEmpty(row))
-              .map((row) => cols.map((col) => row[col].trim()).join("\t"))
+              .map((row) => cols.map((col) => escapeClipboardCell(row[col].trim())).join("\t"))
               .join("\r\n");
 
     if (text.trim() === "") {
@@ -165,6 +177,10 @@ export const useQuizletTableSelection = (rowCount: number, colCount: number) => 
 
     return {
         selection,
+        clearSelection: () => {
+            isSelectingRef.current = false;
+            setSelection(null);
+        },
         handleCellMouseDown,
         handleCellMouseEnter,
         handleCellFocus,

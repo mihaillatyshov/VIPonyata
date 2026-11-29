@@ -245,6 +245,7 @@ test("Writing selects a mode without starting; the existing Start button launche
         "./reviewTraining": training,
     });
     const { default: Setup } = load("../src/components/Review/ReviewTrainingSetup.tsx", {
+        react: require("react"),
         "react/jsx-runtime": require("react/jsx-runtime"),
         "./reviewTraining": training,
         "./Writing/reviewWritingModel": { getSelectedReviewWritingWords },
@@ -271,7 +272,13 @@ test("Writing selects a mode without starting; the existing Start button launche
         if (Array.isArray(tree)) return tree.flatMap(nodes);
         return [tree, ...nodes(tree.props?.children)];
     };
-    const button = (tree, label) => nodes(tree).find((node) => node.type === "button" && node.props.children === label);
+    const textContent = (tree) => {
+        if (tree == null || typeof tree === "boolean") return "";
+        if (typeof tree === "string" || typeof tree === "number") return String(tree);
+        if (Array.isArray(tree)) return tree.map(textContent).join("");
+        return textContent(tree.props?.children);
+    };
+    const button = (tree, label) => nodes(tree).find((node) => node.type === "button" && textContent(node) === label);
     button(render(), "Нарисуй").props.onClick();
     assert.equal(starts, 0);
     assert.equal(setup.writing, true);

@@ -1,9 +1,11 @@
 import { ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { TQuizletWordFields } from "api/quizlet";
+import { TextareaAutosize } from "libs/TextareaAutosize";
 import { TQuizletWord } from "models/TQuizlet";
 
-import { copyTableRowsAsTsv, useQuizletTableSelection } from "../quizletTableClipboard";
+import { parseClipboardTable, pasteClipboardCells } from "../quizletClipboardTable";
+import { copyTableRowsAsTsv, getTablePastePosition, useQuizletTableSelection } from "../quizletTableClipboard";
 
 interface EditorRow {
     key: string;
@@ -103,7 +105,7 @@ const QuizletWordsEditor = ({
         focusPending.current = null;
         const tbody = tableRef.current?.querySelector("tbody");
         if (!tbody) return;
-        const input = tbody.rows[rowIndex]?.cells[col]?.querySelector<HTMLInputElement>("input");
+        const input = tbody.rows[rowIndex]?.cells[col]?.querySelector<HTMLTextAreaElement>("textarea");
         input?.focus();
         input?.select();
     }, [rows]);
@@ -158,7 +160,7 @@ const QuizletWordsEditor = ({
         const currentIds = new Set<number>();
 
         for (const row of rows) {
-            if (isAllEmpty(row)) continue;
+            if (row.id === undefined && isAllEmpty(row)) continue;
             if (row.id === undefined) return true;
             currentIds.add(row.id);
             if (isRowChanged(row, savedWordsById.get(row.id))) return true;
@@ -194,7 +196,8 @@ const QuizletWordsEditor = ({
         });
     };
 
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, rowIndex: number, colIndex: number) => {
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>, rowIndex: number, colIndex: number) => {
+        if (event.nativeEvent.isComposing || (event.key === "Enter" && event.shiftKey)) return;
         const isLastRow = rowIndex === rows.length - 1;
 
         if (event.key === "Enter") {
@@ -230,21 +233,20 @@ const QuizletWordsEditor = ({
     };
 
     const handlePaste = (event: React.ClipboardEvent<HTMLTableElement>) => {
+        if (isSaving) {
+            event.preventDefault();
+            return;
+        }
         const text = event.clipboardData.getData("text");
-        if (!text.includes("\t") && !text.includes("\n")) return;
+        if (!text.includes("\t") && !text.includes("\n") && !text.includes("\r")) return;
         event.preventDefault();
 
-        const pastedRows: EditorRow[] = text
-            .split(/\r?\n/)
-            .filter((line) => line.trim() !== "")
-            .map((line) => {
-                const cells = line.split("\t").map((cell) => cell.trim());
-                return { key: makeKey(), char_jp: cells[0] ?? "", word_jp: cells[1] ?? "", ru: cells[2] ?? "" };
-            });
-
-        if (pastedRows.length === 0) return;
-
-        setRows((prev) => [...prev.filter((row) => !isAllEmpty(row)), ...pastedRows]);
+        const cells = parseClipboardTable(text, true);
+        if (cells.length === 0) return;
+        const start = getTablePastePosition(event, selection) ?? { rowIndex: rows.length, colIndex: 0 };
+        if (start.colIndex >= COLS.length) return;
+        focusPending.current = { rowIndex: start.rowIndex, col: start.colIndex };
+        setRows((prev) => pasteClipboardCells(prev, COLS, cells, start, makeEmptyRow));
     };
 
     const handleCopy = (event: React.ClipboardEvent<HTMLTableElement>) => {
@@ -252,7 +254,7 @@ const QuizletWordsEditor = ({
     };
 
     const handleSave = async () => {
-        const nonEmptyRows = rows.filter((row) => !isAllEmpty(row));
+        const nonEmptyRows = rows.filter((row) => row.id !== undefined || !isAllEmpty(row));
         const changes: QuizletWordsChanges = {
             deletedIds,
             created: nonEmptyRows.filter((row) => row.id === undefined).map(rowToFields),
@@ -292,10 +294,8 @@ const QuizletWordsEditor = ({
                             <th className="quizlet-dictionary-table-head" style={{ width: "28%" }}>
                                 {readingLabel}
                             </th>
-                            <th className="quizlet-dictionary-table-head" style={{ width: "37%" }}>
-                                Перевод
-                            </th>
-                            <th style={{ width: headerAction ? "11%" : "5%" }}>{headerAction}</th>
+                            <th className="quizlet-dictionary-table-head">Перевод</th>
+                            <th style={{ width: "56px" }}>{headerAction}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -312,8 +312,8 @@ const QuizletWordsEditor = ({
                                             onMouseDown={(event) => handleCellMouseDown(event, rowIndex, colIndex)}
                                             onMouseEnter={() => handleCellMouseEnter(rowIndex, colIndex)}
                                         >
-                                            <input
-                                                type="text"
+                                            <TextareaAutosize
+                                                rows={1}
                                                 aria-label={`${colIndex === 0 ? "Кандзи" : colIndex === 1 ? readingLabel : "Перевод"}, строка ${rowIndex + 1}`}
                                                 className="form-control form-control-sm border-0 rounded-0 shadow-none quizlet-personal-topic-editor-input"
                                                 style={{ background: "transparent" }}

@@ -1,4 +1,4 @@
-import { Dispatch } from "react";
+import { Dispatch, useState } from "react";
 
 import { TReviewCatalog } from "api/review";
 
@@ -23,7 +23,7 @@ const DIRECTION_OPTIONS: Array<{ direction: TrainingSession["direction"]; label:
 ];
 
 const toggleButtonClass = (isActive: boolean) =>
-    `btn review-direction-button ${isActive ? "btn-success" : "btn-outline-success"}`;
+    `quizlet-flashcard-direction review-direction-button${isActive ? " is-selected" : ""}`;
 
 interface TopicsPickerProps {
     catalog: TReviewCatalog;
@@ -31,81 +31,119 @@ interface TopicsPickerProps {
     dispatch: Dispatch<ReviewSetupAction>;
 }
 
-const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps) => (
-    <section className="review-training-panel">
-        <div className="review-training-section-label">Топики</div>
-        <div className="review-training-topic-list">
-            {catalog.dictionaries.map((dictionary) => {
-                const dictionaryTopics = catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id);
-                const dictionaryTopicIds = dictionaryTopics.map((topic) => topic.id);
-                const selectedTopicsCount = dictionaryTopicIds.filter((topicId) =>
-                    selectedTopicIds.includes(topicId),
-                ).length;
-                const isDictionarySelected =
-                    dictionaryTopicIds.length > 0 && selectedTopicsCount === dictionaryTopicIds.length;
-                const dictionaryWordCount = catalog.words.filter((word) =>
-                    dictionaryTopicIds.includes(word.topic_id),
-                ).length;
+const TopicsPicker = ({ catalog, selectedTopicIds, dispatch }: TopicsPickerProps) => {
+    const [collapsedIds, setCollapsedIds] = useState<number[]>([]);
+    return (
+        <section className="review-training-panel">
+            <div className="review-training-section-label">Топики</div>
+            <div className="review-training-topic-list">
+                {catalog.dictionaries.map((dictionary) => {
+                    const dictionaryTopics = catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id);
+                    const dictionaryTopicIds = dictionaryTopics.map((topic) => topic.id);
+                    const selectedTopicsCount = dictionaryTopicIds.filter((topicId) =>
+                        selectedTopicIds.includes(topicId),
+                    ).length;
+                    const isDictionarySelected =
+                        dictionaryTopicIds.length > 0 && selectedTopicsCount === dictionaryTopicIds.length;
+                    const dictionaryWordCount = catalog.words.filter((word) =>
+                        dictionaryTopicIds.includes(word.topic_id),
+                    ).length;
+                    const isExpanded = !collapsedIds.includes(dictionary.id);
 
-                return (
-                    <div className="border rounded p-2 mb-2" key={dictionary.id}>
-                        <div className="d-flex align-items-center mb-2">
-                            <label className="form-check d-inline-flex align-items-center gap-2 mb-0 quizlet-group-checkbox-label">
-                                <input
-                                    className="form-check-input mt-0"
-                                    type="checkbox"
-                                    checked={isDictionarySelected}
-                                    disabled={dictionaryTopics.length === 0}
-                                    ref={(input) => {
-                                        if (input !== null) {
-                                            input.indeterminate = selectedTopicsCount > 0 && !isDictionarySelected;
-                                        }
-                                    }}
-                                    onChange={(event) => {
-                                        dispatch({ type: "toggleDictionaryTopics", topicIds: dictionaryTopicIds });
-                                        event.target.blur();
-                                    }}
-                                />
-                                <span className="fw-bold text-dark quizlet-group-checkbox-title">
-                                    {dictionary.title}
-                                    <span className="quizlet-dictionary-word-count">
-                                        {` (${dictionaryTopics.length} тем • ${dictionaryWordCount} карточек)`}
+                    return (
+                        <div className="quizlet-setup-dictionary-card" key={dictionary.id}>
+                            <div className="quizlet-setup-dictionary-header">
+                                <div className="quizlet-setup-dictionary-checkbox-wrap">
+                                    <input
+                                        className="form-check-input mt-0"
+                                        type="checkbox"
+                                        aria-label={`Выбрать все темы: ${dictionary.title}`}
+                                        checked={isDictionarySelected}
+                                        disabled={dictionaryTopics.length === 0}
+                                        ref={(input) => {
+                                            if (input !== null) {
+                                                input.indeterminate = selectedTopicsCount > 0 && !isDictionarySelected;
+                                            }
+                                        }}
+                                        onChange={(event) => {
+                                            dispatch({ type: "toggleDictionaryTopics", topicIds: dictionaryTopicIds });
+                                            event.target.blur();
+                                        }}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    className="quizlet-setup-dictionary-toggle"
+                                    aria-expanded={isExpanded}
+                                    aria-controls={`review-dictionary-topics-${dictionary.id}`}
+                                    onClick={() =>
+                                        setCollapsedIds((ids) =>
+                                            isExpanded
+                                                ? [...ids, dictionary.id]
+                                                : ids.filter((id) => id !== dictionary.id),
+                                        )
+                                    }
+                                >
+                                    <span className="quizlet-setup-dictionary-toggle-icon" aria-hidden="true">
+                                        {isExpanded ? "−" : "+"}
                                     </span>
-                                </span>
-                            </label>
-                        </div>
-
-                        {dictionaryTopics.length === 0 ? (
-                            <div className="small text-muted">Нет топиков</div>
-                        ) : (
-                            <div className="d-flex flex-wrap gap-2">
-                                {dictionaryTopics.map((topic) => (
-                                    <label key={topic.id} className="form-check me-3 quizlet-topic-checkbox-label">
-                                        <input
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            checked={selectedTopicIds.includes(topic.id)}
-                                            onChange={(event) => {
-                                                dispatch({ type: "toggleTopic", topicId: topic.id });
-                                                event.target.blur();
-                                            }}
-                                        />
-                                        <span className="form-check-label">
-                                            {topic.title}
-                                            <span className="quizlet-dictionary-word-count">
-                                                {` (${catalog.words.filter((word) => word.topic_id === topic.id).length})`}
-                                            </span>
+                                    <span className="fw-bold text-dark quizlet-group-checkbox-title">
+                                        {dictionary.title}
+                                        <span className="quizlet-dictionary-word-count">
+                                            {` (${dictionaryTopics.length} тем • ${dictionaryWordCount} карточек)`}
                                         </span>
-                                    </label>
-                                ))}
+                                    </span>
+                                    {selectedTopicsCount > 0 && (
+                                        <span className="quizlet-setup-selected-badge">
+                                            {selectedTopicsCount} выбрано
+                                        </span>
+                                    )}
+                                </button>
                             </div>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    </section>
-);
+
+                            {dictionaryTopics.length === 0 ? (
+                                <div className="small text-muted quizlet-setup-empty-state">Нет топиков</div>
+                            ) : (
+                                <div
+                                    id={`review-dictionary-topics-${dictionary.id}`}
+                                    className={`quizlet-setup-topics-collapse${isExpanded ? " is-expanded" : ""}`}
+                                    inert={!isExpanded}
+                                >
+                                    <div className="quizlet-setup-topics-collapse-inner">
+                                        <div className="d-flex flex-wrap gap-2 quizlet-setup-topic-list">
+                                            {dictionaryTopics.map((topic) => (
+                                                <label
+                                                    key={topic.id}
+                                                    className="form-check me-3 quizlet-topic-checkbox-label quizlet-setup-topic-chip"
+                                                >
+                                                    <input
+                                                        className="form-check-input"
+                                                        type="checkbox"
+                                                        checked={selectedTopicIds.includes(topic.id)}
+                                                        onChange={(event) => {
+                                                            dispatch({ type: "toggleTopic", topicId: topic.id });
+                                                            event.target.blur();
+                                                        }}
+                                                    />
+                                                    <span className="form-check-label">
+                                                        {topic.title}
+                                                        <span className="quizlet-dictionary-word-count">
+                                                            {` (${catalog.words.filter((word) => word.topic_id === topic.id).length})`}
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+};
 
 interface ReviewTrainingSetupProps {
     catalog: TReviewCatalog;
@@ -126,36 +164,46 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
     return (
         <>
             <section className="review-training-panel">
-                <div className="review-training-mode-toggle">
+                <div className="quizlet-exercise-modes review-training-mode-toggle">
                     {MODE_OPTIONS.map((option) => (
                         <button
                             key={option.mode}
                             type="button"
-                            className={toggleButtonClass(!setup.writing && setup.mode === option.mode)}
+                            className={`quizlet-exercise-mode${!setup.writing && setup.mode === option.mode ? " is-selected" : ""}`}
                             aria-pressed={!setup.writing && setup.mode === option.mode}
                             onClick={() => dispatch({ type: "setMode", mode: option.mode })}
                         >
-                            {option.label}
+                            <span className="quizlet-exercise-mode-title">
+                                <i
+                                    className={`bi ${option.mode === "topics" ? "bi-collection" : option.mode === "random" ? "bi-shuffle" : "bi-stars"}`}
+                                    aria-hidden="true"
+                                />
+                                {option.label}
+                            </span>
                         </button>
                     ))}
                     <button
                         type="button"
-                        className={toggleButtonClass(setup.writing)}
+                        className={`quizlet-exercise-mode${setup.writing ? " is-selected" : ""}`}
                         aria-pressed={setup.writing}
                         onClick={() => dispatch({ type: "setWriting" })}
                     >
-                        Нарисуй
+                        <span className="quizlet-exercise-mode-title">
+                            <i className="bi bi-pencil" aria-hidden="true" />
+                            Нарисуй
+                        </span>
                     </button>
                 </div>
 
                 {!setup.writing && (
                     <>
-                        <div className="review-direction-toggle">
+                        <div className="quizlet-flashcard-directions review-direction-toggle">
                             {DIRECTION_OPTIONS.map((option) => (
                                 <button
                                     key={option.direction}
                                     type="button"
                                     className={toggleButtonClass(setup.direction === option.direction)}
+                                    aria-pressed={setup.direction === option.direction}
                                     onClick={() => dispatch({ type: "setDirection", direction: option.direction })}
                                 >
                                     {option.label}
@@ -217,7 +265,9 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                             <button
                                 key={size}
                                 type="button"
-                                className={`btn ${setup.randomCount === size ? "btn-success" : "btn-outline-success"}`}
+                                className={toggleButtonClass(setup.randomCount === size)}
+                                role="radio"
+                                aria-checked={setup.randomCount === size}
                                 onClick={() => dispatch({ type: "setRandomCount", count: size })}
                             >
                                 {size}
@@ -261,7 +311,7 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                 <div className="review-training-start-row">
                     <button
                         type="button"
-                        className="btn btn-success review-training-start-button"
+                        className="btn quizlet-words-save-btn review-training-start-button"
                         disabled={trainingWordCount === 0}
                         onClick={onStart}
                     >

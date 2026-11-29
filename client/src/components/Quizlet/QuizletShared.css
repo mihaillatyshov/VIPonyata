@@ -284,6 +284,10 @@
     margin: 0 auto;
 }
 
+:is(.quizlet-teacher-page, .quizlet-student-dictionary-page):has(.quizlet-personal-topic-editor, .quizlet-words-readonly-wrap) {
+    max-width: 100%;
+}
+
 .quizlet-teacher-nav {
     display: grid;
     grid-template-columns: 1fr 1.4fr 0.95fr 1.15fr;
@@ -538,12 +542,12 @@
 .quizlet-personal-topic-editor,
 .quizlet-main-container:has(> .quizlet-personal-topic-editor) {
     width: 100%;
-    max-width: 800px;
+    max-width: 100%;
     margin-inline: auto;
 }
 
 .quizlet-students-dictionaries--topic {
-    max-width: 800px;
+    max-width: 100%;
     margin-inline: auto;
 }
 
@@ -643,11 +647,14 @@
     --bs-table-bg: transparent;
     --bs-table-border-color: #eee9f3;
     color: #393344;
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
 }
 
 .quizlet-words-readonly-wrap {
     width: 100%;
-    max-width: 800px;
+    max-width: 100%;
     margin-inline: auto;
 }
 
@@ -658,6 +665,7 @@
     font-size: 0.98rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 .quizlet-personal-topic-editor-table thead th {
@@ -708,12 +716,17 @@
 }
 
 .quizlet-personal-topic-editor-input {
+    width: 100%;
+    min-width: 0;
     min-height: 50px;
     padding: 12px 16px;
     color: #393344;
     font-size: 0.98rem;
     line-height: 1.5;
     text-align: center;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    resize: none;
 }
 
 .quizlet-personal-topic-editor-table .quizlet-personal-topic-row-delete-btn {
@@ -1486,9 +1499,85 @@
     margin: 0 !important;
 }
 
+.quizlet-dictionary-toolbar--browse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+    grid-template-areas: "navigation search";
+}
+
+.quizlet-dictionary-toolbar--browse.quizlet-dictionary-toolbar--inline-create {
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 230px) minmax(180px, 230px);
+    grid-template-areas: "navigation create search";
+}
+
+.quizlet-dictionary-toolbar--browse:has(.review-create-language) {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 360px) minmax(180px, 230px);
+}
+
+.quizlet-dictionary-toolbar--browse:has(> .quizlet-dictionary-add) {
+    grid-template-areas: "navigation search" "create create";
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-dictionary-toolbar__heading {
+    grid-area: navigation;
+    min-width: 0;
+}
+
+.quizlet-dictionary-toolbar--browse > .quizlet-dictionary-add {
+    grid-area: create;
+    justify-self: start;
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-catalog-breadcrumb {
+    grid-area: navigation;
+    min-width: 0;
+    width: 100%;
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-catalog-breadcrumb .breadcrumb {
+    flex-wrap: nowrap;
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-breadcrumb-inline-edit-input {
+    min-width: 0;
+    width: 100%;
+    font-size: 0.85rem !important;
+}
+
+.quizlet-dictionary-toolbar--browse .breadcrumb-item {
+    flex: 0 1 auto;
+}
+
+.quizlet-dictionary-toolbar--browse .breadcrumb-item.active {
+    flex: 1 1 auto;
+}
+
+.quizlet-dictionary-toolbar--browse .breadcrumb-item > span:not(.review-dictionary-language),
+.quizlet-dictionary-toolbar--browse .breadcrumb-item a > span,
+.quizlet-dictionary-toolbar--browse .quizlet-breadcrumb-title__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-breadcrumb-title {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.quizlet-dictionary-toolbar--browse .quizlet-personal-topic-edit-btn,
+.quizlet-dictionary-toolbar--browse .review-dictionary-language {
+    flex-shrink: 0;
+}
+
 .quizlet-dictionary-toolbar--browse .quizlet-search {
-    flex: 0 1 230px;
-    margin-left: auto;
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
 }
 
 .quizlet-teacher-page .quizlet-dictionary-toolbar--inline-create .quizlet-catalog-breadcrumb {
@@ -1499,6 +1588,8 @@
     width: min(100%, 230px) !important;
     margin: 0 !important;
     gap: 6px !important;
+    grid-area: create;
+    min-width: 0;
 }
 
 .quizlet-teacher-page .quizlet-inline-create .quizlet-personal-topic-create-input {
@@ -1517,9 +1608,19 @@
     font-size: 1.2rem;
 }
 
+@media (max-width: 991.98px) {
+    .quizlet-dictionary-toolbar--browse.quizlet-dictionary-toolbar--inline-create {
+        grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+        grid-template-areas: "navigation search" "create create";
+    }
+}
+
 @media (max-width: 575.98px) {
-    .quizlet-dictionary-toolbar--browse .quizlet-search {
-        flex-basis: 100%;
+    .quizlet-dictionary-toolbar--browse,
+    .quizlet-dictionary-toolbar--browse.quizlet-dictionary-toolbar--inline-create,
+    .quizlet-dictionary-toolbar--browse:has(> .quizlet-dictionary-add) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "search" "navigation" "create";
     }
 }
 

@@ -82,8 +82,10 @@ const InlineEditableTitle = ({
     }
 
     return (
-        <span className="d-inline-flex align-items-center gap-2">
-            <span>{title}</span>
+        <span className="d-inline-flex align-items-center gap-2 quizlet-breadcrumb-title">
+            <span className="quizlet-breadcrumb-title__text" title={title}>
+                {title}
+            </span>
             <button
                 type="button"
                 className="btn btn-sm btn-link p-0 text-muted quizlet-personal-topic-edit-btn"

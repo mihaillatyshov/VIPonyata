@@ -83,6 +83,7 @@ interface EditableCardGridProps<T extends EditableCardItem> {
     createPlaceholder: string;
     createRowStyle?: CSSProperties;
     createForm?: ReactNode;
+    createExtras?: ReactNode;
     embedded?: boolean;
     emptyText: string;
     isTitleBold?: boolean;
@@ -107,6 +108,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
     createPlaceholder,
     createRowStyle,
     createForm,
+    createExtras,
     embedded = false,
     emptyText,
     isTitleBold = false,
@@ -217,6 +219,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                     }
                 }}
             />
+            {createExtras}
             <button
                 className="btn btn-success btn-sm quizlet-personal-topic-create-btn"
                 onClick={handleCreate}

@@ -25,35 +25,34 @@ import "components/Quizlet/QuizletSessionResults.css";
 import "components/Quizlet/QuizletShared.css";
 import "./TeacherReview.css";
 
-const MODE_TABS: Array<{ kind: ReviewRoute["kind"]; label: string; path: string }> = [
-    { kind: "root", label: "Словари", path: REVIEW_ROUTE_PATHS.root },
-    { kind: "training", label: "Тренировка", path: REVIEW_ROUTE_PATHS.training },
-    { kind: "history", label: "История", path: REVIEW_ROUTE_PATHS.history },
-    { kind: "statuses", label: "Статусы", path: REVIEW_ROUTE_PATHS.statuses },
+const MODE_TABS: Array<{ kind: ReviewRoute["kind"]; label: string; icon: string; path: string }> = [
+    { kind: "root", label: "Словари", icon: "bi-book", path: REVIEW_ROUTE_PATHS.root },
+    { kind: "training", label: "Тренировка", icon: "bi-layers", path: REVIEW_ROUTE_PATHS.training },
+    { kind: "history", label: "История", icon: "bi-clock-history", path: REVIEW_ROUTE_PATHS.history },
+    { kind: "statuses", label: "Статусы", icon: "bi-bar-chart", path: REVIEW_ROUTE_PATHS.statuses },
 ];
 
 const ReviewWritingTrainer = lazy(() => import("./Writing/ReviewWritingTrainer"));
 
 const ReviewModeTabs = ({ activeKind }: { activeKind: ReviewRoute["kind"] }) => {
     const navigate = useNavigate();
+    const selectedKind = activeKind === "dictionary" || activeKind === "topic" ? "root" : activeKind;
 
     return (
-        <div className="review-mode-tabs-row">
-            <div className="quizlet-student-dictionary-tabs" role="tablist" aria-label="Переключение режимов review">
-                {MODE_TABS.map((tab) => (
-                    <button
-                        key={tab.kind}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeKind === tab.kind}
-                        className={`btn quizlet-student-dictionary-tab ${activeKind === tab.kind ? "active" : ""}`}
-                        onClick={() => navigate(tab.path)}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
-        </div>
+        <nav className="quizlet-teacher-nav" aria-label="Разделы Review">
+            {MODE_TABS.map((tab) => (
+                <button
+                    key={tab.kind}
+                    type="button"
+                    aria-current={selectedKind === tab.kind ? "page" : undefined}
+                    className={`quizlet-teacher-nav__tab${selectedKind === tab.kind ? " is-active" : ""}`}
+                    onClick={() => navigate(tab.path)}
+                >
+                    <i className={`bi ${tab.icon}`} aria-hidden="true" />
+                    <span>{tab.label}</span>
+                </button>
+            ))}
+        </nav>
     );
 };
 
@@ -224,103 +223,105 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
 
     if (route.kind === "writing") {
         return (
-            <div className="container review-page">
-                <Suspense fallback={<Loading />}>
-                    {writing.session && (
-                        <ReviewWritingTrainer
-                            key={writing.session.startedAt}
-                            initialProgress={writing.session}
-                            onProgress={writing.persist}
-                            onBack={() => {
-                                writing.close();
-                                navigate(REVIEW_ROUTE_PATHS.training);
-                            }}
-                        />
+            <div className="container quizlet-page quizlet-drawing-page">
+                <div className="quizlet-teacher-page review-page">
+                    <Suspense fallback={<Loading />}>
+                        {writing.session && (
+                            <ReviewWritingTrainer
+                                key={writing.session.startedAt}
+                                initialProgress={writing.session}
+                                onProgress={writing.persist}
+                                onBack={() => {
+                                    writing.close();
+                                    navigate(REVIEW_ROUTE_PATHS.training);
+                                }}
+                            />
+                        )}
+                    </Suspense>
+                    {writing.hasError && (
+                        <p className="alert alert-warning" role="alert">
+                            Не удалось сохранить прогресс письма. Не закрывайте страницу до завершения тренировки.
+                        </p>
                     )}
-                </Suspense>
-                {writing.hasError && (
-                    <p className="alert alert-warning" role="alert">
-                        Не удалось сохранить прогресс письма. Не закрывайте страницу до завершения тренировки.
-                    </p>
-                )}
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="container review-page">
-            {!isSessionRoute && <ReviewModeTabs activeKind={route.kind} />}
-            {!isSessionRoute && <ReviewResumeBanner training={training} catalog={catalog} />}
-            {!isSessionRoute && (
-                <ReviewResumeBanner
-                    training={training}
-                    catalog={catalog}
-                    writing={writing}
-                    onResumeWriting={resumeWriting}
-                />
-            )}
-
-            {renderLibrary()}
-
-            {(route.kind === "training" || route.kind === "history" || route.kind === "statuses") && (
-                <div className="review-section-card review-library-container">
-                    <div className="review-training-setup">
-                        {route.kind === "training" && (
-                            <ReviewTrainingSetup
-                                catalog={catalog}
-                                setup={setup}
-                                dispatch={dispatchSetup}
-                                memoryStateError={training.memoryStateError}
-                                onStart={startTraining}
-                            />
-                        )}
-
-                        {route.kind === "history" && (
-                            <section className="review-training-panel">
-                                <ReviewTrainingHistory
-                                    entries={training.trainingHistory}
-                                    expandedEntryId={expandedHistoryEntryId}
-                                    hasStorageError={training.hasTrainingHistoryError}
-                                    onRowClick={(entryId) =>
-                                        setExpandedHistoryEntryId((prev) => (prev === entryId ? null : entryId))
-                                    }
-                                />
-                            </section>
-                        )}
-
-                        {route.kind === "statuses" && <ReviewStatusesPanel words={catalog.words} />}
-                    </div>
-                </div>
-            )}
-
-            {route.kind === "flashcards" &&
-                trainingSession !== null &&
-                !trainingSession.isFinished &&
-                currentWord !== null && (
-                    <ReviewFlashcardSession
-                        key={`${trainingSession.startedAt}:${answersCount}`}
-                        session={trainingSession}
-                        word={currentWord}
-                        language={getReviewWordLanguage(currentWord, catalog)}
-                        speakJpAfterFlip={setup.speakJpAfterFlip}
-                        autoSpeakCards={setup.autoSpeakCards}
-                        isUpdatingFrozen={training.isUpdatingWordMemoryState}
-                        onReveal={training.revealCurrentWord}
-                        onAnswer={training.answerCurrentWord}
-                        onFinish={training.finishCurrentTraining}
-                        onToggleFrozen={training.toggleCurrentWordFrozen}
+        <div className="container quizlet-page">
+            <div className="quizlet-teacher-page review-page">
+                {!isSessionRoute && <ReviewModeTabs activeKind={route.kind} />}
+                {!isSessionRoute && <ReviewResumeBanner training={training} catalog={catalog} />}
+                {!isSessionRoute && (
+                    <ReviewResumeBanner
+                        training={training}
+                        catalog={catalog}
+                        writing={writing}
+                        onResumeWriting={resumeWriting}
                     />
                 )}
 
-            {route.kind === "results" && trainingSession !== null && trainingSession.isFinished && (
-                <ReviewTrainingResults
-                    session={trainingSession}
-                    memoryStateError={training.memoryStateError}
-                    onRepeatForgotten={training.repeatForgotten}
-                    onRepeatAll={training.repeatAll}
-                    onReset={resetTraining}
-                />
-            )}
+                {renderLibrary()}
+
+                {(route.kind === "training" || route.kind === "statuses") && (
+                    <div className="quizlet-main-container">
+                        <div className="review-training-setup">
+                            {route.kind === "training" && (
+                                <ReviewTrainingSetup
+                                    catalog={catalog}
+                                    setup={setup}
+                                    dispatch={dispatchSetup}
+                                    memoryStateError={training.memoryStateError}
+                                    onStart={startTraining}
+                                />
+                            )}
+
+                            {route.kind === "statuses" && <ReviewStatusesPanel words={catalog.words} />}
+                        </div>
+                    </div>
+                )}
+
+                {route.kind === "history" && (
+                    <ReviewTrainingHistory
+                        entries={training.trainingHistory}
+                        expandedEntryId={expandedHistoryEntryId}
+                        hasStorageError={training.hasTrainingHistoryError}
+                        onRowClick={(entryId) =>
+                            setExpandedHistoryEntryId((prev) => (prev === entryId ? null : entryId))
+                        }
+                    />
+                )}
+
+                {route.kind === "flashcards" &&
+                    trainingSession !== null &&
+                    !trainingSession.isFinished &&
+                    currentWord !== null && (
+                        <ReviewFlashcardSession
+                            key={`${trainingSession.startedAt}:${answersCount}`}
+                            session={trainingSession}
+                            word={currentWord}
+                            language={getReviewWordLanguage(currentWord, catalog)}
+                            speakJpAfterFlip={setup.speakJpAfterFlip}
+                            autoSpeakCards={setup.autoSpeakCards}
+                            isUpdatingFrozen={training.isUpdatingWordMemoryState}
+                            onReveal={training.revealCurrentWord}
+                            onAnswer={training.answerCurrentWord}
+                            onFinish={training.finishCurrentTraining}
+                            onToggleFrozen={training.toggleCurrentWordFrozen}
+                        />
+                    )}
+
+                {route.kind === "results" && trainingSession !== null && trainingSession.isFinished && (
+                    <ReviewTrainingResults
+                        session={trainingSession}
+                        memoryStateError={training.memoryStateError}
+                        onRepeatForgotten={training.repeatForgotten}
+                        onRepeatAll={training.repeatAll}
+                        onReset={resetTraining}
+                    />
+                )}
+            </div>
         </div>
     );
 };

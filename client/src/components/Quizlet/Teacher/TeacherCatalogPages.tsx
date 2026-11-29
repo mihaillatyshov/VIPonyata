@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { TQuizletCatalog } from "api/quizlet";
@@ -8,7 +7,7 @@ import QuizletBreadcrumb, { QuizletBreadcrumbItem } from "../shared/QuizletBread
 import { TopicsAndWordsCountMeta, WordsCountMeta } from "../shared/QuizletCards";
 import { getCatalogSearchText } from "../shared/quizletSearchUtils";
 import QuizletWordsEditor from "../shared/QuizletWordsEditor";
-import { useOutsideClickDismiss } from "../shared/useOutsideClickDismiss";
+import TopicDeleteHeaderAction from "../shared/TopicDeleteHeaderAction";
 import EditableCardGrid from "./EditableCardGrid";
 import { getSubgroupWords } from "./teacherQuizletUtils";
 import { useTeacherCatalogActions } from "./useTeacherCatalogActions";
@@ -152,36 +151,6 @@ export const TeacherLessonPage = ({ catalog, group }: { catalog: TQuizletCatalog
                 onDelete={actions.deleteTopic}
             />
         </>
-    );
-};
-
-const TopicDeleteHeaderAction = ({ onDelete }: { onDelete: () => void }) => {
-    const [isConfirming, setIsConfirming] = useState(false);
-
-    useOutsideClickDismiss(isConfirming, ".quizlet-editor-delete-confirm-wrap", () => setIsConfirming(false));
-
-    return (
-        <div className="d-flex align-items-center justify-content-center gap-2 quizlet-editor-delete-confirm-wrap">
-            {isConfirming ? (
-                <button
-                    className="btn btn-sm btn-danger"
-                    onClick={() => {
-                        setIsConfirming(false);
-                        onDelete();
-                    }}
-                >
-                    Точно?
-                </button>
-            ) : (
-                <button
-                    className="btn btn-sm btn-link p-0 text-danger quizlet-personal-topic-row-delete-btn"
-                    title="Удалить"
-                    onClick={() => setIsConfirming(true)}
-                >
-                    ×
-                </button>
-            )}
-        </div>
     );
 };
 

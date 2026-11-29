@@ -2,46 +2,8 @@
     padding-bottom: 32px;
 }
 
-.review-mode-tabs-row {
-    position: sticky;
-    top: 12px;
-    z-index: 12;
-    max-width: 860px;
-    margin-inline: auto;
-    margin-top: 18px;
-    margin-bottom: 0.9rem;
-    padding-left: 28px;
-}
-
-.review-page .quizlet-student-dictionary-tabs {
-    margin: 0;
-}
-
-.review-actions-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 18px;
-}
-
-.review-inline-edit {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-.review-section-card {
-    border: 1px solid rgba(103, 174, 45, 0.16);
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 4px 16px rgba(103, 174, 45, 0.08);
-    padding: 16px;
-}
-
 .review-library-container {
-    max-width: 860px;
+    width: 100%;
     margin-inline: auto;
 }
 
@@ -49,75 +11,67 @@
     margin-bottom: 18px;
 }
 
-.review-page .quizlet-main-container.review-training-history {
-    max-width: 100%;
-    padding: 12px;
-    margin-bottom: 64px;
+.review-create-language {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 120px;
+    border-color: #e7dff0;
+    color: #7b668f;
+    font-size: 0.75rem;
 }
 
-.review-page .quizlet-main-container.review-training-history .quizlet-progress-history-title {
-    margin-bottom: 14px;
+.review-page .quizlet-dictionary-toolbar .quizlet-inline-create:has(.review-create-language) {
+    width: min(100%, 360px) !important;
 }
 
-.review-page .quizlet-progress-history-table thead th,
-.review-page .quizlet-progress-history-table tbody td {
-    padding: 10px 8px;
+.review-dictionary-language {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.review-page .quizlet-progress-history-details-wrap {
-    padding: 8px 4px;
+.review-topic-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
 }
 
-.review-page .quizlet-progress-history-topics-list {
-    padding-left: 16px;
-}
-
-.review-page .quizlet-topic-card {
-    border-radius: 10px;
-}
-
-.review-page .quizlet-topic-card .card-body {
-    padding: 0.6rem 0.7rem;
-}
-
-.review-page .quizlet-topic-card__title {
-    font-size: 0.84rem;
-    line-height: 1.25;
-}
-
-.review-page .quizlet-topic-card__count {
-    margin-top: 0.45rem !important;
-    font-size: 0.8rem;
-}
-
-.review-breadcrumb {
-    margin-bottom: 14px;
-}
-
-.review-topic-table input {
-    min-width: 120px;
-}
-
-.review-topic-table td {
-    min-height: 44px;
-}
-
-.review-topic-table input.form-control {
-    width: 100%;
-    min-height: 44px;
-}
-
-.review-table-remove-btn,
-.review-table-remove-btn:hover,
-.review-table-remove-btn:focus {
+.review-topic-columns-toggle {
     text-decoration: none;
+}
+
+.review-topic-columns-menu {
+    min-width: 230px;
+    padding: 6px;
+    border: 1px solid #e9e3f1;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgb(55 40 94 / 10%);
+}
+
+.review-topic-column-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #7b668f;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.review-topic-column-option:hover {
+    background: #f5f0fb;
+}
+
+.review-topic-column-option .form-check-input {
+    flex-shrink: 0;
 }
 
 .review-training-setup {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 740px;
+    width: 100%;
     margin: 0 auto;
 }
 
@@ -159,10 +113,12 @@
 }
 
 .review-training-mode-toggle {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
     margin-bottom: 14px;
+}
+
+.review-direction-button.is-selected {
+    background: var(--bs-tertiary-bg, #f8f9fa);
+    color: var(--bs-body-color, #212529);
 }
 
 .review-direction-button {
@@ -192,25 +148,6 @@
 
 .review-training-start-hint {
     margin-top: 10px;
-}
-
-.review-page .row.row-cols-1.row-cols-sm-2.row-cols-md-3.g-2.pt-1 {
-    --bs-gutter-x: 0.55rem;
-    --bs-gutter-y: 0.55rem;
-}
-
-.review-flashcard-shell {
-    position: relative;
-    margin-top: 28px;
-}
-
-.review-flashcard-exercise {
-    --flashcard-max-width: 600px;
-}
-
-.review-flashcard-speech-actions {
-    top: 65px;
-    bottom: auto;
 }
 
 .review-flashcard-memory-actions {
@@ -276,15 +213,11 @@
     border-radius: 14px;
     padding: 12px 14px;
     background: rgba(255, 255, 255, 0.88);
-    border: 1px solid rgba(103, 174, 45, 0.14);
-}
-
-.review-flashcard-actions {
-    margin-top: 12px;
+    border: 1px solid #e9e3f1;
 }
 
 .review-flashcard-actions .btn {
-    min-width: 120px;
+    min-width: 0;
     border: 0;
     color: #ffffff;
 }
@@ -295,10 +228,8 @@
     color: #ffffff;
 }
 
-.review-flashcard-actions .btn-warning:hover,
-.review-flashcard-actions .btn-warning:focus,
-.review-flashcard-actions .btn-warning:active {
-    background-color: #e0a800;
+.review-flashcard-actions .btn-warning {
+    background: linear-gradient(145deg, #d4c18f, #bda571);
 }
 
 .quizlet-results-stat-partial .quizlet-results-icon {
@@ -373,7 +304,7 @@
     gap: 8px;
     padding: 16px;
     border-radius: 16px;
-    border: 1px solid rgba(103, 174, 45, 0.14);
+    border: 1px solid #e9e3f1;
     background: rgba(255, 255, 255, 0.9);
 }
 
@@ -469,30 +400,6 @@
 }
 
 @media (max-width: 768px) {
-    .review-section-card {
-        padding: 14px;
-    }
-
-    .review-mode-tabs-row {
-        max-width: 100%;
-        padding-left: 12px;
-    }
-
-    .review-library-container,
-    .review-page .quizlet-main-container.review-training-history,
-    .review-training-setup,
-    .review-page .quizlet-student-dictionary-tabs {
-        max-width: 100%;
-    }
-
-    .review-page .quizlet-topic-card .card-body {
-        padding: 0.65rem;
-    }
-
-    .review-flashcard-exercise {
-        --flashcard-max-width: min(100%, 460px);
-    }
-
     .review-flashcard-back-content {
         gap: 10px;
     }
