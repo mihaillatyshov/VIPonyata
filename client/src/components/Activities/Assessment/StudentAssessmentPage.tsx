@@ -21,6 +21,7 @@ import StudentActivityDeadline from "../StudentActivityDeadline";
 import { createAssessmentBlocks } from "./createAssessmentBlocks";
 import { StudentAssessmentTask } from "./StudentAssessmentTask";
 import { SetAssessmentTaskData, StudentAssessmentTaskContext } from "./StudentAssessmentTaskContext";
+import { isDictationAnswerInProgress } from "./validation/isDictationAnswerInProgress";
 import { validateStudentAssessmentTasksFilled } from "./validation/validateStudentAssessmentTasksFilled";
 
 // TODO: Need to refactor this file and components in it
@@ -382,7 +383,8 @@ const StudentAssessmentPage = () => {
                                 return null;
                             }
 
-                            const hasTaskValidationError = shouldDrawTaskValidation(itemId);
+                            const hasTaskValidationError =
+                                shouldDrawTaskValidation(itemId) && !isDictationAnswerInProgress(item);
 
                             return (
                                 <React.Fragment key={itemId}>

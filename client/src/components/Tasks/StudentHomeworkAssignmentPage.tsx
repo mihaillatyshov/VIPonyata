@@ -20,6 +20,7 @@ import StudentAssessmentTestMulti from "components/Activities/Assessment/Types/S
 import StudentAssessmentTestSingle from "components/Activities/Assessment/Types/StudentAssessmentTestSingle";
 import StudentAssessmentText from "components/Activities/Assessment/Types/StudentAssessmentText";
 import { StudentAssessmentTypeProps } from "components/Activities/Assessment/Types/StudentAssessmentTypeProps";
+import { isDictationAnswerInProgress } from "components/Activities/Assessment/validation/isDictationAnswerInProgress";
 import { validateStudentAssessmentTasksFilled } from "components/Activities/Assessment/validation/validateStudentAssessmentTasksFilled";
 import StudentActivityDeadline from "components/Activities/StudentActivityDeadline";
 import Loading from "components/Common/Loading";
@@ -503,12 +504,12 @@ const StudentHomeworkAssignmentPage = () => {
                                 <React.Fragment key={itemId}>
                                     <div
                                         className={`student-assessment-task__wrapper ${
-                                            shouldDrawTaskValidation(itemId)
+                                            shouldDrawTaskValidation(itemId) && !isDictationAnswerInProgress(item)
                                                 ? "student-assessment-task__wrapper--unanswered"
                                                 : ""
                                         }`}
                                     >
-                                        {shouldDrawTaskValidation(itemId) && (
+                                        {shouldDrawTaskValidation(itemId) && !isDictationAnswerInProgress(item) && (
                                             <i
                                                 className="bi bi-exclamation-circle-fill student-assessment-task__warning"
                                                 aria-label="Ответ не выбран"

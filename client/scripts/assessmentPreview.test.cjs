@@ -24,9 +24,32 @@ function loadModule(path) {
 const base = "../src/components/Activities/Assessment/";
 const { createAssessmentPreviewItems } = loadModule(resolve(__dirname, base, "createAssessmentPreviewItems.ts"));
 const { createAssessmentBlocks } = loadModule(resolve(__dirname, base, "createAssessmentBlocks.ts"));
+const { isDictationAnswerInProgress } = loadModule(resolve(__dirname, base, "validation/isDictationAnswerInProgress.ts"));
 // Normalize arrays created in the separate VM context for strict assertions.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const sorted = (value) => plain(value).sort();
+
+test("dictation highlighting clears only for a draft in the current unfinished sentence", () => {
+    const task = {
+        name: "dictation",
+        segments: [{ id: "a" }, { id: "b" }],
+        drafts: {},
+        results: {},
+    };
+    assert.equal(isDictationAnswerInProgress(task), false);
+    task.drafts.a = " ";
+    assert.equal(isDictationAnswerInProgress(task), false);
+    task.drafts.a = "あ";
+    assert.equal(isDictationAnswerInProgress(task), true);
+    assert.deepEqual(task.results, {});
+    task.results.a = { correct: true };
+    assert.equal(isDictationAnswerInProgress(task), false);
+    task.drafts.b = "い";
+    assert.equal(isDictationAnswerInProgress(task), true);
+    task.drafts.b = "";
+    assert.equal(isDictationAnswerInProgress(task), false);
+    assert.equal(isDictationAnswerInProgress({ name: "open_question", answer: "あ" }), false);
+});
 
 test("dictation preview starts with separate empty drafts and results", () => {
     const original = [{ name: "dictation", url: "/audio.mp3", segments: [{ id: "a", startMs: 0, endMs: 1000 }], meta_scripts: { a: "script" } }];

@@ -1,6 +1,7 @@
 import { ReactMarkdownWithHtml } from "components/Common/ReactMarkdownWithHtml";
 import { TAssessmentAudio, TAssessmentCheckedAudio } from "models/Activity/Items/TAssessmentItems";
 
+import DictationAudio from "../../../DictationAudio";
 import { AssessmentDoneTryTaskBaseProps } from "../AssessmentDoneTryTaskBase";
 
 export const StudentAssessmentDoneTryAudio = ({
@@ -15,10 +16,7 @@ export const StudentAssessmentDoneTryAudio = ({
             )}
 
             <div className="student-assessment-audio__player-wrap">
-                <audio className="student-assessment-audio__player" controls preload="metadata">
-                    <source src={data.url} type="audio/mpeg"></source>
-                    Your browser does not support the audio.
-                </audio>
+                <DictationAudio url={data.url} student />
             </div>
         </div>
     );

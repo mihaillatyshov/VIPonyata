@@ -12,6 +12,7 @@ import { createAssessmentBlocks } from "./createAssessmentBlocks";
 import { createAssessmentPreviewItems } from "./createAssessmentPreviewItems";
 import { StudentAssessmentTask } from "./StudentAssessmentTask";
 import { SetAssessmentTaskData, StudentAssessmentTaskContext } from "./StudentAssessmentTaskContext";
+import { isDictationAnswerInProgress } from "./validation/isDictationAnswerInProgress";
 import { validateStudentAssessmentTasksFilled } from "./validation/validateStudentAssessmentTasksFilled";
 
 import "./TeacherAssessmentPreview.css";
@@ -80,7 +81,8 @@ export const TeacherAssessmentPreview = ({ tasks, timelimit, onClose }: TeacherA
                                             item.name === TAssessmentTaskName.BLOCK_END
                                         )
                                             return null;
-                                        const hasError = Boolean(errors?.errors[`${itemId}`]);
+                                        const hasError =
+                                            Boolean(errors?.errors[`${itemId}`]) && !isDictationAnswerInProgress(item);
                                         return (
                                             <div
                                                 key={itemId}

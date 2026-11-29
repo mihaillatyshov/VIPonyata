@@ -8,6 +8,8 @@ import {
     TTeacherAssessmentAnyItem,
 } from "models/Activity/Items/TAssessmentItems";
 
+import DictationAudio from "./DictationAudio";
+
 import "components/Tasks/TasksShared.css";
 
 interface AssessmentTaskPreviewProps {
@@ -241,10 +243,7 @@ export const AssessmentTaskPreviewContent = ({ task }: { task: TTeacherAssessmen
                         </div>
                     )}
                     <div className="student-assessment-audio__player-wrap">
-                        <audio className="student-assessment-audio__player" controls preload="metadata">
-                            <source src={task.url} type="audio/mpeg"></source>
-                            Your browser does not support the audio.
-                        </audio>
+                        <DictationAudio url={task.url} student />
                     </div>
                 </div>
             );
