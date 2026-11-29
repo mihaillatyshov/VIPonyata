@@ -73,6 +73,8 @@ interface Props {
     onSnapshot?: (snapshot: WritingExerciseSnapshot) => void;
     instruction?: string | null;
     promptLanguage?: string;
+    renderPrompt?: (wordId: number) => ReactNode;
+    allowReveal?: boolean;
     words: WritingWord[];
     queue: number[];
     totalWords: number;
@@ -114,6 +116,8 @@ const WritingExercise = ({
     onSnapshot,
     instruction = "переведи",
     promptLanguage,
+    renderPrompt,
+    allowReveal = false,
     words,
     queue,
     totalWords,
@@ -182,15 +186,15 @@ const WritingExercise = ({
         return null;
     }
 
-    const submit = async () => {
-        if (submitting.current || isSending || !inputReady) {
+    const submit = async (reveal = false) => {
+        if (submitting.current || isSending || (!inputReady && !reveal)) {
             return;
         }
         submitting.current = true;
         setIsSending(true);
         try {
-            const prepared = prepareSubmitRef.current ? await prepareSubmitRef.current() : answer;
-            if (prepared === null || prepared.trim() === "") return;
+            const prepared = reveal ? "" : prepareSubmitRef.current ? await prepareSubmitRef.current() : answer;
+            if (prepared === null || (!reveal && prepared.trim() === "")) return;
             const trimmedAnswer = prepared.trim();
             const inputWarning = validateInput(trimmedAnswer);
             setWarning(inputWarning);
@@ -249,7 +253,7 @@ const WritingExercise = ({
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
         if (feedback === null || needsCorrection) {
-            void submit();
+            void submit(allowReveal && feedback === null && answer.trim() === "");
         } else {
             next();
         }
@@ -273,9 +277,13 @@ const WritingExercise = ({
             <button
                 type="submit"
                 className="btn btn-violet writing-submit-btn"
-                disabled={isSending || !inputReady || (!renderInput && answer.trim() === "")}
+                disabled={
+                    isSending ||
+                    (!(allowReveal && feedback === null && answer.trim() === "") &&
+                        (!inputReady || (!renderInput && answer.trim() === "")))
+                }
             >
-                Проверить
+                {allowReveal && feedback === null && answer.trim() === "" ? "Показать ответ" : "Проверить"}
             </button>
         </div>
     );
@@ -377,7 +385,7 @@ const WritingExercise = ({
                     )}
                     <div className="writing-card-content">
                         <div className="writing-card-ru" lang={promptLanguage}>
-                            {currentWord.ru}
+                            {renderPrompt ? renderPrompt(currentWord.id) : currentWord.ru}
                         </div>
 
                         {feedback === null ? (

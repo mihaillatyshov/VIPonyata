@@ -17,15 +17,17 @@ import {
 export function useReviewWritingTraining(
     catalog: TReviewCatalog,
     persistHistory: (entry: ReviewTrainingHistoryEntry) => void,
+    mode: "drawing" | "listening" = "drawing",
 ) {
+    const storageKey = mode === "listening" ? "review_active_listening_v1" : REVIEW_WRITING_STORAGE_KEY;
     const queryClient = useQueryClient();
     const recordedSessions = useRef(new Set<number>());
     const [memoryStateError, setMemoryStateError] = useState<string | null>(null);
     const [stored] = useState(() => {
         try {
-            const raw = localStorage.getItem(REVIEW_WRITING_STORAGE_KEY);
+            const raw = localStorage.getItem(storageKey);
             const session = raw ? sanitizeWritingProgress(JSON.parse(raw), catalog) : null;
-            if (raw && !session) localStorage.removeItem(REVIEW_WRITING_STORAGE_KEY);
+            if (raw && !session) localStorage.removeItem(storageKey);
             return { session, error: false };
         } catch {
             return { session: null, error: true };
@@ -41,8 +43,8 @@ export function useReviewWritingTraining(
                 persistHistory(getReviewWritingHistoryEntry(progress, catalog.topics));
             }
             try {
-                if (progress.finished) localStorage.removeItem(REVIEW_WRITING_STORAGE_KEY);
-                else localStorage.setItem(REVIEW_WRITING_STORAGE_KEY, JSON.stringify(progress));
+                if (progress.finished) localStorage.removeItem(storageKey);
+                else localStorage.setItem(storageKey, JSON.stringify(progress));
                 setHasError(false);
             } catch {
                 setHasError(true);
@@ -51,14 +53,14 @@ export function useReviewWritingTraining(
             // Keep browser Back/Forward and revisiting the writing route on the latest snapshot.
             setSession((active) => (active === null ? null : progress));
         },
-        [catalog.topics, persistHistory],
+        [catalog.topics, persistHistory, storageKey],
     );
     const submitFirstAnswer = useCallback(
         async (answer: ReviewWritingAnswer) => {
             try {
                 const json = await saveReviewTrainingResults(
                     [{ word_id: answer.wordId, result: answer.isCorrect ? "remember" : "forgot" }],
-                    "drawing",
+                    mode,
                 );
                 const updatedWord = json.words.find((word) => word.id === answer.wordId);
                 if (!updatedWord) throw new Error("Missing updated review word");
@@ -72,13 +74,14 @@ export function useReviewWritingTraining(
                 throw error;
             }
         },
-        [queryClient],
+        [queryClient, mode],
     );
     const start = (words: ReviewWritingWord[], topicIds: number[]) => {
         if (!words.length) return;
         setMemoryStateError(null);
         const shuffledWords = shuffleArray(words);
         const progress: ReviewWritingProgress = {
+            mode,
             words: shuffledWords,
             block: createReviewBlock(
                 shuffledWords.map((word) => word.id),

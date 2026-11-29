@@ -96,6 +96,16 @@
     padding: 0;
 }
 
+.review-training-panel.topic-picker-topics-panel {
+    padding: 16px;
+}
+
+@media (max-width: 575px) {
+    .review-training-panel.topic-picker-topics-panel {
+        padding: 12px;
+    }
+}
+
 .review-training-panel-start {
     display: flex;
     flex-direction: column;
@@ -117,8 +127,23 @@
     margin-bottom: 14px;
 }
 
-.review-training-mode-toggle {
+.review-training-mode-toggle.quizlet-exercise-modes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     margin-bottom: 16px;
+}
+
+.review-training-mode-toggle > .quizlet-exercise-mode {
+    grid-column: span 2;
+}
+
+.review-training-mode-toggle > .quizlet-exercise-mode:nth-child(n + 4) {
+    grid-column: span 3;
+}
+
+@media (max-width: 575.98px) {
+    .review-training-mode-toggle > .quizlet-exercise-mode:nth-child(n) {
+        grid-column: 1 / -1;
+    }
 }
 
 .review-direction-button.is-selected {

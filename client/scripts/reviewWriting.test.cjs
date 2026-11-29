@@ -145,7 +145,11 @@ test("writing syncs first answers, records history once, resumes and survives lo
     const synced = [];
     let catalog = writingCatalog();
     let failSync = false;
-    const queryClient = { setQueryData: (_key, update) => { catalog = update(catalog); } };
+    const queryClient = {
+        setQueryData: (_key, update) => {
+            catalog = update(catalog);
+        },
+    };
     const values = new Map();
     const localStorage = {
         getItem: (key) => values.get(key) ?? null,
@@ -178,7 +182,8 @@ test("writing syncs first answers, records history once, resumes and survives lo
                 },
                 "../reviewTraining": {
                     shuffleArray: (words) => [...words],
-                    mergeUpdatedWords: (words, updated) => words.map((word) => updated.find((item) => item.id === word.id) ?? word),
+                    mergeUpdatedWords: (words, updated) =>
+                        words.map((word) => updated.find((item) => item.id === word.id) ?? word),
                 },
                 "../reviewBlocks": blocks,
                 "./reviewWritingStorage": storageModel,
@@ -248,9 +253,15 @@ test("drawing history retains first-attempt errors, skipped words, topics and du
         { wordId: 1, answer: "日", isCorrect: true },
         { wordId: 2, answer: "wrong", isCorrect: false },
     ];
-    const entry = getReviewWritingHistoryEntry(progress, [
-        { id: 10, title: "Japanese" }, { id: 20, title: "Korean" }, { id: 30, title: "Other" },
-    ], 5000);
+    const entry = getReviewWritingHistoryEntry(
+        progress,
+        [
+            { id: 10, title: "Japanese" },
+            { id: 20, title: "Korean" },
+            { id: 30, title: "Other" },
+        ],
+        5000,
+    );
     assert.equal(entry.mode, "drawing");
     assert.equal(entry.reviewedWords, 2);
     assert.equal(entry.skippedWords, 1);
@@ -329,6 +340,7 @@ test("Writing selects a mode without starting; the existing Start button launche
     const { default: Setup } = load("../src/components/Review/ReviewTrainingSetup.tsx", {
         react: require("react"),
         "react/jsx-runtime": require("react/jsx-runtime"),
+        "../Quizlet/shared/TopicPicker.css": {},
         "./RandomReviewSettings": { default: () => null },
         "./ReviewFlashcardSettings": { default: () => null },
         "./reviewTraining": training,
@@ -392,6 +404,14 @@ test("Writing selects a mode without starting; the existing Start button launche
     button(render(), "Нарисуй").props.onClick();
     setup = reviewSetupReducer(setup, { type: "toggleTopic", topicId: 10 });
     assert.equal(button(render(), "Начать тренировку").props.disabled, true);
+    button(render(), "Послушать").props.onClick();
+    assert.equal(setup.listening, true);
+    setup = reviewSetupReducer(setup, { type: "toggleTopic", topicId: 10 });
+    assert.equal(button(render(), "Начать тренировку").props.disabled, true);
+    const picker = nodes(render()).find((node) => node.props?.catalog);
+    assert.equal(picker.props.catalog.dictionaries.length, 0);
+    button(render(), "Нарисуй").props.onClick();
+    assert.equal(setup.listening, false);
 });
 
 test("Japanese units retain kanji, small kana, dakuten and long vowels", () => {
@@ -512,6 +532,9 @@ test("random session sizes accept custom positive integers and reject invalid in
         assert.equal(reviewSetupReducer(initialReviewSetupState, { type: "setRandomCount", count }).randomCount, count);
     }
     for (const count of [0, -1, 2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-        assert.equal(reviewSetupReducer(initialReviewSetupState, { type: "setRandomCount", count }), initialReviewSetupState);
+        assert.equal(
+            reviewSetupReducer(initialReviewSetupState, { type: "setRandomCount", count }),
+            initialReviewSetupState,
+        );
     }
 });

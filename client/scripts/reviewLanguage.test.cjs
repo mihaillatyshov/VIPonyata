@@ -15,6 +15,10 @@ const createSpeechHarness = (voices = []) => {
     const spoken = [];
     vm.runInNewContext(compiled, {
         exports: exportsObject,
+        require: (name) => {
+            assert.equal(name, "./reviewBlocks");
+            return {};
+        },
         window: {
             speechSynthesis: {
                 cancel() {},

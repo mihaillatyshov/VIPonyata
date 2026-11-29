@@ -6,6 +6,7 @@ export type ReviewRandomSessionSize = number;
 export interface ReviewSetupState {
     mode: ReviewTrainingMode;
     writing: boolean;
+    listening: boolean;
     randomCount: ReviewRandomSessionSize;
     direction: TrainingSession["direction"];
     speakJpAfterFlip: boolean;
@@ -17,6 +18,7 @@ export interface ReviewSetupState {
 export type ReviewSetupAction =
     | { type: "setMode"; mode: ReviewTrainingMode }
     | { type: "setWriting" }
+    | { type: "setListening" }
     | { type: "setRandomCount"; count: ReviewRandomSessionSize }
     | { type: "setDirection"; direction: TrainingSession["direction"] }
     | { type: "setSpeakJpAfterFlip"; enabled: boolean }
@@ -30,6 +32,7 @@ export type ReviewSetupAction =
 export const initialReviewSetupState: ReviewSetupState = {
     mode: "topics",
     writing: false,
+    listening: false,
     randomCount: 50,
     direction: "jp_to_ru",
     speakJpAfterFlip: false,
@@ -41,9 +44,11 @@ export const initialReviewSetupState: ReviewSetupState = {
 export const reviewSetupReducer = (state: ReviewSetupState, action: ReviewSetupAction): ReviewSetupState => {
     switch (action.type) {
         case "setMode":
-            return { ...state, mode: action.mode, writing: false };
+            return { ...state, mode: action.mode, writing: false, listening: false };
         case "setWriting":
-            return { ...state, writing: true };
+            return { ...state, writing: true, listening: false };
+        case "setListening":
+            return { ...state, writing: true, listening: true };
         case "setRandomCount":
             return Number.isSafeInteger(action.count) && action.count > 0
                 ? { ...state, randomCount: action.count }

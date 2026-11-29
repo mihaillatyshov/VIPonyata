@@ -41,6 +41,7 @@ export default function ReviewWritingTrainer({
             finished: false,
             exercise: undefined,
             draft: undefined,
+            keyboardDraft: undefined,
         };
         onProgress(next);
         setProgress(next);

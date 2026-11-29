@@ -5,6 +5,7 @@ import { getReviewWritingStats, type ReviewWritingAnswer, type ReviewWritingWord
 import styles from "components/Quizlet/shared/TrainingResults.module.css";
 
 interface Props {
+    mode?: "drawing" | "listening";
     words: ReviewWritingWord[];
     answers: ReviewWritingAnswer[];
     elapsed: number;
@@ -12,7 +13,7 @@ interface Props {
     onSetup: () => void;
 }
 
-export default function ReviewWritingResults({ words, answers, elapsed, onRestart, onSetup }: Props) {
+export default function ReviewWritingResults({ mode, words, answers, elapsed, onRestart, onSetup }: Props) {
     const stats = getReviewWritingStats(words, answers);
     const answered = new Set(answers.map((answer) => answer.wordId));
     const remaining = words.filter((word) => !answered.has(word.id));
@@ -22,7 +23,7 @@ export default function ReviewWritingResults({ words, answers, elapsed, onRestar
             titleId="review-writing-results-title"
             title={
                 <>
-                    Результаты · нарисуй <span aria-hidden="true">🎉</span>
+                    Результаты · {mode === "listening" ? "послушать" : "нарисуй"} <span aria-hidden="true">🎉</span>
                 </>
             }
             stats={[

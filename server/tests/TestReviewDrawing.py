@@ -78,3 +78,9 @@ class TestReviewDrawing(unittest.TestCase):
     def test_invalid_mode_is_rejected(self):
         with self.assertRaises(ValidationError):
             ReviewTrainingSessionResultsReq(results=[], mode="unknown")
+
+    def test_listening_uses_drawing_progression_and_error_penalty(self):
+        correct = self.apply(self.create_word("shaky", 1), mode="listening")
+        self.assertEqual((correct.status, correct.stage), ("passive", 1))
+        incorrect = self.apply(self.create_word("passive", 1), result="forgot", mode="listening")
+        self.assertEqual((incorrect.status, incorrect.stage), ("shaky", 3))

@@ -6,6 +6,7 @@ import { isWritingCorrectionCorrect } from "components/Quizlet/writingComparison
 import { type WritingExerciseSnapshot } from "components/Quizlet/WritingExercise";
 import type { TReviewWordStatus } from "models/TReview";
 
+import ListeningExercise from "../Listening/ListeningExercise";
 import ReviewBlockResults from "../ReviewBlockResults";
 import {
     answerReviewBlock,
@@ -42,6 +43,7 @@ export default function ReviewWritingSession({
     const [elapsed, setElapsed] = useState(initialProgress.elapsed);
     const [exercise, setExercise] = useState(initialProgress.exercise);
     const [draft, setDraft] = useState(initialProgress.draft);
+    const [keyboardDraft, setKeyboardDraft] = useState(initialProgress.keyboardDraft);
     const [block, setBlock] = useState(
         () =>
             initialProgress.block ??
@@ -55,6 +57,10 @@ export default function ReviewWritingSession({
     const currentWord = blockWords[index];
     const saveExercise = useCallback((snapshot: WritingExerciseSnapshot) => setExercise(snapshot), []);
     const saveDraft = useCallback((snapshot: NonNullable<ReviewWritingProgress["draft"]>) => setDraft(snapshot), []);
+    const saveKeyboardDraft = useCallback(
+        (snapshot: NonNullable<ReviewWritingProgress["keyboardDraft"]>) => setKeyboardDraft(snapshot),
+        [],
+    );
     const currentElapsed = useCallback(
         () => initialProgress.elapsed + Math.floor((Date.now() - resumedAt) / 1000),
         [initialProgress.elapsed, resumedAt],
@@ -75,6 +81,7 @@ export default function ReviewWritingSession({
         setBlockComplete(false);
         setExercise(undefined);
         setDraft(undefined);
+        setKeyboardDraft(undefined);
     };
 
     useEffect(() => {
@@ -95,6 +102,7 @@ export default function ReviewWritingSession({
             exercise:
                 exercise?.lastAnsweredId == null || exercise.lastAnsweredId === currentWord.id ? exercise : undefined,
             draft: draft?.wordId === currentWord.id ? draft : undefined,
+            keyboardDraft: keyboardDraft?.wordId === currentWord.id ? keyboardDraft : undefined,
         });
     }, [
         index,
@@ -103,6 +111,7 @@ export default function ReviewWritingSession({
         finished,
         exercise,
         draft,
+        keyboardDraft,
         block,
         blockComplete,
         currentWord.id,
@@ -113,6 +122,7 @@ export default function ReviewWritingSession({
     if (finished) {
         return (
             <ReviewWritingResults
+                mode={initialProgress.mode}
                 words={words}
                 answers={answers}
                 elapsed={elapsed}
@@ -142,14 +152,17 @@ export default function ReviewWritingSession({
     }
 
     const language = getHandwritingLanguage(currentWord.language)!;
+    const Exercise = initialProgress.mode === "listening" ? ListeningExercise : HandwritingExercise;
     const isInitialWord = block.number === (initialProgress.block?.number ?? 1) && index === initialProgress.index;
     return (
-        <HandwritingExercise
+        <Exercise
             key={`${block.number}:${language.id}`}
             initialSnapshot={isInitialWord ? initialProgress.exercise : undefined}
             initialDraft={isInitialWord ? initialProgress.draft : undefined}
             onSnapshot={saveExercise}
             onDraft={saveDraft}
+            initialKeyboardDraft={isInitialWord ? initialProgress.keyboardDraft : undefined}
+            onKeyboardDraft={saveKeyboardDraft}
             instruction={null}
             words={blockWords.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
             queue={blockWords.slice(index).map((word) => word.id)}

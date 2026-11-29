@@ -1,0 +1,94 @@
+.review-listening .writing-card-content {
+    padding-top: 76px;
+}
+.listening-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.listening-speaker {
+    background: none;
+    border: none;
+    color: #273044;
+    font-size: 64px;
+    line-height: 1;
+    padding: 4px 16px;
+}
+.listening-speaker:focus-visible {
+    outline: 3px solid #c4b7df;
+    border-radius: 12px;
+}
+.listening-syllable {
+    width: 160px;
+    height: 160px;
+    border: 2px solid #e2deea;
+    border-radius: 22px;
+    text-align: center;
+    font-size: 80px;
+    color: #273044;
+    background: #fff;
+    caret-color: #9d8dc3;
+}
+.listening-syllable:focus {
+    outline: 2px solid #c4b7df;
+}
+.korean-keyboard {
+    width: min(100%, 500px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px auto;
+}
+.korean-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+}
+.korean-keyboard button {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 44px;
+    height: 46px;
+    padding: 2px;
+    border: 0;
+    border-bottom: 2px solid #eeedf1;
+    border-radius: 8px;
+    background: #fff;
+    color: #273044;
+    font-size: 24px;
+    touch-action: manipulation;
+}
+.korean-keyboard button:hover {
+    background: #f0ecf8;
+}
+.korean-keyboard button:focus-visible {
+    outline: 2px solid #9d8dc3;
+}
+.korean-keyboard .korean-keyboard-modifier {
+    background: #eeedf1;
+    font-size: 20px;
+}
+.korean-keyboard [aria-pressed="true"] {
+    background: #d8d0e9;
+}
+.review-listening .handwriting-answer > .writing-action {
+    width: 100%;
+    justify-content: center;
+}
+.review-listening .writing-submit-btn {
+    width: min(100%, 500px);
+    min-height: 50px;
+}
+@media (max-width: 480px) {
+    .korean-keyboard-row {
+        gap: 3px;
+    }
+    .korean-keyboard button {
+        height: 42px;
+        font-size: 20px;
+    }
+    .listening-prompt {
+        font-size: 1.15rem;
+    }
+}

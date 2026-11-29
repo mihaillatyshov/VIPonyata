@@ -189,69 +189,86 @@ for (const mode of ["topics", "random", "smart_random"]) {
     });
 }
 
-test("drawing pauses after correction, retries an error in the next block, preserves first-attempt results", async () => {
-    const runtime = hooks();
-    const Handwriting = () => {};
-    const Results = () => {};
-    const BlockResults = () => {};
-    const { default: Session } = load("Writing/ReviewWritingSession.tsx", {
-        react: runtime.react,
-        "react/jsx-runtime": require("react/jsx-runtime"),
-        "components/Handwriting/HandwritingExercise": Handwriting,
-        "components/Handwriting/languages": { getHandwritingLanguage: (id) => ({ id }) },
-        "components/Quizlet/writingComparison": comparison,
-        "../ReviewBlockResults": BlockResults,
-        "../reviewBlocks": blocks,
-        "./ReviewWritingResults": Results,
-        "./ReviewWritingMistakes": () => {},
-    });
-    const progress = { words: catalog(12).words, index: 0, answers: [], elapsed: 0, startedAt: 1, finished: false };
-    const synced = [];
-    let failSync = true;
-    const render = () =>
-        runtime.render(() =>
-            Session({ initialProgress: progress, onProgress: () => {}, onRestart: () => {}, onSetup: () => {},
-                onFirstAnswer: async (answer) => {
-                    if (failSync) throw new Error("Network error");
-                    synced.push(answer);
-                } }),
-        );
-    await assert.rejects(render().props.onAnswer(1, "wrong"));
-    assert.equal(render().props.incorrectAnswers, 0);
-    assert.equal(render().props.queue[0], 1);
-    failSync = false;
-    for (let i = 0; i < 10; i++) {
+for (const mode of ["drawing", "listening"])
+    test(`${mode} pauses after correction, retries an error in the next block, preserves first-attempt results`, async () => {
+        const runtime = hooks();
+        const Handwriting = () => {};
+        const Listening = () => {};
+        const Exercise = mode === "listening" ? Listening : Handwriting;
+        const Results = () => {};
+        const BlockResults = () => {};
+        const { default: Session } = load("Writing/ReviewWritingSession.tsx", {
+            react: runtime.react,
+            "react/jsx-runtime": require("react/jsx-runtime"),
+            "components/Handwriting/HandwritingExercise": Handwriting,
+            "../Listening/ListeningExercise": Listening,
+            "components/Handwriting/languages": { getHandwritingLanguage: (id) => ({ id }) },
+            "components/Quizlet/writingComparison": comparison,
+            "../ReviewBlockResults": BlockResults,
+            "../reviewBlocks": blocks,
+            "./ReviewWritingResults": Results,
+            "./ReviewWritingMistakes": () => {},
+        });
+        const progress = {
+            mode,
+            words: catalog(12).words,
+            index: 0,
+            answers: [],
+            elapsed: 0,
+            startedAt: 1,
+            finished: false,
+        };
+        const synced = [];
+        let failSync = true;
+        const render = () =>
+            runtime.render(() =>
+                Session({
+                    initialProgress: progress,
+                    onProgress: () => {},
+                    onRestart: () => {},
+                    onSetup: () => {},
+                    onFirstAnswer: async (answer) => {
+                        if (failSync) throw new Error("Network error");
+                        synced.push(answer);
+                    },
+                }),
+            );
+        await assert.rejects(render().props.onAnswer(1, "wrong"));
+        assert.equal(render().props.incorrectAnswers, 0);
+        assert.equal(render().props.queue[0], 1);
+        failSync = false;
+        for (let i = 0; i < 10; i++) {
+            let tree = render();
+            assert.equal(tree.type, Exercise);
+            const response = await tree.props.onAnswer(tree.props.queue[0], i === 0 ? "wrong" : "日");
+            assert.equal(response.isLastWord, i === 9);
+            tree = render();
+            assert.equal(tree.type, Exercise); // Correction/feedback stays visible before Continue.
+            if (i < 9) tree.props.onAdvance();
+            else tree.props.onComplete();
+        }
         let tree = render();
-        assert.equal(tree.type, Handwriting);
-        const response = await tree.props.onAnswer(tree.props.queue[0], i === 0 ? "wrong" : "日");
-        assert.equal(response.isLastWord, i === 9);
+        assert.equal(tree.type, BlockResults);
+        assert.equal(tree.props.block.answers.length, 10);
+        assert.deepEqual(plain(tree.props.block.retryWordIds), [1]);
+        tree.props.onContinue();
         tree = render();
-        assert.equal(tree.type, Handwriting); // Correction/feedback stays visible before Continue.
-        if (i < 9) tree.props.onAdvance();
-        else tree.props.onComplete();
-    }
-    let tree = render();
-    assert.equal(tree.type, BlockResults);
-    assert.equal(tree.props.block.answers.length, 10);
-    assert.deepEqual(plain(tree.props.block.retryWordIds), [1]);
-    tree.props.onContinue();
-    tree = render();
-    assert.deepEqual(plain(tree.props.queue), [1, 11, 12]);
-    for (let i = 0; i < 3; i++) {
+        assert.deepEqual(plain(tree.props.queue), [1, 11, 12]);
+        for (let i = 0; i < 3; i++) {
+            tree = render();
+            await tree.props.onAnswer(tree.props.queue[0], "日");
+            tree = render();
+            if (i < 2) tree.props.onAdvance();
+            else tree.props.onComplete();
+        }
         tree = render();
-        await tree.props.onAnswer(tree.props.queue[0], "日");
-        tree = render();
-        if (i < 2) tree.props.onAdvance();
-        else tree.props.onComplete();
-    }
-    tree = render();
-    assert.equal(tree.type, Results);
-    assert.equal(tree.props.answers.length, 12);
-    assert.equal(tree.props.answers.find((answer) => answer.wordId === 1).isCorrect, false);
-    assert.equal(synced.length, 12); // The successfully retried error receives no second status update.
-    assert.equal(synced[0].isCorrect, false);
-    assert.equal(synced[1].isCorrect, true);
-});
+        assert.equal(tree.type, Results);
+        assert.equal(tree.props.answers.length, 12);
+        assert.equal(tree.props.answers.find((answer) => answer.wordId === 1).isCorrect, false);
+        assert.equal(synced.length, 12); // The successfully retried error receives no second status update.
+        assert.equal(synced[0].isCorrect, false);
+        assert.equal(synced[1].isCorrect, true);
+    });
 
 test("block persistence restores a retry's current answer and keeps completed drawing blocks resumable", () => {
     const data = catalog(12);

@@ -105,6 +105,18 @@ interface ReviewTrainingSetupProps {
 }
 
 const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onStart }: ReviewTrainingSetupProps) => {
+    if (setup.listening) {
+        const dictionaries = catalog.dictionaries.filter((dictionary) => dictionary.language === "ko");
+        const topics = catalog.topics.filter((topic) =>
+            dictionaries.some((dictionary) => dictionary.id === topic.dictionary_id),
+        );
+        catalog = {
+            ...catalog,
+            dictionaries,
+            topics,
+            words: catalog.words.filter((word) => topics.some((topic) => topic.id === word.topic_id)),
+        };
+    }
     const isRandom = !setup.writing && setup.mode !== "topics";
     const nonFrozenWordsCount = getRandomReviewWords(catalog.words, catalog.topics, setup.excludedDictionaryIds).length;
     const trainingWordCount = setup.writing
@@ -134,8 +146,8 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                     ))}
                     <button
                         type="button"
-                        className={`quizlet-exercise-mode${setup.writing ? " is-selected" : ""}`}
-                        aria-pressed={setup.writing}
+                        className={`quizlet-exercise-mode${setup.writing && !setup.listening ? " is-selected" : ""}`}
+                        aria-pressed={setup.writing && !setup.listening}
                         onClick={() => dispatch({ type: "setWriting" })}
                     >
                         <span className="quizlet-exercise-mode-title">
@@ -144,10 +156,28 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                         </span>
                         <span className="quizlet-exercise-mode-description">рисуешь и запоминаешь, как пишется</span>
                     </button>
+                    <button
+                        type="button"
+                        className={`quizlet-exercise-mode${setup.listening ? " is-selected" : ""}`}
+                        aria-pressed={setup.listening}
+                        onClick={() => dispatch({ type: "setListening" })}
+                    >
+                        <span className="quizlet-exercise-mode-title">
+                            <i className="bi bi-volume-up text-primary" aria-hidden="true" />
+                            <span>Послушать</span>
+                        </span>
+                        <span className="quizlet-exercise-mode-description">
+                            послушай и собери слово на корейской клавиатуре
+                        </span>
+                    </button>
                 </div>
-
+                {setup.listening && (
+                    <p className="small text-muted mt-3 mb-0">
+                        Доступны только корейские словари. Собирай слоги на экране или вводи с клавиатуры ноутбука.
+                    </p>
+                )}
                 {!setup.writing && !isRandom && <ReviewFlashcardSettings setup={setup} dispatch={dispatch} />}
-                {setup.writing && (
+                {setup.writing && !setup.listening && (
                     <p className="small text-muted mt-3 mb-0">
                         Напишите ответ по одному символу. Язык распознавания определяется по словарю каждого слова. Для
                         корейского один символ — целый слоговой блок.

@@ -105,8 +105,13 @@ const ReviewResumeBanner = ({
                     <div>
                         <div className="fw-semibold mb-1">Есть незавершенное повторение</div>
                         <div className="small">
-                            Тип: {writing ? "Нарисуй" : getReviewTrainingModeLabel(saved.mode)} • Прогресс:{" "}
-                            {saved.openedWordIds.length}/{saved.initialWordIds.length}
+                            Тип:{" "}
+                            {writing
+                                ? writing.savedSession?.mode === "listening"
+                                    ? "Послушать"
+                                    : "Нарисуй"
+                                : getReviewTrainingModeLabel(saved.mode)}{" "}
+                            • Прогресс: {saved.openedWordIds.length}/{saved.initialWordIds.length}
                         </div>
                         <div className="small">Начало: {formatSessionStartDateTime(saved.startedAt)}</div>
                         {topicTitles.length > 0 && <div className="small">Темы: {topicTitles.join(", ")}</div>}
@@ -144,21 +149,23 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const [setup, dispatchSetup] = useReducer(reviewSetupReducer, initialReviewSetupState);
     const training = useReviewTraining(catalog, setup);
     const writing = useReviewWritingTraining(catalog, training.persistTrainingHistory);
+    const listening = useReviewWritingTraining(catalog, training.persistTrainingHistory, "listening");
+    const activeWriting = route.kind === "listening" ? listening : writing;
     const { trainingSession, currentWord } = training;
 
     const isSessionRoute = route.kind === "flashcards" || route.kind === "results";
 
     useEffect(() => {
-        if (route.kind === "writing" && !writing.session) {
-            dispatchSetup({ type: "setWriting" });
+        if ((route.kind === "writing" || route.kind === "listening") && !activeWriting.session) {
+            dispatchSetup({ type: route.kind === "listening" ? "setListening" : "setWriting" });
             navigate(REVIEW_ROUTE_PATHS.training, { replace: true });
         }
-    }, [route.kind, writing.session, navigate]);
+    }, [route.kind, activeWriting.session, navigate]);
 
-    const resumeWriting = (finish: boolean) => {
-        writing.resume(finish);
-        dispatchSetup({ type: "setWriting" });
-        navigate(REVIEW_ROUTE_PATHS.writing);
+    const resumeWriting = (finish: boolean, listen = false) => {
+        (listen ? listening : writing).resume(finish);
+        dispatchSetup({ type: listen ? "setListening" : "setWriting" });
+        navigate(listen ? REVIEW_ROUTE_PATHS.listening : REVIEW_ROUTE_PATHS.writing);
     };
 
     const startTraining = () => {
@@ -166,10 +173,16 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
             training.startConfiguredTraining();
             return;
         }
-        const words = getSelectedReviewWritingWords(catalog, setup.selectedTopicIds);
+        const words = getSelectedReviewWritingWords(catalog, setup.selectedTopicIds).filter(
+            (word) => !setup.listening || word.language === "ko",
+        );
         if (!words.length) return;
-        writing.start(words, setup.selectedTopicIds);
-        navigate(REVIEW_ROUTE_PATHS.writing);
+        const wordIds = new Set(words.map((word) => word.id));
+        const topicIds = [
+            ...new Set(catalog.words.filter((word) => wordIds.has(word.id)).map((word) => word.topic_id)),
+        ];
+        (setup.listening ? listening : writing).start(words, topicIds);
+        navigate(setup.listening ? REVIEW_ROUTE_PATHS.listening : REVIEW_ROUTE_PATHS.writing);
     };
 
     // Страница соответствует тренировке: идёт — карточки, завершена — результаты, нет — выбор топиков.
@@ -222,32 +235,32 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                   0,
               );
 
-    if (route.kind === "writing") {
+    if (route.kind === "writing" || route.kind === "listening") {
         return (
             <div className="container quizlet-page quizlet-drawing-page">
                 <div className="quizlet-teacher-page review-page">
                     <Suspense fallback={<Loading />}>
-                        {writing.session && (
+                        {activeWriting.session && (
                             <ReviewWritingTrainer
-                                key={writing.session.startedAt}
-                                initialProgress={writing.session}
-                                onProgress={writing.persist}
-                                onFirstAnswer={writing.submitFirstAnswer}
+                                key={activeWriting.session.startedAt}
+                                initialProgress={activeWriting.session}
+                                onProgress={activeWriting.persist}
+                                onFirstAnswer={activeWriting.submitFirstAnswer}
                                 onBack={() => {
-                                    writing.close();
+                                    activeWriting.close();
                                     navigate(REVIEW_ROUTE_PATHS.training);
                                 }}
                             />
                         )}
                     </Suspense>
-                    {writing.hasError && (
+                    {activeWriting.hasError && (
                         <p className="alert alert-warning" role="alert">
                             Не удалось сохранить прогресс письма. Не закрывайте страницу до завершения тренировки.
                         </p>
                     )}
-                    {writing.memoryStateError && (
+                    {activeWriting.memoryStateError && (
                         <p className="alert alert-danger" role="alert">
-                            {writing.memoryStateError}
+                            {activeWriting.memoryStateError}
                         </p>
                     )}
                 </div>
@@ -267,7 +280,16 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                         training={training}
                         catalog={catalog}
                         writing={writing}
-                        onResumeWriting={resumeWriting}
+                        onResumeWriting={(finish) => resumeWriting(finish)}
+                    />
+                )}
+
+                {!isSessionRoute && (
+                    <ReviewResumeBanner
+                        training={training}
+                        catalog={catalog}
+                        writing={listening}
+                        onResumeWriting={(finish) => resumeWriting(finish, true)}
                     />
                 )}
 

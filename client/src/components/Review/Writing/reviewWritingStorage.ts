@@ -15,6 +15,7 @@ import { getSelectedReviewWritingWords, type ReviewWritingAnswer, type ReviewWri
 export const REVIEW_WRITING_STORAGE_KEY = "review_active_writing_v1";
 
 export interface ReviewWritingProgress {
+    mode?: "drawing" | "listening";
     words: ReviewWritingWord[];
     topicIds: number[];
     index: number;
@@ -26,12 +27,14 @@ export interface ReviewWritingProgress {
     blockComplete?: boolean;
     exercise?: WritingExerciseSnapshot;
     draft?: { wordId: number; correction: boolean; drawing: HandwritingDraft };
+    keyboardDraft?: { wordId: number; correction: boolean; slots: string[]; active: number };
 }
 
 export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog): ReviewWritingProgress | null {
     if (!value || typeof value !== "object") throw new Error("Invalid writing session");
     const saved = value as ReviewWritingProgress;
     if (
+        (saved.mode !== undefined && saved.mode !== "drawing" && saved.mode !== "listening") ||
         !Array.isArray(saved.words) ||
         !saved.words.every((word) => word && Number.isInteger(word.id)) ||
         !Number.isInteger(saved.index) ||
@@ -59,7 +62,9 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
         getSelectedReviewWritingWords(
             catalog,
             catalog.topics.map((topic) => topic.id),
-        ).map((word) => [word.id, word]),
+        )
+            .filter((word) => saved.mode !== "listening" || word.language === "ko")
+            .map((word) => [word.id, word]),
     );
     const words = saved.words.flatMap((word) => (available.has(word.id) ? [available.get(word.id)!] : []));
     if (!words.length || new Set(words.map((word) => word.id)).size !== words.length) return null;
@@ -202,6 +207,19 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
     }
     return {
         ...saved,
+        keyboardDraft:
+            sameWord &&
+            saved.keyboardDraft?.wordId === currentWord.id &&
+            typeof saved.keyboardDraft.correction === "boolean" &&
+            Array.isArray(saved.keyboardDraft.slots) &&
+            saved.keyboardDraft.slots.length > 0 &&
+            saved.keyboardDraft.slots.length <= 500 &&
+            saved.keyboardDraft.slots.every((slot) => typeof slot === "string") &&
+            Number.isInteger(saved.keyboardDraft.active) &&
+            saved.keyboardDraft.active >= 0 &&
+            saved.keyboardDraft.active < saved.keyboardDraft.slots.length
+                ? saved.keyboardDraft
+                : undefined,
         words,
         index,
         answers,

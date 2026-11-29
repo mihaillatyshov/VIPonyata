@@ -4,6 +4,7 @@ export const REVIEW_ROUTE_PATHS = {
     root: "/review",
     training: "/review/training",
     writing: "/review/training/writing",
+    listening: "/review/training/listening",
     history: "/review/training/history",
     statuses: "/review/training/statuses",
     flashcards: "/review/flashcards",
@@ -18,6 +19,7 @@ export type ReviewRoute =
     | { kind: "topic"; topicId: number }
     | { kind: "training" }
     | { kind: "writing" }
+    | { kind: "listening" }
     | { kind: "history" }
     | { kind: "statuses" }
     | { kind: "flashcards" }
@@ -30,6 +32,8 @@ const parseReviewRoute = (pathname: string): ReviewRoute => {
             return { kind: "root" };
         case REVIEW_ROUTE_PATHS.training:
             return { kind: "training" };
+        case REVIEW_ROUTE_PATHS.listening:
+            return { kind: "listening" };
         case REVIEW_ROUTE_PATHS.writing:
             return { kind: "writing" };
         case REVIEW_ROUTE_PATHS.history:

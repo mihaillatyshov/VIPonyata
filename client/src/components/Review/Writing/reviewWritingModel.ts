@@ -97,8 +97,8 @@ export function getReviewWritingHistoryEntry(
           )
         : undefined;
     return {
-        id: `drawing_${progress.startedAt}`,
-        mode: "drawing",
+        id: `${progress.mode ?? "drawing"}_${progress.startedAt}`,
+        mode: progress.mode ?? "drawing",
         startedAt: progress.startedAt,
         endedAt,
         elapsedSeconds: progress.elapsed,

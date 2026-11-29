@@ -59,7 +59,7 @@ export const deleteReviewWord = (wordId: number) => AjaxDelete({ url: `/api/revi
 
 export const saveReviewTrainingResults = (
     results: Array<{ word_id: number; result: TReviewTrainingResult }>,
-    mode: "cards" | "drawing" = "cards",
+    mode: "cards" | "drawing" | "listening" = "cards",
 ) => AjaxPost<{ words: TReviewWord[] }>({ url: "/api/review/training/session-results", body: { results, mode } });
 
 export const setReviewWordFrozen = (wordId: number, isFrozen: boolean) =>
