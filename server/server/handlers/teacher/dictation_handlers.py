@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from server.dictation import compare
 from server.exceptions.ApiExceptions import InvalidRequestJson
-from server.furigana import _converter, _converter_lock, KANJI
+from server.furigana import add_readings
 from server.models.utils import validate_req
 
 
@@ -35,9 +35,4 @@ def preview_dictation():
 
 def dictation_readings():
     data = validate_req(ReadingsReq, _payload(), validation_message="Введите текст без HTML (до 2000 символов)")
-    with _converter_lock:
-        tokens = _converter().convert(data.text)
-    return {"script": "".join(
-        f'<ruby>{token["orig"]}<rt>{token["hira"]}</rt></ruby>'
-        if KANJI.search(token["orig"]) and not KANJI.search(token["hira"]) else token["orig"]
-        for token in tokens)}
+    return {"script": add_readings(data.text)}
