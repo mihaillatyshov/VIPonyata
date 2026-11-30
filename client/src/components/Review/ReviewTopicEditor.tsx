@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { memo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Dropdown from "react-bootstrap/Dropdown";
 
 import { TReviewWordFields } from "api/review";
@@ -82,6 +82,69 @@ const rowToPayload = (row: EditorRow): TReviewWordFields => ({
     examples: normalizeText(row.examples) || null,
 });
 
+interface EditorTableRowProps {
+    row: EditorRow;
+    rowIndex: number;
+    visibleFields: RowField[];
+    selectedColumns: number;
+    word: TReviewWord | undefined;
+    isSaving: boolean;
+    registerInput: (key: string, element: HTMLTextAreaElement | null) => void;
+    updateCell: (rowKey: string, field: RowField, value: string) => void;
+    removeRow: (row: EditorRow) => void;
+}
+
+// Preserve untouched rows so typing does not resize every textarea in the table.
+const EditorTableRow = memo(function EditorTableRow({
+    row,
+    rowIndex,
+    visibleFields,
+    selectedColumns,
+    word,
+    isSaving,
+    registerInput,
+    updateCell,
+    removeRow,
+}: EditorTableRowProps) {
+    return (
+        <tr>
+            {visibleFields.map((field, colIndex) => (
+                <td
+                    key={field}
+                    className={`p-0${(selectedColumns & (1 << colIndex)) !== 0 ? " quizlet-table-cell-selected" : ""}`}
+                >
+                    <TextareaAutosize
+                        rows={1}
+                        className="form-control form-control-sm border-0 rounded-0 shadow-none quizlet-personal-topic-editor-input"
+                        style={{ background: "transparent" }}
+                        aria-label={`${FIELD_LABELS[field]}, строка ${rowIndex + 1}`}
+                        disabled={isSaving}
+                        ref={(element) => registerInput(`${row.key}:${field}`, element)}
+                        value={row[field]}
+                        onChange={(event) => updateCell(row.key, field, event.target.value)}
+                        placeholder={FIELD_LABELS[field]}
+                    />
+                </td>
+            ))}
+            <td className="text-center">
+                {word !== undefined && <ReviewWordFreezeButton word={word} disabled={isSaving} />}
+            </td>
+            <td className="text-center p-0">
+                <button
+                    type="button"
+                    className="btn btn-sm btn-link text-danger p-1 lh-1 quizlet-personal-topic-row-delete-btn"
+                    onClick={() => removeRow(row)}
+                    disabled={isSaving}
+                    title="Удалить строку"
+                    aria-label={`Удалить строку ${rowIndex + 1}`}
+                >
+                    <i className="bi bi-trash3" aria-hidden="true" />
+                </button>
+            </td>
+        </tr>
+    );
+});
+
 export interface ReviewWordsChanges {
     deletedIds: number[];
     created: TReviewWordFields[];
@@ -106,7 +169,7 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
             return [];
         }
     });
-    const visibleFields = getVisibleReviewTopicFields(hiddenFields);
+    const visibleFields = useMemo(() => getVisibleReviewTopicFields(hiddenFields), [hiddenFields]);
     const [rows, setRows] = useState<EditorRow[]>(() =>
         initialWords.length > 0 ? wordsToRows(initialWords) : [makeEmptyRow()],
     );
@@ -160,34 +223,51 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
     const isDirty =
         deletedIds.length > 0 || rows.some((row) => (row.id !== undefined || !isRowEmpty(row)) && isRowChanged(row));
 
-    const updateCell = (rowKey: string, field: RowField, value: string) => {
-        setRows((prev) => prev.map((row) => (row.key === rowKey ? { ...row, [field]: value } : row)));
-    };
+    const registerInput = useCallback((key: string, element: HTMLTextAreaElement | null) => {
+        if (element) inputRefs.current.set(key, element);
+        else inputRefs.current.delete(key);
+    }, []);
 
-    const addRow = () => {
+    const updateCell = useCallback((rowKey: string, field: RowField, value: string) => {
+        setRows((prev) => prev.map((row) => (row.key === rowKey ? { ...row, [field]: value } : row)));
+    }, []);
+
+    const addRow = (afterIndex = rows.length - 1) => {
         const row = makeEmptyRow();
-        setRows((prev) => [...prev, row]);
+        setRows((prev) => [...prev.slice(0, afterIndex + 1), row, ...prev.slice(afterIndex + 1)]);
         return row.key;
     };
 
-    const handleCellKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>, rowIndex: number, colIndex: number) => {
+    const getCellPosition = (target: EventTarget) => {
+        if (!(target instanceof HTMLTextAreaElement)) return null;
+        const cell = target.closest("td");
+        const tableRow = cell?.parentElement as HTMLTableRowElement | null;
+        if (!cell || !tableRow || cell.cellIndex >= visibleFields.length) return null;
+        return { rowIndex: tableRow.sectionRowIndex, colIndex: cell.cellIndex };
+    };
+
+    const handleCellKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
+        const position = getCellPosition(event.target);
+        if (!position) return;
+        const { rowIndex, colIndex } = position;
         if (event.nativeEvent.isComposing || (event.key === "Enter" && event.shiftKey)) return;
         if (event.key !== "Enter" && event.key !== "Tab") return;
+        if (event.key === "Enter") {
+            event.preventDefault();
+            clearSelection();
+            pendingFocusRef.current = { key: addRow(rowIndex), field: visibleFields[0] };
+            return;
+        }
         let nextRow = rowIndex;
         let nextCol = colIndex;
-        if (event.key === "Enter") {
+        nextCol += event.shiftKey ? -1 : 1;
+        if (nextCol >= visibleFields.length) {
             nextRow += 1;
             nextCol = 0;
-        } else {
-            nextCol += event.shiftKey ? -1 : 1;
-            if (nextCol >= visibleFields.length) {
-                nextRow += 1;
-                nextCol = 0;
-            }
-            if (nextCol < 0) {
-                nextRow -= 1;
-                nextCol = visibleFields.length - 1;
-            }
+        }
+        if (nextCol < 0) {
+            nextRow -= 1;
+            nextCol = visibleFields.length - 1;
         }
         if (nextRow < 0) return;
         event.preventDefault();
@@ -196,18 +276,16 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
         if (nextRow < rows.length) setRows((prev) => [...prev]);
     };
 
-    const removeRow = (rowIndex: number) => {
-        const row = rows[rowIndex];
-
+    const removeRow = useCallback((row: EditorRow) => {
         if (row.id !== undefined) {
             setDeletedIds((prev) => [...prev, row.id!]);
         }
 
         setRows((prev) => {
-            const nextRows = prev.filter((_, index) => index !== rowIndex);
+            const nextRows = prev.filter((item) => item.key !== row.key);
             return nextRows.length > 0 ? nextRows : [makeEmptyRow()];
         });
-    };
+    }, []);
 
     const handlePaste = (event: React.ClipboardEvent<HTMLTableElement>) => {
         if (isSaving) {
@@ -297,6 +375,19 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
             <div className="table-responsive quizlet-personal-topic-editor-table-wrap">
                 <table
                     className="table table-sm align-middle mb-0 quizlet-personal-topic-editor-table review-topic-table"
+                    onKeyDown={handleCellKeyDown}
+                    onMouseDown={(event) => {
+                        const position = getCellPosition(event.target);
+                        if (position) handleCellMouseDown(event, position.rowIndex, position.colIndex);
+                    }}
+                    onMouseOver={(event) => {
+                        const position = getCellPosition(event.target);
+                        if (position) handleCellMouseEnter(position.rowIndex, position.colIndex);
+                    }}
+                    onFocus={(event) => {
+                        const position = getCellPosition(event.target);
+                        if (position) handleCellFocus(position.rowIndex, position.colIndex);
+                    }}
                     onPaste={handlePaste}
                     onCopy={(event) => copyTableRowsAsTsv(event, rows, visibleFields, isRowEmpty, selection)}
                 >
@@ -315,50 +406,22 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
                     </thead>
                     <tbody>
                         {rows.map((row, rowIndex) => (
-                            <tr key={row.key}>
-                                {visibleFields.map((field, colIndex) => (
-                                    <td
-                                        key={field}
-                                        className={`p-0${isCellSelected(rowIndex, colIndex) ? " quizlet-table-cell-selected" : ""}`}
-                                        onMouseDown={(event) => handleCellMouseDown(event, rowIndex, colIndex)}
-                                        onMouseEnter={() => handleCellMouseEnter(rowIndex, colIndex)}
-                                    >
-                                        <TextareaAutosize
-                                            rows={1}
-                                            className="form-control form-control-sm border-0 rounded-0 shadow-none quizlet-personal-topic-editor-input"
-                                            style={{ background: "transparent" }}
-                                            aria-label={`${FIELD_LABELS[field]}, строка ${rowIndex + 1}`}
-                                            disabled={isSaving}
-                                            ref={(element) => {
-                                                if (element) inputRefs.current.set(`${row.key}:${field}`, element);
-                                                else inputRefs.current.delete(`${row.key}:${field}`);
-                                            }}
-                                            value={row[field]}
-                                            onChange={(event) => updateCell(row.key, field, event.target.value)}
-                                            onFocus={() => handleCellFocus(rowIndex, colIndex)}
-                                            onKeyDown={(event) => handleCellKeyDown(event, rowIndex, colIndex)}
-                                            placeholder={FIELD_LABELS[field]}
-                                        />
-                                    </td>
-                                ))}
-                                <td className="text-center">
-                                    {row.id !== undefined && wordsById.has(row.id) && (
-                                        <ReviewWordFreezeButton word={wordsById.get(row.id)!} disabled={isSaving} />
-                                    )}
-                                </td>
-                                <td className="text-center p-0">
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-link text-danger p-1 lh-1 quizlet-personal-topic-row-delete-btn"
-                                        onClick={() => removeRow(rowIndex)}
-                                        disabled={isSaving}
-                                        title="Удалить строку"
-                                        aria-label={`Удалить строку ${rowIndex + 1}`}
-                                    >
-                                        <i className="bi bi-trash3" aria-hidden="true" />
-                                    </button>
-                                </td>
-                            </tr>
+                            <EditorTableRow
+                                key={row.key}
+                                row={row}
+                                rowIndex={rowIndex}
+                                visibleFields={visibleFields}
+                                selectedColumns={visibleFields.reduce(
+                                    (mask, _, colIndex) =>
+                                        isCellSelected(rowIndex, colIndex) ? mask | (1 << colIndex) : mask,
+                                    0,
+                                )}
+                                word={row.id === undefined ? undefined : wordsById.get(row.id)}
+                                isSaving={isSaving}
+                                registerInput={registerInput}
+                                updateCell={updateCell}
+                                removeRow={removeRow}
+                            />
                         ))}
                     </tbody>
                 </table>
