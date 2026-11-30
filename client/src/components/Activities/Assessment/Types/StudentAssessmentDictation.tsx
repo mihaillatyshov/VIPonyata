@@ -23,14 +23,23 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const pending = useRef(false);
+    const composing = useRef(false);
     const latest = useRef(data);
     latest.current = data;
     const queue = data.segments;
     const segment = queue[index];
     const hint = segment ? data.hints?.[segment.id] : undefined;
     const answer = segment ? (drafts[segment.id] ?? "") : "";
+    const saveDraft = (value: string) => {
+        if (!segment) return;
+        const next = latest.current;
+        setTaskData({
+            id: taskId,
+            data: { ...next, drafts: { ...next.drafts, [segment.id]: value } },
+        });
+    };
     const check = async () => {
-        if (!segment || !answer.trim() || pending.current) return;
+        if (!segment || !answer.trim() || pending.current || composing.current) return;
         pending.current = true;
         setBusy(true);
         setError("");
@@ -118,28 +127,39 @@ export default function StudentAssessmentDictation({ data, taskId }: StudentAsse
                 </span>
                 Запиши то, что услышал
             </label>
+            <p className="dictation-student-instructions" id={`dictation-instructions-${taskId}`}>
+                Знаки препинания не считаются ошибкой. Иероглифы и их чтения взаимозаменяемы – это не ошибка.
+            </p>
             {feedback ? (
                 <DictationFeedback result={feedback} inlineAnswer />
             ) : (
                 <TextareaAutosize
+                    key={segment.id}
                     rows={1}
                     id={`dictation-answer-${taskId}`}
+                    aria-describedby={`dictation-instructions-${taskId}`}
                     className="form-control"
                     lang="ja"
                     placeholder="Введи предложение на японском…"
-                    value={answer}
+                    defaultValue={answer}
                     disabled={busy || !!feedback}
                     maxLength={2000}
+                    onCompositionStart={() => {
+                        composing.current = true;
+                    }}
+                    onCompositionEnd={(event) => {
+                        composing.current = false;
+                        saveDraft(event.currentTarget.value);
+                    }}
                     onChange={(e) => {
-                        setTaskData({
-                            id: taskId,
-                            data: { ...data, drafts: { ...drafts, [segment.id]: e.target.value } },
-                        });
+                        // Keep the browser's IME buffer intact until conversion is committed.
+                        if (!composing.current) saveDraft(e.target.value);
                     }}
                     onKeyDown={(event) => {
                         if (
                             event.key === "Enter" &&
                             (event.ctrlKey || event.metaKey) &&
+                            !composing.current &&
                             !event.nativeEvent.isComposing &&
                             event.nativeEvent.keyCode !== 229
                         ) {

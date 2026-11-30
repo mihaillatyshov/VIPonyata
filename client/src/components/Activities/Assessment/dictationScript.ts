@@ -31,6 +31,45 @@ export const dictationBaseText = (script: string) =>
         .map((part) => part.base)
         .join("");
 
+// Use the same kana anchors as the editor's server-side reading generator.
+// Normalize legacy whole-word ruby only for display; keep the grading script intact.
+export function dictationDisplayParts(script: string): { base: string; reading?: string }[] {
+    const kanaKey = (text: string) =>
+        text.normalize("NFC").replace(/[ァ-ヶ]/gu, (char) => String.fromCodePoint(char.codePointAt(0)! - 0x60));
+    const kanji = /^[\p{Script=Han}々〆]+$/u;
+    return dictationScriptParts(script).flatMap((part) => {
+        if (!part.reading || kanji.test(part.base)) return [{ base: part.base, reading: part.reading }];
+        const bases = part.base.split(/([\p{Script=Han}々〆]+)/u).filter(Boolean);
+        const reading = Array.from(part.reading);
+        const memo = new Map<string, { base: string; reading?: string }[][]>();
+        const align = (index: number, offset: number): { base: string; reading?: string }[][] => {
+            if (index === bases.length) return offset === reading.length ? [[]] : [];
+            const key = `${index}:${offset}`;
+            const cached = memo.get(key);
+            if (cached) return cached;
+            const base = bases[index];
+            const results: { base: string; reading?: string }[][] = [];
+            if (!kanji.test(base)) {
+                const length = Array.from(base).length;
+                if (kanaKey(reading.slice(offset, offset + length).join("")) === kanaKey(base)) {
+                    for (const tail of align(index + 1, offset + length)) results.push([{ base }, ...tail]);
+                }
+            } else {
+                for (let end = offset + 1; end <= reading.length && results.length < 2; end++) {
+                    for (const tail of align(index + 1, end)) {
+                        results.push([{ base, reading: reading.slice(offset, end).join("") }, ...tail]);
+                        if (results.length === 2) break;
+                    }
+                }
+            }
+            memo.set(key, results);
+            return results;
+        };
+        const matches = align(0, 0);
+        return matches.length === 1 ? matches[0] : [{ base: part.base }];
+    });
+}
+
 export function sliceDictationScript(script: string, start: number, end = Infinity): string {
     return dictationScriptParts(script)
         .map((part) => {

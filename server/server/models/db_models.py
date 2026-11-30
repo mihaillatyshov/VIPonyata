@@ -432,7 +432,8 @@ class AbstractAssessmentTry(StudyTimeMixin, AbstractActivityTry):
 
     def __json__(self):
         data = super().__json__()
-        data["done_tasks"] = json.loads(self.done_tasks)
+        from server.dictation import tasks_with_feedback_readings
+        data["done_tasks"] = tasks_with_feedback_readings(json.loads(self.done_tasks))
         data["checked_tasks"] = json.loads(self.checked_tasks)
         return data
 
@@ -1288,6 +1289,7 @@ class HomeworkTry(StudyTimeMixin, Base):
     __mapper_args__ = {'eager_defaults': True}
 
     def __json__(self):
+        from server.dictation import tasks_with_feedback_readings
         return {
             "id": self.id,
             "assignment_id": self.assignment_id,
@@ -1296,7 +1298,7 @@ class HomeworkTry(StudyTimeMixin, Base):
             "start_datetime": self.start_datetime,
             "end_datetime": self.end_datetime,
             "elapsed_seconds": self.elapsed_seconds,
-            "done_tasks": json.loads(self.done_tasks),
+            "done_tasks": tasks_with_feedback_readings(json.loads(self.done_tasks)),
             "checked_tasks": json.loads(self.checked_tasks),
         }
 

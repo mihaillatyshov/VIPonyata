@@ -706,6 +706,31 @@
     font-size: 1.15rem;
     line-height: 1.9;
 }
+.dictation-feedback ruby,
+.dictation-feedback ruby:hover {
+    display: ruby;
+    position: static;
+    color: inherit;
+    cursor: text;
+    ruby-align: center;
+    ruby-position: over;
+}
+.dictation-feedback rt {
+    display: ruby-text;
+    position: static;
+    opacity: 1;
+    width: auto;
+    line-height: normal;
+    font-size: 0.6em;
+    font-weight: 400;
+    color: var(--dictation-student-ink, #29215e);
+}
+.dictation-student-instructions {
+    margin: -6px 0 14px;
+    color: #655b8e;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
 .dictation-feedback--entered .dictation-error {
     color: var(--bs-danger-text-emphasis, #dc6972);
     background: rgba(220, 53, 69, 0.15);

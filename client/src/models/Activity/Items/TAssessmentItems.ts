@@ -298,6 +298,7 @@ export interface DictationResult {
     correct: boolean;
     answer: string;
     expected: string;
+    target_script?: string;
     entered: DictationSymbol[];
     target: DictationSymbol[];
 }

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from server.common import DBsession
-from server.dictation import compare
+from server.dictation import compare, feedback_with_readings
 from server.exceptions.ApiExceptions import InvalidAPIUsage, InvalidRequestJson
 from server.handlers.common.assessment_task_flow import check_task_req
 from server.models.assessment import DictationTaskRes
@@ -58,7 +58,7 @@ def check_dictation():
             raise InvalidAPIUsage("Сначала проверьте предыдущее предложение", 409)
         previous = task.results.get(data.segmentId)
         if previous is not None and not data.retry:
-            return {"result": previous}
+            return {"result": feedback_with_readings(previous, task.meta_scripts[data.segmentId])}
         if data.retry and (previous is None or len(task.results) != len(ids)):
             raise InvalidAPIUsage("Повтор доступен после завершения диктанта", 409)
         comparison = compare(data.answer, task.meta_scripts[data.segmentId])

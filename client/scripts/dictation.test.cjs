@@ -98,7 +98,7 @@ test("first check shows only a count, second reveals feedback, and next clears t
     assert.equal(nodes(checked, node => node.type === "dictation-feedback").length, 1);
     assert.equal(nodes(checked, node => node.type === "dictation-feedback")[0].props.inlineAnswer, true);
     button(checked, "Далее").props.onClick();
-    assert.equal(textarea(h.render()).props.value, "");
+    assert.equal(textarea(h.render()).props.defaultValue, "");
     assert.equal(h.data().results.a.correct, false);
     assert.equal(h.requests[0].url, "/api/dictation/check");
     assert.equal(h.requests[0].body.kind, "homework");
@@ -120,7 +120,7 @@ test("correct first answer completes with one check and allows the next sentence
     assert.equal(h.data().results.a.correct, true);
     assert.equal(nodes(checked, node => node.type === "dictation-feedback")[0].props.result.correct, true);
     button(checked, "Далее").props.onClick();
-    assert.equal(textarea(h.render()).props.value, "");
+    assert.equal(textarea(h.render()).props.defaultValue, "");
 });
 
 test("completed dictation has no repeat or next buttons and preserves the results", () => {
@@ -161,7 +161,7 @@ test("a failed request keeps the answer editable and does not allow proceeding",
     await new Promise(setImmediate);
     assert.equal(button(h.render(), "Далее"), undefined);
     assert.equal(textarea(h.render()).props.disabled, false);
-    assert.equal(textarea(h.render()).props.value, "answer");
+    assert.equal(textarea(h.render()).props.defaultValue, "answer");
     assert.equal(Object.keys(h.data().results).length, 0);
 });
 
@@ -170,6 +170,23 @@ test("Japanese composition does not submit an answer on Enter", () => {
     textarea(h.render()).props.onChange({ target: { value: "answer" } });
     textarea(h.render()).props.onKeyDown({ key: "Enter", ctrlKey: true, nativeEvent: { isComposing: true } });
     assert.equal(h.requests.length, 0);
+});
+
+test("Japanese composition keeps the browser buffer until conversion is committed", () => {
+    const h = harness({ resumed: true });
+    const field = textarea(h.render());
+    assert.equal(field.props.value, undefined);
+    assert.equal(field.props.defaultValue, "wrong");
+    field.props.onCompositionStart();
+    field.props.onChange({ target: { value: "あしt" } });
+    assert.equal(h.data().drafts.a, "wrong");
+    // Some browsers clear native isComposing before the confirmation keydown.
+    field.props.onKeyDown({ key: "Enter", ctrlKey: true, nativeEvent: { isComposing: false } });
+    button(h.render(), "Проверить").props.onClick();
+    assert.equal(h.requests.length, 0);
+    field.props.onCompositionEnd({ currentTarget: { value: "明日" } });
+    assert.equal(h.data().drafts.a, "明日");
+    assert.equal(textarea(h.render()).key, field.key);
 });
 
 test("teacher row play immediately plays its segment through the existing player", () => {

@@ -13,6 +13,7 @@ from server.handlers.common.assessment_task_flow import parse_new_tasks, parse_s
 from server.handlers.common.assessment_auto_checks import dictation_task_check
 from server.handlers.student.dictation_handlers import check_dictation
 from server.models.assessment import DictationTaskRes, DictationTaskTeacherReq
+from server.models.db_models import AssessmentTry, FinalBossTry, HomeworkTry
 from server.routes.routes import routes_bp
 from server.queries import StudentDBqueries as DBQS
 
@@ -28,6 +29,16 @@ def task_data():
 
 
 class TestDictationComparison(unittest.TestCase):
+    def test_feedback_preserves_readings_for_selected_kanji(self):
+        for answer, target_script in [
+            ("私は学生です", SCRIPT),
+            ("わたしは学生です", "わたしは<ruby>学生<rt>がくせい</rt></ruby>です。"),
+            ("わたしはがくせいです", "わたしはがくせいです。"),
+        ]:
+            with self.subTest(answer=answer):
+                self.assertEqual(compare(answer, SCRIPT)["target_script"], target_script)
+        self.assertEqual(compare("猫", "猫【ねこ】")["target_script"], "<ruby>猫<rt>ねこ</rt></ruby>")
+
     def test_original_reading_and_mixed_spelling(self):
         for answer in ["私は学生です。", "わたしはがくせいです", "私はがくせいです", "わたしは学生です", "ワタシハガクセイデス"]:
             with self.subTest(answer=answer):
@@ -102,6 +113,29 @@ class TestDictationComparison(unittest.TestCase):
 
 
 class TestDictationModel(unittest.TestCase):
+    def test_completed_attempt_serialization_adds_readings_to_old_results(self):
+        data = DictationTaskRes(**task_data()).model_dump()
+        saved = {**compare("wrong", SCRIPT), "answer": "wrong"}
+        saved.pop("target_script")
+        data["results"] = {"one": saved}
+        for model in [AssessmentTry, FinalBossTry, HomeworkTry]:
+            with self.subTest(model=model.__name__):
+                attempt = model(done_tasks=json.dumps([data]), checked_tasks="[]")
+                result = attempt.__json__()["done_tasks"][0]["results"]["one"]
+                self.assertIn("<ruby>私<rt>わたし</rt></ruby>", result["target_script"])
+                self.assertEqual(result["target"], saved["target"])
+                self.assertNotIn("target_script", json.loads(attempt.done_tasks)[0]["results"]["one"])
+
+    def test_saved_results_get_readings_when_loaded_for_student(self):
+        data = DictationTaskRes(**task_data()).model_dump()
+        saved = {**compare("wrong", SCRIPT), "answer": "wrong"}
+        saved.pop("target_script")
+        data["results"] = {"one": saved}
+        student = parse_student_tasks(json.dumps([data]))[0]
+        self.assertIn("<ruby>私<rt>わたし</rt></ruby>", student["results"]["one"]["target_script"])
+        self.assertEqual(student["results"]["one"]["target"], saved["target"])
+        self.assertNotIn("meta_scripts", student)
+
     def test_task_round_trip_and_redaction(self):
         created = parse_new_tasks(json.dumps([task_data()]))[0]
         self.assertEqual(created["results"], {})

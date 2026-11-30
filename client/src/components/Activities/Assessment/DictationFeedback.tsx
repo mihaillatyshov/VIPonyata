@@ -1,5 +1,7 @@
 import { DictationResult, DictationSymbol } from "models/Activity/Items/TAssessmentItems";
 
+import { dictationDisplayParts } from "./dictationScript";
+
 export function DictationMistakeMark() {
     return (
         <svg className="dictation-mistake-mark" viewBox="0 0 32 32" role="img" aria-label="Ответ содержит ошибки">
@@ -38,12 +40,40 @@ export function DictationSymbols({
     label,
     target = false,
     highlightErrorsOnly = false,
+    script,
 }: {
     symbols: DictationSymbol[];
     label?: string;
     target?: boolean;
     highlightErrorsOnly?: boolean;
+    script?: string;
 }) {
+    const renderedSymbols = symbols.map((symbol, index) => (
+        <span
+            key={index}
+            className={`dictation-${symbol.status}${symbol.missing ? " dictation-missing" : /\s/u.test(symbol.text) ? " dictation-space" : ""}${!target && symbol.extra ? " dictation-extra" : ""}`}
+            aria-label={symbol.missing ? "Пропущен символ" : undefined}
+            title={
+                symbol.missing
+                    ? "Пропущен символ"
+                    : symbol.extra
+                      ? symbol.status === "warning"
+                          ? "Лишняя пунктуация или пробел: не считается ошибкой"
+                          : "Лишний символ"
+                      : symbol.status === "warning"
+                        ? "Пунктуация или пробел: не считается ошибкой"
+                        : symbol.status === "error"
+                          ? "Расхождение"
+                          : undefined
+            }
+        >
+            {symbol.missing ? "＿" : symbol.text}
+        </span>
+    ));
+    const parts = script ? dictationDisplayParts(script) : [];
+    const matchesSymbols =
+        parts.map((part) => part.base.normalize("NFKC")).join("") === symbols.map((symbol) => symbol.text).join("");
+    let offset = 0;
     return (
         <div
             className={`form-control dictation-feedback dictation-feedback--${target ? "target" : "entered"}${highlightErrorsOnly ? " dictation-feedback--errors-only" : ""}`}
@@ -53,28 +83,21 @@ export function DictationSymbols({
             aria-label={label}
             tabIndex={0}
         >
-            {symbols.map((symbol, index) => (
-                <span
-                    key={index}
-                    className={`dictation-${symbol.status}${symbol.missing ? " dictation-missing" : /\s/u.test(symbol.text) ? " dictation-space" : ""}${!target && symbol.extra ? " dictation-extra" : ""}`}
-                    aria-label={symbol.missing ? "Пропущен символ" : undefined}
-                    title={
-                        symbol.missing
-                            ? "Пропущен символ"
-                            : symbol.extra
-                              ? symbol.status === "warning"
-                                  ? "Лишняя пунктуация или пробел: не считается ошибкой"
-                                  : "Лишний символ"
-                              : symbol.status === "warning"
-                                ? "Пунктуация или пробел: не считается ошибкой"
-                                : symbol.status === "error"
-                                  ? "Расхождение"
-                                  : undefined
-                    }
-                >
-                    {symbol.missing ? "＿" : symbol.text}
-                </span>
-            ))}
+            {target && script && matchesSymbols
+                ? parts.map((part, index) => {
+                      const length = Array.from(part.base.normalize("NFKC")).length;
+                      const base = renderedSymbols.slice(offset, offset + length);
+                      offset += length;
+                      return part.reading ? (
+                          <ruby key={index}>
+                              {base}
+                              <rt>{part.reading}</rt>
+                          </ruby>
+                      ) : (
+                          <span key={index}>{base}</span>
+                      );
+                  })
+                : renderedSymbols}
         </div>
     );
 }
@@ -109,6 +132,7 @@ export default function DictationFeedback({
                 symbols={result.target}
                 label="Правильный ответ"
                 target
+                script={result.target_script}
                 highlightErrorsOnly={!result.correct}
             />
             {!compact && (

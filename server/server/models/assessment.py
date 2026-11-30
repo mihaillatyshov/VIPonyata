@@ -829,6 +829,15 @@ class DictationTaskRes(DictationTaskTeacherBase, BaseModelRes):
     hints: dict[str, dict] = {}
     results: dict[str, dict] = {}
 
+    def student_dict(self) -> dict:
+        from server.dictation import feedback_with_readings
+        data = super().student_dict()
+        data["results"] = {
+            segment_id: feedback_with_readings(result, self.meta_scripts.get(segment_id, ""))
+            for segment_id, result in self.results.items()
+        }
+        return data
+
     def custom_validation(self) -> bool:
         ids = {segment.id for segment in self.segments}
         return set(self.drafts) <= ids and all(len(text) <= 2000 for text in self.drafts.values())
