@@ -13,7 +13,7 @@ vm.runInNewContext(
     ).outputText,
     { exports: exportsObject },
 );
-const { REVIEW_TOPIC_FIELDS, readReviewHiddenColumns, getVisibleReviewTopicFields } = exportsObject;
+const { REVIEW_TOPIC_FIELDS, getReviewTopicColumnsStorageKey, readReviewHiddenColumns, getVisibleReviewTopicFields } = exportsObject;
 const clipboard = {};
 vm.runInNewContext(
     ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Quizlet/quizletClipboardTable.ts"), "utf8"), {
@@ -22,6 +22,21 @@ vm.runInNewContext(
     { exports: clipboard },
 );
 const emptyRow = () => ({ source: "", word_jp: "", ru: "", note: "", examples: "" });
+
+test("topics restore independent column preferences and ignore the old shared preference", () => {
+    const storage = new Map([["review_topic_hidden_columns_v1", '["examples"]']]);
+    const read = (topicId) => readReviewHiddenColumns(storage.get(getReviewTopicColumnsStorageKey(topicId)) ?? null);
+
+    assert.deepEqual(Array.from(read(1)), []);
+    storage.set(getReviewTopicColumnsStorageKey(1), '["source"]');
+    assert.deepEqual(Array.from(read(2)), []);
+    storage.set(getReviewTopicColumnsStorageKey(2), '["note","examples"]');
+    assert.deepEqual(Array.from(read(1)), ["source"]);
+    assert.deepEqual(Array.from(read(2)), ["note", "examples"]);
+    storage.set(getReviewTopicColumnsStorageKey(1), '[]');
+    assert.deepEqual(Array.from(read(1)), []);
+    assert.deepEqual(Array.from(read(2)), ["note", "examples"]);
+});
 
 test("word and translation columns remain visible even if saved preferences try to hide them", () => {
     assert.deepEqual(Array.from(getVisibleReviewTopicFields(REVIEW_TOPIC_FIELDS)), ["word_jp", "ru"]);

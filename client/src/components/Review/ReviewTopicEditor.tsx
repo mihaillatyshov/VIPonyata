@@ -12,11 +12,11 @@ import { TextareaAutosize } from "libs/TextareaAutosize";
 import { TReviewWord } from "models/TReview";
 
 import {
+    getReviewTopicColumnsStorageKey,
     getVisibleReviewTopicFields,
     OPTIONAL_REVIEW_TOPIC_FIELDS,
     OptionalReviewTopicField,
     readReviewHiddenColumns,
-    REVIEW_TOPIC_COLUMNS_STORAGE_KEY,
     REVIEW_TOPIC_FIELDS,
 } from "./reviewTopicColumns";
 import { normalizeText } from "./reviewTraining";
@@ -89,6 +89,7 @@ export interface ReviewWordsChanges {
 }
 
 interface ReviewTopicEditorProps {
+    topicId: number;
     initialWords: TReviewWord[];
     /** Сохраняет изменения и возвращает актуальные слова топика — таблица перерисуется по ним. */
     onSave: (changes: ReviewWordsChanges) => Promise<TReviewWord[]>;
@@ -96,10 +97,11 @@ interface ReviewTopicEditorProps {
 }
 
 /** Таблица карточек топика. Состояние берётся из `initialWords` один раз — для другого топика нужен новый `key`. */
-const ReviewTopicEditor = ({ initialWords, onSave, headerAction }: ReviewTopicEditorProps) => {
+const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: ReviewTopicEditorProps) => {
+    const columnsStorageKey = getReviewTopicColumnsStorageKey(topicId);
     const [hiddenFields, setHiddenFields] = useState<OptionalReviewTopicField[]>(() => {
         try {
-            return readReviewHiddenColumns(window.localStorage.getItem(REVIEW_TOPIC_COLUMNS_STORAGE_KEY));
+            return readReviewHiddenColumns(window.localStorage.getItem(columnsStorageKey));
         } catch {
             return [];
         }
@@ -120,11 +122,11 @@ const ReviewTopicEditor = ({ initialWords, onSave, headerAction }: ReviewTopicEd
 
     useEffect(() => {
         try {
-            window.localStorage.setItem(REVIEW_TOPIC_COLUMNS_STORAGE_KEY, JSON.stringify(hiddenFields));
+            window.localStorage.setItem(columnsStorageKey, JSON.stringify(hiddenFields));
         } catch {
             // Column toggles remain usable when browser storage is unavailable.
         }
-    }, [hiddenFields]);
+    }, [columnsStorageKey, hiddenFields]);
 
     const toggleColumn = (field: OptionalReviewTopicField) => {
         clearSelection();

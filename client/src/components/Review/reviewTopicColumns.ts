@@ -2,7 +2,8 @@ export const REVIEW_TOPIC_FIELDS = ["source", "word_jp", "ru", "note", "examples
 export type ReviewTopicField = (typeof REVIEW_TOPIC_FIELDS)[number];
 export const OPTIONAL_REVIEW_TOPIC_FIELDS = ["source", "note", "examples"] as const;
 export type OptionalReviewTopicField = (typeof OPTIONAL_REVIEW_TOPIC_FIELDS)[number];
-export const REVIEW_TOPIC_COLUMNS_STORAGE_KEY = "review_topic_hidden_columns_v1";
+export const getReviewTopicColumnsStorageKey = (topicId: number): string =>
+    `review_topic_hidden_columns_v1:${topicId}`;
 
 export const readReviewHiddenColumns = (raw: string | null): OptionalReviewTopicField[] => {
     try {

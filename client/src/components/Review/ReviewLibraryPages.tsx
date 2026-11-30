@@ -326,6 +326,7 @@ export const ReviewTopicPage = ({ catalog, topic }: { catalog: TReviewCatalog; t
             <div className="quizlet-main-container">
                 <ReviewTopicEditor
                     key={topic.id}
+                    topicId={topic.id}
                     initialWords={catalog.words.filter((word) => word.topic_id === topic.id)}
                     onSave={saveWords}
                     headerAction={<TopicDeleteHeaderAction onDelete={removeTopic} />}
