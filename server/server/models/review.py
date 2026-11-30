@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from server.models.utils import StrExtraSpaceRemove
 
@@ -24,6 +24,22 @@ class ReviewWordCreateReq(BaseModel):
     ru: StrExtraSpaceRemove
     note: str | None = None
     examples: str | None = None
+    category_ids: list[int] = Field(default_factory=list)
+
+
+class ReviewCategoryCreateReq(BaseModel):
+    title: str = Field(min_length=1, max_length=128)
+    parent_id: int | None = None
+    sort: int | None = None
+
+
+class ReviewCategoryUpdateReq(BaseModel):
+    title: str = Field(min_length=1, max_length=128)
+    sort: int
+
+
+class ReviewWordCategoriesReq(BaseModel):
+    category_ids: list[int]
 
 
 class ReviewWordUpdateReq(BaseModel):

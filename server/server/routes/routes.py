@@ -406,6 +406,30 @@ def create_review_dictionary():
     return user_selector_function(teacher_funcs.create_review_dictionary, None)
 
 
+@routes_bp.route("/review/categories", methods=["POST"])
+@login_required
+def create_review_category():
+    return user_selector_function(teacher_funcs.create_review_category, None)
+
+
+@routes_bp.route("/review/categories/<int:category_id>", methods=["PATCH"])
+@login_required
+def update_review_category(category_id):
+    return user_selector_function(teacher_funcs.update_review_category, None, category_id=category_id)
+
+
+@routes_bp.route("/review/categories/<int:category_id>", methods=["DELETE"])
+@login_required
+def delete_review_category(category_id):
+    return user_selector_function(teacher_funcs.delete_review_category, None, category_id=category_id)
+
+
+@routes_bp.route("/review/words/<int:word_id>/categories", methods=["PATCH"])
+@login_required
+def update_review_word_categories(word_id):
+    return user_selector_function(teacher_funcs.update_review_word_categories, None, word_id=word_id)
+
+
 @routes_bp.route("/review/dictionaries/<int:dictionary_id>", methods=["PATCH"])
 @login_required
 def update_review_dictionary(dictionary_id):

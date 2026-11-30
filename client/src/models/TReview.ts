@@ -1,6 +1,13 @@
 export type TReviewWordStatus = "shaky" | "passive" | "active";
 export type TReviewLanguage = "ja" | "ko";
 
+export interface TReviewCategory {
+    id: number;
+    parent_id: number | null;
+    title: string;
+    sort: number;
+}
+
 export interface TReviewDictionary {
     id: number;
     title: string;
@@ -19,6 +26,7 @@ export interface TReviewTopic {
 }
 
 export interface TReviewWord {
+    category_ids?: number[];
     id: number;
     source: string | null;
     word_jp: string;

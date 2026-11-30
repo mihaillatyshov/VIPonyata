@@ -47,10 +47,14 @@ function editorHarness(count = 1000) {
     };
     class Textarea {
         constructor(rowIndex, colIndex) {
-            this.cell = { cellIndex: colIndex, parentElement: { sectionRowIndex: rowIndex } };
+            this.cell = {
+                cellIndex: colIndex + 1,
+                parentElement: { sectionRowIndex: rowIndex, parentElement: { tagName: "TBODY" } },
+                closest: () => this.table,
+            };
         }
-        closest() {
-            return this.cell;
+        closest(selector) {
+            return selector === "td" ? this.cell : null;
         }
     }
     const cache = new Map();
@@ -65,6 +69,7 @@ function editorHarness(count = 1000) {
             {
                 exports,
                 HTMLTextAreaElement: Textarea,
+                Element: Textarea,
                 window: {
                     localStorage: { getItem: () => null, setItem() {} },
                     addEventListener() {},
@@ -79,6 +84,8 @@ function editorHarness(count = 1000) {
                         };
                     if (name === "libs/TextareaAutosize") return { TextareaAutosize: "textarea" };
                     if (name === "./ReviewWordFreezeButton") return { __esModule: true, default: () => null };
+                    if (name === "./ReviewCategoryPicker")
+                        return { __esModule: true, default: () => null, EMPTY_REVIEW_CATEGORIES: [] };
                     if (name === "./reviewTraining") return { normalizeText: (value) => value.trim() };
                     if (name.startsWith(".")) return load(resolve(file, "..", name + ".ts"));
                     if (name.startsWith("components/")) return load(resolve(__dirname, "../src", name + ".ts"));
@@ -95,6 +102,10 @@ function editorHarness(count = 1000) {
         ru: `translation ${i}`,
     }));
     const saves = [];
+    const categorySaves = [];
+    const onCategoriesChange = async (id, ids) => {
+        categorySaves.push({ id, ids: Array.from(ids) });
+    };
     const focused = [];
     const find = (element, type) => {
         if (!element) return undefined;
@@ -107,6 +118,7 @@ function editorHarness(count = 1000) {
         const tree = Editor({
             topicId: 21,
             initialWords: words,
+            onCategoriesChange,
             onSave: async (changes) => {
                 saves.push(changes);
                 return words;
@@ -137,7 +149,7 @@ function editorHarness(count = 1000) {
         view.table.props.onKeyDown(event);
         return event;
     };
-    return { render, key, focused, saves, find, Textarea };
+    return { render, key, focused, saves, categorySaves, find, Textarea };
 }
 
 const sameProps = (a, b) =>
@@ -186,4 +198,87 @@ test("table focus updates selection without invalidating unrelated rows", () => 
     const removed = editor.render();
     assert.equal(removed.rows.length, 999);
     assert.equal(removed.rows[400].props.row.id, 402);
+});
+
+const findSaveButton = (element) => {
+    if (!element) return undefined;
+    if (Array.isArray(element)) return element.map(findSaveButton).find(Boolean);
+    if (element.type === "button" && element.props.className?.includes("quizlet-words-save-btn")) return element;
+    return findSaveButton(element.props?.children);
+};
+
+test("existing word categories save immediately without committing unsaved text", async () => {
+    const editor = editorHarness(1);
+    let view = editor.render();
+    view.rows[0].props.updateCell(view.rows[0].props.row.key, "ru", "unsaved translation");
+    view = editor.render();
+    await view.rows[0].props.changeCategories(view.rows[0].props.row, [7, 8]);
+    view = editor.render();
+    assert.deepEqual(editor.categorySaves, [{ id: 1, ids: [7, 8] }]);
+    assert.equal(editor.saves.length, 0);
+    assert.equal(view.rows[0].props.row.ru, "unsaved translation");
+    await findSaveButton(view.tree).props.onClick();
+    assert.equal(editor.saves[0].updated[0].ru, "unsaved translation");
+    assert.equal(Object.hasOwn(editor.saves[0].updated[0], "category_ids"), false);
+});
+
+test("new row categories stay local until the word is first saved", async () => {
+    const editor = editorHarness(1);
+    editor.key(editor.render(), 0, 0, "Enter");
+    let view = editor.render();
+    const row = view.rows[1].props.row;
+    await view.rows[1].props.changeCategories(row, [7, 8]);
+    view.rows[1].props.updateCell(row.key, "word_jp", "new word");
+    view.rows[1].props.updateCell(row.key, "ru", "new translation");
+    view = editor.render();
+    assert.equal(editor.categorySaves.length, 0);
+    assert.equal(editor.saves.length, 0);
+    await findSaveButton(view.tree).props.onClick();
+    assert.deepEqual(Array.from(editor.saves[0].created[0].category_ids), [7, 8]);
+});
+
+test("table save waits for category operations including creating a folder", () => {
+    const editor = editorHarness(1);
+    let view = editor.render();
+    view.rows[0].props.updateCell(view.rows[0].props.row.key, "ru", "edited");
+    view.rows[0].props.onCategoryPendingChange(true);
+    view = editor.render();
+    assert.equal(findSaveButton(view.tree).props.disabled, true);
+    view.rows[0].props.onCategoryPendingChange(false);
+    view = editor.render();
+    assert.equal(findSaveButton(view.tree).props.disabled, false);
+});
+
+test("paste uses text column indices after the leading category column", () => {
+    const editor = editorHarness(2);
+    let view = editor.render();
+    const paste = (row, column, text) => {
+        const target = new editor.Textarea(row, column);
+        target.table = view.table;
+        view.table.props.onPaste({
+            target,
+            currentTarget: view.table,
+            clipboardData: { getData: () => text },
+            preventDefault() {},
+        });
+        view = editor.render();
+    };
+    paste(0, 0, "source\tword\ttranslation");
+    assert.equal(view.rows[0].props.row.source, "source");
+    assert.equal(view.rows[0].props.row.word_jp, "word");
+    assert.equal(view.rows[0].props.row.ru, "translation");
+    paste(0, 4, "example one\nexample two");
+    assert.equal(view.rows[0].props.row.examples, "example one");
+    assert.equal(view.rows[1].props.row.examples, "example two");
+    assert.equal(view.rows[0].props.row.categoryIds, undefined);
+});
+
+test("Tab from the last text column reaches the next row with category first", () => {
+    const editor = editorHarness(1);
+    const before = editor.render();
+    assert.equal(editor.key(before, 0, 4, "Tab").prevented, true);
+    const after = editor.render();
+    assert.equal(after.rows.length, 2);
+    assert.equal(editor.focused.at(-1).field, "source");
+    assert.equal(editor.focused.at(-1).key, after.rows[1].props.row.key);
 });

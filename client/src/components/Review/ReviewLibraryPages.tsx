@@ -25,8 +25,10 @@ import { TReviewDictionary, TReviewLanguage, TReviewTopic } from "models/TReview
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import ReviewCategoryBrowser from "./ReviewCategoryBrowser";
 import { REVIEW_ROUTE_PATHS } from "./reviewRoutes";
 import ReviewTopicEditor, { ReviewWordsChanges } from "./ReviewTopicEditor";
+import useReviewCategoryAssignment from "./useReviewCategoryAssignment";
 
 const useReviewCatalogActions = () => {
     const queryClient = useQueryClient();
@@ -101,7 +103,7 @@ const DictionaryLanguage = ({ dictionary }: { dictionary: TReviewDictionary }) =
                     {(
                         [
                             { value: "ja", label: "Японский", short: "jp" },
-                            { value: "ko", label: "Корейский", short: "kr" },
+                            { value: "ko", label: "Корейский", short: "kor" },
                         ] as const
                     ).map((language) => (
                         <Dropdown.Item
@@ -213,49 +215,58 @@ export const ReviewDictionariesPage = ({ catalog }: { catalog: TReviewCatalog })
         new Set(catalog.topics.filter((topic) => topic.dictionary_id === dictionary.id).map((topic) => topic.id));
 
     return (
-        <EditableCardGrid
-            navigation={<ReviewCatalogBreadcrumbs />}
-            inlineCreate
-            items={catalog.dictionaries}
-            createPlaceholder="Название словаря"
-            createExtras={
-                <select
-                    className="form-select form-select-sm review-create-language"
-                    aria-label="Язык нового словаря"
-                    value={language}
-                    onChange={(event) => setLanguage(event.target.value as TReviewLanguage)}
-                >
-                    <option value="ja">Японский</option>
-                    <option value="ko">Корейский</option>
-                </select>
-            }
-            emptyText="Пока нет словарей. Создайте первый."
-            isTitleBold
-            getSearchText={(dictionary) => getSearchText(catalog, topicIds(dictionary))}
-            getPreviewWords={(dictionary) => getTopicWords(catalog, topicIds(dictionary)).map((word) => word.ru)}
-            renderMeta={(dictionary) => (
-                <TopicsAndWordsCountMeta
-                    topicsCount={topicIds(dictionary).size}
-                    wordsCount={getTopicWords(catalog, topicIds(dictionary)).length}
-                    wordsLabel="карточек"
+        <ReviewCategoryBrowser catalog={catalog}>
+            {(categoryFilter, categoryResults) => (
+                <EditableCardGrid
+                    toolbarAction={categoryFilter}
+                    afterToolbar={categoryResults}
+                    navigation={<ReviewCatalogBreadcrumbs />}
+                    inlineCreate
+                    items={catalog.dictionaries}
+                    createPlaceholder="Название словаря"
+                    createExtras={
+                        <select
+                            className="form-select form-select-sm review-create-language"
+                            aria-label="Язык нового словаря"
+                            title={language === "ja" ? "Японский" : "Корейский"}
+                            value={language}
+                            onChange={(event) => setLanguage(event.target.value as TReviewLanguage)}
+                        >
+                            <option value="ja">jp</option>
+                            <option value="ko">kor</option>
+                        </select>
+                    }
+                    emptyText="Пока нет словарей. Создайте первый."
+                    isTitleBold
+                    getSearchText={(dictionary) => getSearchText(catalog, topicIds(dictionary))}
+                    getPreviewWords={(dictionary) =>
+                        getTopicWords(catalog, topicIds(dictionary)).map((word) => word.ru)
+                    }
+                    renderMeta={(dictionary) => (
+                        <TopicsAndWordsCountMeta
+                            topicsCount={topicIds(dictionary).size}
+                            wordsCount={getTopicWords(catalog, topicIds(dictionary)).length}
+                            wordsLabel="карточек"
+                        />
+                    )}
+                    onOpen={(dictionary) => navigate(REVIEW_ROUTE_PATHS.dictionary(dictionary.id))}
+                    onCreate={async (title) => {
+                        const { dictionary } = await createReviewDictionary(title, language);
+                        await refresh();
+                        navigate(REVIEW_ROUTE_PATHS.dictionary(dictionary.id));
+                    }}
+                    onRename={async (dictionary, title) => {
+                        await updateReviewDictionary(dictionary.id, title, dictionary.sort);
+                        await refresh();
+                    }}
+                    onReorder={(dictionaries) => persistOrder(dictionaries, updateReviewDictionary)}
+                    onDelete={async (dictionary) => {
+                        await deleteReviewDictionary(dictionary.id);
+                        await refresh();
+                    }}
                 />
             )}
-            onOpen={(dictionary) => navigate(REVIEW_ROUTE_PATHS.dictionary(dictionary.id))}
-            onCreate={async (title) => {
-                const { dictionary } = await createReviewDictionary(title, language);
-                await refresh();
-                navigate(REVIEW_ROUTE_PATHS.dictionary(dictionary.id));
-            }}
-            onRename={async (dictionary, title) => {
-                await updateReviewDictionary(dictionary.id, title, dictionary.sort);
-                await refresh();
-            }}
-            onReorder={(dictionaries) => persistOrder(dictionaries, updateReviewDictionary)}
-            onDelete={async (dictionary) => {
-                await deleteReviewDictionary(dictionary.id);
-                await refresh();
-            }}
-        />
+        </ReviewCategoryBrowser>
     );
 };
 
@@ -301,6 +312,7 @@ export const ReviewDictionaryPage = ({
 };
 
 export const ReviewTopicPage = ({ catalog, topic }: { catalog: TReviewCatalog; topic: TReviewTopic }) => {
+    const assignCategories = useReviewCategoryAssignment();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { refresh } = useReviewCatalogActions();
@@ -325,6 +337,8 @@ export const ReviewTopicPage = ({ catalog, topic }: { catalog: TReviewCatalog; t
             <ReviewCatalogBreadcrumbs dictionary={dictionary} topic={topic} />
             <div className="quizlet-main-container">
                 <ReviewTopicEditor
+                    categories={catalog.categories}
+                    onCategoriesChange={assignCategories}
                     key={topic.id}
                     topicId={topic.id}
                     initialWords={catalog.words.filter((word) => word.topic_id === topic.id)}

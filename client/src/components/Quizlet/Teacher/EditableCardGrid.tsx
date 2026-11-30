@@ -94,6 +94,8 @@ interface EditableCardGridProps<T extends EditableCardItem> {
     description?: string;
     createButtonLabel?: string;
     navigation?: ReactNode;
+    toolbarAction?: ReactNode;
+    afterToolbar?: ReactNode;
     inlineCreate?: boolean;
     onOpen: (item: T) => void;
     onCreate: (title: string) => Promise<unknown>;
@@ -119,6 +121,8 @@ const EditableCardGrid = <T extends EditableCardItem>({
     description,
     createButtonLabel,
     navigation,
+    toolbarAction,
+    afterToolbar,
     inlineCreate = false,
     onOpen,
     onCreate,
@@ -244,6 +248,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                     </div>
                 )}
                 <QuizletSearch value={search} onChange={setSearch} />
+                {toolbarAction}
                 {createButtonLabel && (
                     <button
                         type="button"
@@ -256,6 +261,7 @@ const EditableCardGrid = <T extends EditableCardItem>({
                     </button>
                 )}
             </div>
+            {afterToolbar}
             {!inlineCreate && (!createButtonLabel || showCreateForm) && creationForm}
 
             {orderError && (

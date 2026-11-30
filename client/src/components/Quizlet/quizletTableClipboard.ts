@@ -177,6 +177,13 @@ export const useQuizletTableSelection = (rowCount: number, colCount: number) => 
 
     return {
         selection,
+        selectRange: (startRow: number, startCol: number, endRow: number, endCol: number) => {
+            isSelectingRef.current = false;
+            setSelection({
+                start: { rowIndex: startRow, colIndex: startCol },
+                end: { rowIndex: endRow, colIndex: endCol },
+            });
+        },
         clearSelection: () => {
             isSelectingRef.current = false;
             setSelection(null);

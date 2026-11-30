@@ -9,8 +9,10 @@ import {
     useQuizletTableSelection,
 } from "components/Quizlet/quizletTableClipboard";
 import { TextareaAutosize } from "libs/TextareaAutosize";
-import { TReviewWord } from "models/TReview";
+import { TReviewCategory, TReviewWord } from "models/TReview";
 
+import { EMPTY_REVIEW_CATEGORIES } from "./reviewCategories";
+import ReviewCategoryPicker from "./ReviewCategoryPicker";
 import {
     getReviewTopicColumnsStorageKey,
     getVisibleReviewTopicFields,
@@ -23,6 +25,7 @@ import { normalizeText } from "./reviewTraining";
 import ReviewWordFreezeButton from "./ReviewWordFreezeButton";
 
 interface EditorRow {
+    categoryIds?: number[];
     key: string;
     id?: number;
     source: string;
@@ -64,7 +67,7 @@ const isRowEmpty = (row: EditorRow) =>
     normalizeText(row.note) === "" &&
     normalizeText(row.examples) === "";
 
-type RowFields = Omit<EditorRow, "key" | "id">;
+type RowFields = Omit<EditorRow, "key" | "id" | "categoryIds">;
 
 const wordToFields = (word: TReviewWord): RowFields => ({
     source: word.source ?? "",
@@ -75,6 +78,7 @@ const wordToFields = (word: TReviewWord): RowFields => ({
 });
 
 const rowToPayload = (row: EditorRow): TReviewWordFields => ({
+    ...(row.id === undefined ? { category_ids: row.categoryIds ?? [] } : {}),
     source: normalizeText(row.source) || null,
     word_jp: normalizeText(row.word_jp),
     ru: normalizeText(row.ru),
@@ -83,6 +87,9 @@ const rowToPayload = (row: EditorRow): TReviewWordFields => ({
 });
 
 interface EditorTableRowProps {
+    onCategoryPendingChange: (pending: boolean) => void;
+    categories: TReviewCategory[];
+    changeCategories: (row: EditorRow, ids: number[]) => Promise<void>;
     row: EditorRow;
     rowIndex: number;
     visibleFields: RowField[];
@@ -105,9 +112,21 @@ const EditorTableRow = memo(function EditorTableRow({
     registerInput,
     updateCell,
     removeRow,
+    categories,
+    changeCategories,
+    onCategoryPendingChange,
 }: EditorTableRowProps) {
     return (
         <tr>
+            <td className="review-category-cell">
+                <ReviewCategoryPicker
+                    categories={categories}
+                    selected={word?.category_ids ?? row.categoryIds ?? []}
+                    disabled={isSaving}
+                    onPendingChange={onCategoryPendingChange}
+                    onChange={(ids) => changeCategories(row, ids)}
+                />
+            </td>
             {visibleFields.map((field, colIndex) => (
                 <td
                     key={field}
@@ -152,6 +171,8 @@ export interface ReviewWordsChanges {
 }
 
 interface ReviewTopicEditorProps {
+    categories?: TReviewCategory[];
+    onCategoriesChange?: (wordId: number, ids: number[]) => Promise<void>;
     topicId: number;
     initialWords: TReviewWord[];
     /** Сохраняет изменения и возвращает актуальные слова топика — таблица перерисуется по ним. */
@@ -160,7 +181,14 @@ interface ReviewTopicEditorProps {
 }
 
 /** Таблица карточек топика. Состояние берётся из `initialWords` один раз — для другого топика нужен новый `key`. */
-const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: ReviewTopicEditorProps) => {
+const ReviewTopicEditor = ({
+    topicId,
+    initialWords,
+    onSave,
+    headerAction,
+    categories = EMPTY_REVIEW_CATEGORIES,
+    onCategoriesChange,
+}: ReviewTopicEditorProps) => {
     const columnsStorageKey = getReviewTopicColumnsStorageKey(topicId);
     const [hiddenFields, setHiddenFields] = useState<OptionalReviewTopicField[]>(() => {
         try {
@@ -177,6 +205,22 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
     const wordsById = useMemo(() => new Map(initialWords.map((word) => [word.id, word])), [initialWords]);
     const [deletedIds, setDeletedIds] = useState<number[]>([]);
     const [isSaving, setIsSaving] = useState(false);
+    const [categorySaves, setCategorySaves] = useState(0);
+    const onCategoryPendingChange = useCallback((pending: boolean) => {
+        setCategorySaves((count) => count + (pending ? 1 : -1));
+    }, []);
+    const changeCategories = useCallback(
+        async (row: EditorRow, ids: number[]) => {
+            if (row.id === undefined) {
+                setRows((previous) =>
+                    previous.map((item) => (item.key === row.key ? { ...item, categoryIds: ids } : item)),
+                );
+                return;
+            }
+            await onCategoriesChange?.(row.id, ids);
+        },
+        [onCategoriesChange],
+    );
     const [saveError, setSaveError] = useState<string | null>(null);
     const inputRefs = useRef<Map<string, HTMLTextAreaElement | null>>(new Map());
     const pendingFocusRef = useRef<{ key: string; field: RowField } | null>(null);
@@ -242,8 +286,10 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
         if (!(target instanceof HTMLTextAreaElement)) return null;
         const cell = target.closest("td");
         const tableRow = cell?.parentElement as HTMLTableRowElement | null;
-        if (!cell || !tableRow || cell.cellIndex >= visibleFields.length) return null;
-        return { rowIndex: tableRow.sectionRowIndex, colIndex: cell.cellIndex };
+        // Category is the first DOM column; text selection and clipboard indices exclude it.
+        const colIndex = (cell?.cellIndex ?? 0) - 1;
+        if (!cell || !tableRow || colIndex < 0 || colIndex >= visibleFields.length) return null;
+        return { rowIndex: tableRow.sectionRowIndex, colIndex };
     };
 
     const handleCellKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
@@ -288,6 +334,7 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
     }, []);
 
     const handlePaste = (event: React.ClipboardEvent<HTMLTableElement>) => {
+        if ((event.target as HTMLElement).closest?.(".review-category-picker, .review-word-category-menu")) return;
         if (isSaving) {
             event.preventDefault();
             return;
@@ -302,8 +349,11 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
 
         const cells = parseClipboardTable(text, true);
         if (cells.length === 0) return;
-        const start = getTablePastePosition(event, selection) ?? { rowIndex: rows.length, colIndex: 0 };
-        if (start.colIndex >= visibleFields.length) return;
+        const domStart = getTablePastePosition(event, null);
+        const start = domStart
+            ? { ...domStart, colIndex: domStart.colIndex - 1 }
+            : (getTablePastePosition(event, selection) ?? { rowIndex: rows.length, colIndex: 0 });
+        if (start.colIndex < 0 || start.colIndex >= visibleFields.length) return;
         setRows((prev) => {
             const next = pasteClipboardCells(prev, visibleFields, cells, start, makeEmptyRow);
             pendingFocusRef.current = { key: next[start.rowIndex].key, field: visibleFields[start.colIndex] };
@@ -375,6 +425,7 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
             <div className="table-responsive quizlet-personal-topic-editor-table-wrap">
                 <table
                     className="table table-sm align-middle mb-0 quizlet-personal-topic-editor-table review-topic-table"
+                    style={{ minWidth: 160 + visibleFields.length * 140 + 100 + 56 }}
                     onKeyDown={handleCellKeyDown}
                     onMouseDown={(event) => {
                         const position = getCellPosition(event.target);
@@ -389,10 +440,21 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
                         if (position) handleCellFocus(position.rowIndex, position.colIndex);
                     }}
                     onPaste={handlePaste}
-                    onCopy={(event) => copyTableRowsAsTsv(event, rows, visibleFields, isRowEmpty, selection)}
+                    onCopy={(event) => {
+                        if (
+                            (event.target as HTMLElement).closest?.(
+                                ".review-category-picker, .review-word-category-menu",
+                            )
+                        )
+                            return;
+                        copyTableRowsAsTsv(event, rows, visibleFields, isRowEmpty, selection);
+                    }}
                 >
                     <thead>
                         <tr className="table-light">
+                            <th scope="col" className="quizlet-dictionary-table-head review-category-cell">
+                                Категория
+                            </th>
                             {visibleFields.map((field) => (
                                 <th key={field} className="quizlet-dictionary-table-head">
                                     {FIELD_LABELS[field]}
@@ -409,6 +471,9 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
                             <EditorTableRow
                                 key={row.key}
                                 row={row}
+                                categories={categories}
+                                changeCategories={changeCategories}
+                                onCategoryPendingChange={onCategoryPendingChange}
                                 rowIndex={rowIndex}
                                 visibleFields={visibleFields}
                                 selectedColumns={visibleFields.reduce(
@@ -417,7 +482,7 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
                                     0,
                                 )}
                                 word={row.id === undefined ? undefined : wordsById.get(row.id)}
-                                isSaving={isSaving}
+                                isSaving={isSaving || categorySaves > 0}
                                 registerInput={registerInput}
                                 updateCell={updateCell}
                                 removeRow={removeRow}
@@ -448,7 +513,7 @@ const ReviewTopicEditor = ({ topicId, initialWords, onSave, headerAction }: Revi
                         type="button"
                         className="btn quizlet-words-save-btn"
                         onClick={handleSave}
-                        disabled={isSaving || !isDirty}
+                        disabled={isSaving || categorySaves > 0 || !isDirty}
                     >
                         <i className={`bi ${isSaving ? "bi-hourglass-split" : "bi-check2"}`} aria-hidden="true" />
                         {isSaving ? "Сохранение..." : "Сохранить"}

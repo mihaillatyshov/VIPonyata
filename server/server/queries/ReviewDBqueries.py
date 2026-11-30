@@ -2,7 +2,8 @@ from sqlalchemy import delete, select, update
 
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
-from server.models.db_models import ReviewDictionary, ReviewTopic, ReviewWord
+from server.models.db_models import ReviewCategory, ReviewDictionary, ReviewTopic, ReviewWord, a_review_word_categories
+from server.models.review import ReviewCategoryCreateReq, ReviewCategoryUpdateReq, ReviewWordCategoriesReq
 from server.models.review import (ReviewDictionaryCreateReq, ReviewTopicCreateReq, ReviewTrainingSessionResultsReq,
                                   ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq, ReviewWordUpdateReq)
 
@@ -58,13 +59,16 @@ def _apply_review_training_result(word: ReviewWord, result: str, mode: str = "ca
 
 def get_review_catalog(user_id: int) -> dict:
     with DBsession.begin() as session:
+        categories = [item.__json__() for item in session.scalars(
+            select(ReviewCategory).where(ReviewCategory.owner_id == user_id).order_by(ReviewCategory.sort, ReviewCategory.id)
+        ).all()]
         dictionaries = session.scalars(
             select(ReviewDictionary).where(ReviewDictionary.owner_id == user_id).order_by(
                 ReviewDictionary.sort).order_by(ReviewDictionary.id), ).all()
         dictionary_ids = [item.id for item in dictionaries]
 
         if len(dictionary_ids) == 0:
-            return {"dictionaries": [], "topics": [], "words": []}
+            return {"dictionaries": [], "topics": [], "words": [], "categories": categories}
 
         topics = session.scalars(
             select(ReviewTopic).where(ReviewTopic.dictionary_id.in_(dictionary_ids)).order_by(
@@ -79,6 +83,7 @@ def get_review_catalog(user_id: int) -> dict:
                 _normalize_review_word_memory_state(word)
 
         return {
+            "categories": categories,
             "dictionaries": [item.__json__() for item in dictionaries],
             "topics": [item.__json__() for item in topics],
             "words": [item.__json__() for item in words],
@@ -180,6 +185,7 @@ def create_review_word(user_id: int, data: ReviewWordCreateReq) -> ReviewWord:
             raise InvalidAPIUsage("Review topic not found", 404)
 
         word = ReviewWord(
+            categories=_get_owned_categories(session, user_id, data.category_ids),
             topic_id=data.topic_id,
             source=data.source,
             word_jp=data.word_jp,
@@ -258,4 +264,72 @@ def delete_review_word(user_id: int, word_id: int):
         if word is None:
             raise InvalidAPIUsage("Review word not found", 404)
 
-        session.execute(delete(ReviewWord).where(ReviewWord.id == word_id))
+        session.delete(word)
+
+
+def _get_category(session, user_id: int, category_id: int) -> ReviewCategory:
+    category = session.scalars(select(ReviewCategory).where(
+        ReviewCategory.id == category_id, ReviewCategory.owner_id == user_id)).one_or_none()
+    if category is None:
+        raise InvalidAPIUsage("Review category not found", 404)
+    return category
+
+
+def _get_owned_categories(session, user_id: int, category_ids: list[int]) -> list[ReviewCategory]:
+    ids = set(category_ids)
+    categories = list(session.scalars(select(ReviewCategory).where(
+        ReviewCategory.owner_id == user_id, ReviewCategory.id.in_(ids))).all()) if ids else []
+    if len(categories) != len(ids):
+        raise InvalidAPIUsage("Review category not found", 404)
+    return categories
+
+
+def create_review_category(user_id: int, data: ReviewCategoryCreateReq) -> ReviewCategory:
+    with DBsession.begin() as session:
+        if data.parent_id is not None:
+            parent = _get_category(session, user_id, data.parent_id)
+            if parent.parent_id is not None:
+                raise InvalidAPIUsage("Only two category levels are allowed", 400)
+        title = data.title.strip()
+        if not title:
+            raise InvalidAPIUsage("Category title is required", 400)
+        siblings = session.scalars(select(ReviewCategory).where(
+            ReviewCategory.owner_id == user_id, ReviewCategory.parent_id == data.parent_id)).all()
+        category = ReviewCategory(owner_id=user_id, parent_id=data.parent_id, title=title,
+                                  sort=data.sort if data.sort is not None else max((item.sort for item in siblings), default=0) + 10)
+        session.add(category)
+        session.flush()
+        return category
+
+
+def update_review_category(user_id: int, category_id: int, data: ReviewCategoryUpdateReq):
+    with DBsession.begin() as session:
+        category = _get_category(session, user_id, category_id)
+        title = data.title.strip()
+        if not title:
+            raise InvalidAPIUsage("Category title is required", 400)
+        category.title = title
+        category.sort = data.sort
+
+
+def delete_review_category(user_id: int, category_id: int):
+    with DBsession.begin() as session:
+        category = _get_category(session, user_id, category_id)
+        children = list(session.scalars(select(ReviewCategory.id).where(
+            ReviewCategory.owner_id == user_id, ReviewCategory.parent_id == category.id)).all())
+        ids = [category.id, *children]
+        session.execute(delete(a_review_word_categories).where(a_review_word_categories.c.category_id.in_(ids)))
+        if children:
+            session.execute(delete(ReviewCategory).where(ReviewCategory.id.in_(children)))
+        session.delete(category)
+
+
+def update_review_word_categories(user_id: int, word_id: int, data: ReviewWordCategoriesReq) -> ReviewWord:
+    with DBsession.begin() as session:
+        word = session.scalars(select(ReviewWord).join(ReviewWord.topic).join(ReviewTopic.dictionary).where(
+            ReviewWord.id == word_id, ReviewDictionary.owner_id == user_id)).one_or_none()
+        if word is None:
+            raise InvalidAPIUsage("Review word not found", 404)
+        word.categories = _get_owned_categories(session, user_id, data.category_ids)
+        session.flush()
+        return word

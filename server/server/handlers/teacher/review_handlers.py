@@ -5,6 +5,28 @@ from server.models.review import (ReviewDictionaryCreateReq, ReviewTopicCreateRe
                                   ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq, ReviewWordUpdateReq)
 from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
+from server.models.review import ReviewCategoryCreateReq, ReviewCategoryUpdateReq, ReviewWordCategoriesReq
+
+
+def create_review_category() -> dict:
+    category = DBQR.create_review_category(get_current_user_id(), validate_req(ReviewCategoryCreateReq, request.json))
+    return {"category": category.__json__()}
+
+
+def update_review_category(category_id: int) -> dict:
+    DBQR.update_review_category(get_current_user_id(), category_id, validate_req(ReviewCategoryUpdateReq, request.json))
+    return {"message": "ok"}
+
+
+def delete_review_category(category_id: int) -> dict:
+    DBQR.delete_review_category(get_current_user_id(), category_id)
+    return {"message": "ok"}
+
+
+def update_review_word_categories(word_id: int) -> dict:
+    word = DBQR.update_review_word_categories(get_current_user_id(), word_id,
+                                             validate_req(ReviewWordCategoriesReq, request.json))
+    return {"word": word.__json__()}
 
 
 def get_review_catalog() -> dict:

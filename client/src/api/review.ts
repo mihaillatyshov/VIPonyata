@@ -1,15 +1,17 @@
 import { AjaxDelete, AjaxGet, AjaxPatch, AjaxPost } from "libs/ServerAPI";
-import { TReviewDictionary, TReviewLanguage, TReviewTopic, TReviewWord } from "models/TReview";
+import { TReviewCategory, TReviewDictionary, TReviewLanguage, TReviewTopic, TReviewWord } from "models/TReview";
 
 import { queryOptions } from "@tanstack/react-query";
 
 export interface TReviewCatalog {
+    categories?: TReviewCategory[];
     dictionaries: TReviewDictionary[];
     topics: TReviewTopic[];
     words: TReviewWord[];
 }
 
 export interface TReviewWordFields {
+    category_ids?: number[];
     source: string | null;
     word_jp: string;
     ru: string;
@@ -56,6 +58,23 @@ export const updateReviewWord = (wordId: number, word: TReviewWordFields) =>
     AjaxPatch({ url: `/api/review/words/${wordId}`, body: word });
 
 export const deleteReviewWord = (wordId: number) => AjaxDelete({ url: `/api/review/words/${wordId}` });
+
+export const createReviewCategory = (title: string, parentId: number | null, sort?: number) =>
+    AjaxPost<{ category: TReviewCategory }>({
+        url: "/api/review/categories",
+        body: { title, parent_id: parentId, sort },
+    });
+
+export const updateReviewCategory = (category: TReviewCategory, title: string, sort = category.sort) =>
+    AjaxPatch({ url: `/api/review/categories/${category.id}`, body: { title, sort } });
+
+export const deleteReviewCategory = (categoryId: number) => AjaxDelete({ url: `/api/review/categories/${categoryId}` });
+
+export const setReviewWordCategories = (wordId: number, categoryIds: number[]) =>
+    AjaxPatch<{ word: TReviewWord }>({
+        url: `/api/review/words/${wordId}/categories`,
+        body: { category_ids: categoryIds },
+    });
 
 export const saveReviewTrainingResults = (
     results: Array<{ word_id: number; result: TReviewTrainingResult }>,

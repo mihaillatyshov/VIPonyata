@@ -1362,6 +1362,26 @@ class ReviewTopic(Base):
         }
 
 
+a_review_word_categories = Table(
+    "review_word_categories", Base.metadata,
+    Column("word_id", Integer, ForeignKey("review_words.id", ondelete="CASCADE"), primary_key=True),
+    Column("category_id", Integer, ForeignKey("review_categories.id", ondelete="CASCADE"), primary_key=True, index=True),
+)
+
+
+class ReviewCategory(Base):
+    __tablename__ = "review_categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, ForeignKey(USERS_ID), nullable=False, index=True)
+    parent_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("review_categories.id"), index=True)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    sort: Mapped[int] = mapped_column(Integer, default=500, nullable=False)
+
+    def __json__(self):
+        return {"id": self.id, "parent_id": self.parent_id, "title": self.title, "sort": self.sort}
+
+
 class ReviewWord(Base):
     __tablename__ = "review_words"
 
@@ -1388,6 +1408,9 @@ class ReviewWord(Base):
     topic_id: Mapped[int] = mapped_column(Integer, ForeignKey("review_topics.id"), nullable=False)
     topic: Mapped["ReviewTopic"] = relationship("ReviewTopic", back_populates="words")
 
+    categories: Mapped[list["ReviewCategory"]] = relationship(
+        "ReviewCategory", secondary=a_review_word_categories, lazy="selectin")
+
     __mapper_args__ = {'eager_defaults': True}
 
     def __json__(self):
@@ -1401,6 +1424,7 @@ class ReviewWord(Base):
             "status": self.status,
             "stage": self.stage,
             "is_frozen": self.is_frozen,
+            "category_ids": [category.id for category in self.categories],
             "topic_id": self.topic_id,
             "created_at": self.created_at,
         }
