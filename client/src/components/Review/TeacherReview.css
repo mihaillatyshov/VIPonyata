@@ -1025,6 +1025,11 @@
     max-width: 160px;
 }
 
+.review-topic-table td.review-category-cell:focus-within {
+    outline: 2px solid #c9b5e0;
+    outline-offset: -2px;
+}
+
 .review-category-toggle.btn {
     display: flex;
     align-items: center;

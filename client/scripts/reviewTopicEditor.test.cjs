@@ -8,7 +8,7 @@ const React = require("react");
 
 // Exercise editor updates with real React.memo elements and check their props
 // for shallow equality. This does not measure browser layout timing.
-function editorHarness(count = 1000) {
+function editorHarness(count = 1000, options = {}) {
     const slots = [];
     let cursor = 0;
     let effects = [];
@@ -69,11 +69,14 @@ function editorHarness(count = 1000) {
             {
                 exports,
                 HTMLTextAreaElement: Textarea,
+                HTMLInputElement: class {},
                 Element: Textarea,
+                document: { activeElement: null },
                 window: {
                     localStorage: { getItem: () => null, setItem() {} },
                     addEventListener() {},
                     removeEventListener() {},
+                    getSelection: () => ({ toString: () => options.selectedText ?? "" }),
                 },
                 require(name) {
                     if (name === "react") return hooks;
@@ -96,15 +99,23 @@ function editorHarness(count = 1000) {
         return exports;
     };
     const Editor = load(resolve(__dirname, "../src/components/Review/ReviewTopicEditor.tsx")).default;
-    const words = Array.from({ length: count }, (_, i) => ({
+    let words = Array.from({ length: count }, (_, i) => ({
         id: i + 1,
         word_jp: `word ${i}`,
         ru: `translation ${i}`,
+        category_ids: options.categoryIds?.[i] ?? [],
     }));
     const saves = [];
     const categorySaves = [];
+    const categories = [
+        { id: 7, parent_id: null, title: "Folder", sort: 10 },
+        { id: 8, parent_id: 7, title: "Child", sort: 10 },
+        { id: 9, parent_id: null, title: "Other", sort: 20 },
+    ];
     const onCategoriesChange = async (id, ids) => {
         categorySaves.push({ id, ids: Array.from(ids) });
+        await options.onCategoriesChange?.(id, ids);
+        words = words.map((word) => (word.id === id ? { ...word, category_ids: ids } : word));
     };
     const focused = [];
     const find = (element, type) => {
@@ -118,6 +129,7 @@ function editorHarness(count = 1000) {
         const tree = Editor({
             topicId: 21,
             initialWords: words,
+            categories,
             onCategoriesChange,
             onSave: async (changes) => {
                 saves.push(changes);
@@ -281,4 +293,144 @@ test("Tab from the last text column reaches the next row with category first", (
     assert.equal(after.rows.length, 2);
     assert.equal(editor.focused.at(-1).field, "source");
     assert.equal(editor.focused.at(-1).key, after.rows[1].props.row.key);
+});
+
+const clipboardEvent = (editor, view, row, column, data = new Map()) => {
+    const target = new editor.Textarea(row, column);
+    target.table = view.table;
+    return {
+        target,
+        currentTarget: view.table,
+        clipboardData: {
+            setData: (type, text) => data.set(type, text),
+            getData: (type) => data.get(type === "text" ? "text/plain" : type) ?? "",
+        },
+        preventDefault() {
+            this.defaultPrevented = true;
+        },
+        data,
+    };
+};
+
+test("copying a category cell replaces folders and subfolders without changing word text", async () => {
+    const editor = editorHarness(2, { categoryIds: [[7, 8], [9]] });
+    let view = editor.render();
+    const copy = clipboardEvent(editor, view, 0, -1);
+    view.table.props.onCopy(copy);
+    assert.equal(copy.defaultPrevented, true);
+    assert.equal(copy.data.get("text/plain"), "Folder, Folder → Child");
+    const paste = clipboardEvent(editor, view, 1, -1, copy.data);
+    await view.table.props.onPaste(paste);
+    assert.equal(paste.defaultPrevented, true);
+    assert.deepEqual(editor.categorySaves, [{ id: 2, ids: [7, 8] }]);
+    view = editor.render();
+    assert.deepEqual(Array.from(view.rows[1].props.word.category_ids), [7, 8]);
+    assert.deepEqual(Array.from(view.rows[0].props.word.category_ids), [7, 8]);
+    assert.equal(view.rows[1].props.row.word_jp, "word 1");
+    assert.equal(view.rows[1].props.row.ru, "translation 1");
+    assert.equal(editor.saves.length, 0);
+});
+
+test("category clipboard works across topic editors and persists new rows on first save", async () => {
+    const source = editorHarness(1, { categoryIds: [[8]] });
+    const sourceView = source.render();
+    const copy = clipboardEvent(source, sourceView, 0, -1);
+    sourceView.table.props.onCopy(copy);
+    const target = editorHarness(0);
+    let view = target.render();
+    await view.table.props.onPaste(clipboardEvent(target, view, 0, -1, copy.data));
+    view = target.render();
+    assert.deepEqual(Array.from(view.rows[0].props.row.categoryIds), [8]);
+    assert.equal(target.categorySaves.length, 0);
+    view.rows[0].props.updateCell(view.rows[0].props.row.key, "word_jp", "new word");
+    view.rows[0].props.updateCell(view.rows[0].props.row.key, "ru", "new translation");
+    view = target.render();
+    await findSaveButton(view.tree).props.onClick();
+    assert.deepEqual(Array.from(target.saves[0].created[0].category_ids), [8]);
+});
+
+test("pasting an uncategorized cell clears the target categories", async () => {
+    const editor = editorHarness(2, { categoryIds: [[], [7, 8]] });
+    const view = editor.render();
+    const copy = clipboardEvent(editor, view, 0, -1);
+    view.table.props.onCopy(copy);
+    assert.equal(copy.data.get("text/plain"), "Без категории");
+    await view.table.props.onPaste(clipboardEvent(editor, view, 1, -1, copy.data));
+    assert.deepEqual(editor.categorySaves, [{ id: 2, ids: [] }]);
+});
+
+test("copying a whole row carries its categories alongside the text", async () => {
+    const editor = editorHarness(2, { categoryIds: [[8], [9]] });
+    let view = editor.render();
+    view.table.props.onMouseDown({ target: new editor.Textarea(0, 0), button: 0 });
+    view.table.props.onMouseOver({ target: new editor.Textarea(0, 4) });
+    view = editor.render();
+    const copy = clipboardEvent(editor, view, 0, 0);
+    view.table.props.onCopy(copy);
+    assert.equal(copy.data.get("text/plain"), "\tword 0\ttranslation 0\t\t");
+    await view.table.props.onPaste(clipboardEvent(editor, view, 1, 0, copy.data));
+    view = editor.render();
+    assert.deepEqual(editor.categorySaves, [{ id: 2, ids: [8] }]);
+    assert.equal(view.rows[1].props.row.word_jp, "word 0");
+    assert.equal(view.rows[1].props.row.ru, "translation 0");
+    assert.equal(view.rows[1].props.row.id, 2);
+});
+
+test("copying a text cell keeps ordinary cell paste and does not replace categories", async () => {
+    const editor = editorHarness(2, { categoryIds: [[7, 8], [9]] });
+    let view = editor.render();
+    view.table.props.onFocus({ target: new editor.Textarea(0, 1) });
+    view = editor.render();
+    const copy = clipboardEvent(editor, view, 0, 1);
+    view.table.props.onCopy(copy);
+    assert.equal(copy.data.get("text/plain"), "word 0");
+    assert.equal(copy.data.size, 1);
+    assert.equal(editor.categorySaves.length, 0);
+});
+
+test("native text selection and category search keep the browser clipboard behavior", async () => {
+    const editor = editorHarness(1, { selectedText: "selected text" });
+    const view = editor.render();
+    const textCopy = clipboardEvent(editor, view, 0, 1);
+    view.table.props.onCopy(textCopy);
+    assert.equal(textCopy.defaultPrevented, undefined);
+    assert.equal(textCopy.data.size, 0);
+    const searchEvent = clipboardEvent(editor, view, 0, -1);
+    searchEvent.target.closest = () => ({});
+    view.table.props.onCopy(searchEvent);
+    await view.table.props.onPaste(searchEvent);
+    assert.equal(searchEvent.defaultPrevented, undefined);
+    assert.equal(searchEvent.data.size, 0);
+    assert.equal(editor.categorySaves.length, 0);
+});
+
+test("category paste blocks saving while pending and reports a failed save", async () => {
+    let rejectSave;
+    const editor = editorHarness(2, {
+        categoryIds: [[8], [9]],
+        onCategoriesChange: () => new Promise((resolve, reject) => { rejectSave = reject; }),
+    });
+    let view = editor.render();
+    view.rows[1].props.updateCell(view.rows[1].props.row.key, "ru", "edited translation");
+    view = editor.render();
+    const copy = clipboardEvent(editor, view, 0, -1);
+    view.table.props.onCopy(copy);
+    const pending = view.table.props.onPaste(clipboardEvent(editor, view, 1, -1, copy.data));
+    view = editor.render();
+    assert.equal(findSaveButton(view.tree).props.disabled, true);
+    const blockedPaste = clipboardEvent(editor, view, 1, -1, copy.data);
+    await view.table.props.onPaste(blockedPaste);
+    assert.equal(editor.categorySaves.length, 1);
+    assert.equal(blockedPaste.defaultPrevented, true);
+    rejectSave(new Error("network error"));
+    await pending;
+    view = editor.render();
+    assert.equal(findSaveButton(view.tree).props.disabled, false);
+    assert.deepEqual(Array.from(view.rows[1].props.word.category_ids), [9]);
+    const findAlert = (element) => {
+        if (!element) return undefined;
+        if (Array.isArray(element)) return element.map(findAlert).find(Boolean);
+        return element.props?.role === "alert" ? element : findAlert(element.props?.children);
+    };
+    assert.equal(findAlert(view.tree).props.children, "Не удалось вставить категории. Повторите вставку.");
 });

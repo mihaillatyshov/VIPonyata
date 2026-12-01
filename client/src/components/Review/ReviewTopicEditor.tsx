@@ -11,7 +11,7 @@ import {
 import { TextareaAutosize } from "libs/TextareaAutosize";
 import { TReviewCategory, TReviewWord } from "models/TReview";
 
-import { EMPTY_REVIEW_CATEGORIES } from "./reviewCategories";
+import { EMPTY_REVIEW_CATEGORIES, reviewCategoryLabel } from "./reviewCategories";
 import ReviewCategoryPicker from "./ReviewCategoryPicker";
 import {
     getReviewTopicColumnsStorageKey,
@@ -43,6 +43,31 @@ const FIELD_LABELS: Record<RowField, string> = {
     ru: "Перевод",
     note: "Примечание",
     examples: "Примеры",
+};
+
+const CATEGORY_CLIPBOARD_TYPE = "application/x-viponyata-review-categories+json";
+interface CategoryClipboard {
+    kind: "categories" | "rows";
+    categoryIds: number[][];
+}
+
+const readCategoryClipboard = (raw: string): CategoryClipboard | null => {
+    try {
+        const value = JSON.parse(raw);
+        if (
+            value?.version !== 1 ||
+            (value.kind !== "categories" && value.kind !== "rows") ||
+            !Array.isArray(value.categoryIds) ||
+            value.categoryIds.length === 0 ||
+            !value.categoryIds.every(
+                (ids: unknown) => Array.isArray(ids) && ids.every((id) => Number.isSafeInteger(id) && id > 0),
+            )
+        )
+            return null;
+        return value;
+    } catch {
+        return null;
+    }
 };
 
 let rowCounter = 0;
@@ -118,7 +143,12 @@ const EditorTableRow = memo(function EditorTableRow({
 }: EditorTableRowProps) {
     return (
         <tr>
-            <td className="review-category-cell">
+            <td
+                className="review-category-cell"
+                tabIndex={isSaving ? -1 : 0}
+                aria-label={`Категория, строка ${rowIndex + 1}`}
+                title="Ctrl+C — копировать папки и подпапки, Ctrl+V — вставить"
+            >
                 <ReviewCategoryPicker
                     categories={categories}
                     selected={word?.category_ids ?? row.categoryIds ?? []}
@@ -333,12 +363,91 @@ const ReviewTopicEditor = ({
         });
     }, []);
 
-    const handlePaste = (event: React.ClipboardEvent<HTMLTableElement>) => {
-        if ((event.target as HTMLElement).closest?.(".review-category-picker, .review-word-category-menu")) return;
-        if (isSaving) {
+    const getRowCategoryIds = (row: EditorRow) =>
+        (row.id === undefined ? undefined : wordsById.get(row.id)?.category_ids) ?? row.categoryIds ?? [];
+
+    const handleCopy = (event: React.ClipboardEvent<HTMLTableElement>) => {
+        if ((event.target as HTMLElement).closest?.(".review-word-category-menu")) return;
+        const position = getTablePastePosition(event, null);
+        let copiedRows: EditorRow[];
+        let kind: CategoryClipboard["kind"];
+        if (position?.colIndex === 0) {
+            const row = rows[position.rowIndex];
+            if (!row) return;
+            copiedRows = [row];
+            kind = "categories";
+            const ids = getRowCategoryIds(row);
+            const labels = categories.filter((category) => ids.includes(category.id));
+            event.preventDefault();
+            event.clipboardData.setData(
+                "text/plain",
+                labels.map((category) => reviewCategoryLabel(category, categories)).join(", ") || "Без категории",
+            );
+        } else {
+            copyTableRowsAsTsv(event, rows, visibleFields, isRowEmpty, selection);
+            if (!event.defaultPrevented) return;
+            if (
+                selection &&
+                (Math.min(selection.start.colIndex, selection.end.colIndex) !== 0 ||
+                    Math.max(selection.start.colIndex, selection.end.colIndex) !== visibleFields.length - 1)
+            )
+                return;
+            kind = "rows";
+            copiedRows = selection
+                ? rows.slice(
+                      Math.min(selection.start.rowIndex, selection.end.rowIndex),
+                      Math.max(selection.start.rowIndex, selection.end.rowIndex) + 1,
+                  )
+                : rows.filter((row) => !isRowEmpty(row));
+        }
+        event.clipboardData.setData(
+            CATEGORY_CLIPBOARD_TYPE,
+            JSON.stringify({ version: 1, kind, categoryIds: copiedRows.map(getRowCategoryIds) }),
+        );
+    };
+
+    const pasteCategories = async (baseRows: EditorRow[], categoryIds: number[][], startRow: number) => {
+        const next = [...baseRows];
+        const changes: Array<{ row: EditorRow; ids: number[] }> = [];
+        const availableIds = new Set(categories.map((category) => category.id));
+        categoryIds.forEach((copiedIds, offset) => {
+            const index = startRow + offset;
+            while (next.length <= index) next.push(makeEmptyRow());
+            const row = next[index];
+            const ids = copiedIds.filter((id) => availableIds.has(id));
+            if (row.id === undefined) next[index] = { ...row, categoryIds: ids };
+            else changes.push({ row, ids });
+        });
+        setRows(next);
+        setSaveError(null);
+        if (!changes.length) return;
+        onCategoryPendingChange(true);
+        try {
+            const results = await Promise.allSettled(changes.map(({ row, ids }) => changeCategories(row, ids)));
+            if (results.some((result) => result.status === "rejected")) {
+                setSaveError("Не удалось вставить категории. Повторите вставку.");
+            }
+        } finally {
+            onCategoryPendingChange(false);
+        }
+    };
+
+    const handlePaste = async (event: React.ClipboardEvent<HTMLTableElement>) => {
+        if ((event.target as HTMLElement).closest?.(".review-word-category-menu")) return;
+        if (isSaving || categorySaves > 0) {
             event.preventDefault();
             return;
         }
+        const copied = readCategoryClipboard(event.clipboardData.getData(CATEGORY_CLIPBOARD_TYPE));
+        const domStart = getTablePastePosition(event, null);
+        if (copied?.kind === "categories") {
+            const start = domStart ?? getTablePastePosition(event, selection);
+            if (!start) return;
+            event.preventDefault();
+            await pasteCategories(rows, copied.categoryIds, start.rowIndex);
+            return;
+        }
+        if (domStart?.colIndex === 0) return;
         const text = event.clipboardData.getData("text");
 
         if (!text.includes("\t") && !text.includes("\n") && !text.includes("\r")) {
@@ -349,11 +458,16 @@ const ReviewTopicEditor = ({
 
         const cells = parseClipboardTable(text, true);
         if (cells.length === 0) return;
-        const domStart = getTablePastePosition(event, null);
         const start = domStart
             ? { ...domStart, colIndex: domStart.colIndex - 1 }
             : (getTablePastePosition(event, selection) ?? { rowIndex: rows.length, colIndex: 0 });
         if (start.colIndex < 0 || start.colIndex >= visibleFields.length) return;
+        if (copied?.kind === "rows" && start.colIndex === 0 && copied.categoryIds.length === cells.length) {
+            const next = pasteClipboardCells(rows, visibleFields, cells, start, makeEmptyRow);
+            pendingFocusRef.current = { key: next[start.rowIndex].key, field: visibleFields[start.colIndex] };
+            await pasteCategories(next, copied.categoryIds, start.rowIndex);
+            return;
+        }
         setRows((prev) => {
             const next = pasteClipboardCells(prev, visibleFields, cells, start, makeEmptyRow);
             pendingFocusRef.current = { key: next[start.rowIndex].key, field: visibleFields[start.colIndex] };
@@ -438,17 +552,10 @@ const ReviewTopicEditor = ({
                     onFocus={(event) => {
                         const position = getCellPosition(event.target);
                         if (position) handleCellFocus(position.rowIndex, position.colIndex);
+                        else if ((event.target as HTMLElement).closest?.("td.review-category-cell")) clearSelection();
                     }}
                     onPaste={handlePaste}
-                    onCopy={(event) => {
-                        if (
-                            (event.target as HTMLElement).closest?.(
-                                ".review-category-picker, .review-word-category-menu",
-                            )
-                        )
-                            return;
-                        copyTableRowsAsTsv(event, rows, visibleFields, isRowEmpty, selection);
-                    }}
+                    onCopy={handleCopy}
                 >
                     <thead>
                         <tr className="table-light">
