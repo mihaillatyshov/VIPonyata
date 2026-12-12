@@ -1090,6 +1090,21 @@ class QuizletAssignmentResult(Base):
         }
 
 
+class TaskBankLesson(Base):
+    __tablename__ = "task_bank_lessons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(256), nullable=False)
+    img: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    is_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    def __json__(self):
+        # A disjoint public lesson key keeps existing selection/grouping contracts.
+        # Positive keys refer to course lessons; -1 is reserved for unsorted tasks.
+        return {"id": -(self.id + 1), "name": self.name, "number": 0,
+                "course_id": 0, "source": "standalone", "img": self.img}
+
+
 class TaskBankItem(Base):
     __tablename__ = "task_bank_items"
 
@@ -1106,6 +1121,7 @@ class TaskBankItem(Base):
     lesson: Mapped[Optional["Lesson"]] = relationship("Lesson", uselist=False)
 
     source_assessment_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("assessments.id"))
+    bank_lesson_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("task_bank_lessons.id"))
     source_assessment: Mapped[Optional["Assessment"]] = relationship("Assessment", uselist=False)
 
     source_task_index: Mapped[Optional[int]] = mapped_column(Integer)
@@ -1128,7 +1144,7 @@ class TaskBankItem(Base):
             "task": json.loads(self.task_json),
             "is_hidden": self.is_hidden,
             "is_customized": self.is_customized,
-            "lesson_id": self.lesson_id,
+            "lesson_id": -(self.bank_lesson_id + 1) if self.bank_lesson_id is not None else self.lesson_id,
             "source_assessment_id": self.source_assessment_id,
             "source_task_index": self.source_task_index,
             "source_block_index": self.source_block_index,
@@ -1215,6 +1231,7 @@ class HomeworkAssignmentTask(Base):
     assignment: Mapped["HomeworkAssignment"] = relationship("HomeworkAssignment", back_populates="tasks")
 
     task_bank_item_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("task_bank_items.id"))
+    bank_lesson_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("task_bank_lessons.id"))
     task_bank_item: Mapped[Optional["TaskBankItem"]] = relationship("TaskBankItem", back_populates="assignment_tasks")
 
     lesson_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey(LESSONS_ID))
@@ -1230,7 +1247,7 @@ class HomeworkAssignmentTask(Base):
             "id": self.id,
             "assignment_id": self.assignment_id,
             "task_bank_item_id": self.task_bank_item_id,
-            "lesson_id": self.lesson_id,
+            "lesson_id": -(self.bank_lesson_id + 1) if self.bank_lesson_id is not None else self.lesson_id,
             "title": self.title,
             "task_name": self.task_name,
             "task": json.loads(self.task_json),

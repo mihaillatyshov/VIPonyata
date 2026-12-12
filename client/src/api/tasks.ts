@@ -11,6 +11,7 @@ export interface TTasksStudentOption {
 }
 
 export interface TTasksLessonOption {
+    source?: "assessment" | "standalone";
     id: number;
     name: string;
     number: number;
@@ -27,6 +28,7 @@ export interface TTasksOptions {
 export interface TTaskBank {
     lessons: TTasksLessonOption[];
     items: TTaskBankItem[];
+    hidden_items?: TTaskBankItem[];
     hidden_lesson_ids: number[];
 }
 
@@ -107,6 +109,28 @@ export const saveTaskBankItem = (item: TTaskBankItemDraft) =>
         : AjaxPatch({ url: `/api/tasks/bank/${item.id}`, body: item });
 
 export const deleteTaskBankItem = (itemId: number) => AjaxDelete({ url: `/api/tasks/bank/${itemId}` });
+
+export const restoreTaskBankItem = (itemId: number) => AjaxDelete({ url: `/api/tasks/bank/${itemId}/hidden` });
+
+export const createTaskBankLesson = (name: string) =>
+    AjaxPost<{ lesson: TTasksLessonOption }>({ url: "/api/tasks/bank/standalone-lessons", body: { name } });
+
+export const renameTaskBankLesson = (lessonId: number, name: string) =>
+    AjaxPatch({ url: `/api/tasks/bank/standalone-lessons/${lessonId}`, body: { name } });
+
+export const uploadTaskBankLessonImage = async (lessonId: number, file: File) => {
+    const data = new FormData();
+    data.append("file", file);
+    const response = await fetch("/api/upload/img", { method: "POST", body: data });
+    if (!response.ok) {
+        throw new Error("Не удалось загрузить изображение");
+    }
+    const body: { filename: string } = await response.json();
+    return AjaxPatch<{ lesson: TTasksLessonOption }>({
+        url: `/api/tasks/bank/standalone-lessons/${lessonId}/image`,
+        body: { img: body.filename },
+    });
+};
 
 export const setTaskBankLessonHidden = (lessonId: number, hidden: boolean) =>
     hidden

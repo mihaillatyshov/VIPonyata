@@ -863,19 +863,43 @@ def update_task_bank_item(item_id):
     return user_selector_function(teacher_funcs.update_task_bank_item, None, item_id=item_id)
 
 
+@routes_bp.route("/tasks/bank/<int:item_id>/hidden", methods=["DELETE"])
+@login_required
+def restore_task_bank_item(item_id):
+    return user_selector_function(teacher_funcs.restore_task_bank_item, None, item_id=item_id)
+
+
 @routes_bp.route("/tasks/bank/<int:item_id>", methods=["DELETE"])
 @login_required
 def delete_task_bank_item(item_id):
     return user_selector_function(teacher_funcs.delete_task_bank_item, None, item_id=item_id)
 
 
-@routes_bp.route("/tasks/bank/lessons/<int:lesson_id>/hidden", methods=["POST"])
+@routes_bp.route("/tasks/bank/standalone-lessons/<int(signed=True):lesson_id>/image", methods=["PATCH"])
+@login_required
+def set_standalone_task_bank_lesson_image(lesson_id):
+    return user_selector_function(teacher_funcs.set_standalone_task_bank_lesson_image, None, lesson_id=lesson_id)
+
+
+@routes_bp.route("/tasks/bank/standalone-lessons", methods=["POST"])
+@login_required
+def create_standalone_task_bank_lesson():
+    return user_selector_function(teacher_funcs.create_standalone_task_bank_lesson, None)
+
+
+@routes_bp.route("/tasks/bank/standalone-lessons/<int(signed=True):lesson_id>", methods=["PATCH"])
+@login_required
+def rename_standalone_task_bank_lesson(lesson_id):
+    return user_selector_function(teacher_funcs.rename_standalone_task_bank_lesson, None, lesson_id=lesson_id)
+
+
+@routes_bp.route("/tasks/bank/lessons/<int(signed=True):lesson_id>/hidden", methods=["POST"])
 @login_required
 def hide_task_bank_lesson(lesson_id):
     return user_selector_function(teacher_funcs.hide_task_bank_lesson, None, lesson_id=lesson_id)
 
 
-@routes_bp.route("/tasks/bank/lessons/<int:lesson_id>/hidden", methods=["DELETE"])
+@routes_bp.route("/tasks/bank/lessons/<int(signed=True):lesson_id>/hidden", methods=["DELETE"])
 @login_required
 def show_task_bank_lesson(lesson_id):
     return user_selector_function(teacher_funcs.show_task_bank_lesson, None, lesson_id=lesson_id)

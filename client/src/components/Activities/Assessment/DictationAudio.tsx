@@ -3,7 +3,7 @@ import { Dropdown } from "react-bootstrap";
 
 import { DictationSegment } from "models/Activity/Items/TAssessmentItems";
 
-import { createDictationClip } from "./dictationClip";
+import { createDictationAudio, createDictationClip } from "./dictationClip";
 import { dictationTime } from "./dictationUtils";
 
 import "./Dictation.css";
@@ -27,6 +27,7 @@ interface Props {
     onMove?: (index: number, position: number) => void;
     onMoveStart?: () => void;
     onRemove?: (index: number) => void;
+    onEditAudio?: (blob: Blob, startMs: number, endMs: number, keep: boolean) => Promise<void>;
 }
 
 export default function DictationAudio({
@@ -44,6 +45,7 @@ export default function DictationAudio({
     onMove,
     onMoveStart,
     onRemove,
+    onEditAudio,
 }: Props) {
     const audio = useRef<HTMLAudioElement>(null);
     const waveform = useRef<HTMLDivElement>(null);
@@ -60,6 +62,8 @@ export default function DictationAudio({
     const [peaks, setPeaks] = useState<number[]>([]);
     const [error, setError] = useState("");
     const [waveError, setWaveError] = useState(false);
+    const [selection, setSelection] = useState<{ startMs: number; endMs: number }>();
+    const [savingEdit, setSavingEdit] = useState(false);
     const start = range?.startMs ?? 0;
     const end = range?.endMs ?? duration;
     const wavePath = useMemo(
@@ -260,6 +264,36 @@ export default function DictationAudio({
     const relativePosition = Math.max(0, position - start);
     const selectedMarkerIndex = segments.slice(0, -1).findIndex((segment) => segment.id === selectedMarker);
     const displayName = fileName || "Аудиофайл.mp3";
+    const validSelection =
+        !!selection &&
+        selection.startMs >= 0 &&
+        selection.endMs <= duration &&
+        selection.endMs - selection.startMs >= 100;
+    const applyEdit = async (keep: boolean) => {
+        if (!playback.current || !selection || !validSelection || savingEdit) return;
+        if (!keep && duration - (selection.endMs - selection.startMs) < 100) return;
+        audio.current?.pause();
+        setSavingEdit(true);
+        setError("");
+        try {
+            const ranges = keep
+                ? [selection]
+                : [
+                      { startMs: 0, endMs: selection.startMs },
+                      { startMs: selection.endMs, endMs: duration },
+                  ];
+            await onEditAudio?.(
+                createDictationAudio(playback.current, ranges),
+                selection.startMs,
+                selection.endMs,
+                keep,
+            );
+        } catch {
+            setError("Не удалось обработать аудио. Попробуйте ещё раз.");
+        } finally {
+            setSavingEdit(false);
+        }
+    };
     return (
         <div
             className={`dictation-audio${editing ? " dictation-audio--editor" : student ? " dictation-audio--student" : compact ? " dictation-audio--compact" : ""}`}
@@ -372,6 +406,66 @@ export default function DictationAudio({
                         className="dictation-playhead"
                         style={{ left: `${(relativePosition / Math.max(1, end - start)) * 100}%` }}
                     />
+                    {editing && selection && (
+                        <>
+                            <div
+                                className="dictation-audio-selection"
+                                style={{
+                                    left: `${(selection.startMs / Math.max(1, duration)) * 100}%`,
+                                    width: `${((selection.endMs - selection.startMs) / Math.max(1, duration)) * 100}%`,
+                                }}
+                            />
+                            {(["startMs", "endMs"] as const).map((edge) => (
+                                <button
+                                    type="button"
+                                    key={edge}
+                                    className="dictation-selection-handle"
+                                    aria-label={edge === "startMs" ? "Начало выделения" : "Конец выделения"}
+                                    style={{ left: `${(selection[edge] / Math.max(1, duration)) * 100}%` }}
+                                    onClick={(event) => event.stopPropagation()}
+                                    onPointerDown={(event) => {
+                                        event.stopPropagation();
+                                        event.currentTarget.setPointerCapture(event.pointerId);
+                                    }}
+                                    onPointerMove={(event) => {
+                                        if (
+                                            !event.currentTarget.hasPointerCapture(event.pointerId) ||
+                                            !waveform.current
+                                        )
+                                            return;
+                                        const box = waveform.current.getBoundingClientRect();
+                                        const value = Math.round(((event.clientX - box.left) / box.width) * duration);
+                                        setSelection(
+                                            (current) =>
+                                                current && {
+                                                    ...current,
+                                                    [edge]:
+                                                        edge === "startMs"
+                                                            ? Math.max(0, Math.min(current.endMs - 100, value))
+                                                            : Math.min(
+                                                                  duration,
+                                                                  Math.max(current.startMs + 100, value),
+                                                              ),
+                                                },
+                                        );
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                        const value = selection[edge] + (event.key === "ArrowLeft" ? -100 : 100);
+                                        setSelection({
+                                            ...selection,
+                                            [edge]:
+                                                edge === "startMs"
+                                                    ? Math.max(0, Math.min(selection.endMs - 100, value))
+                                                    : Math.min(duration, Math.max(selection.startMs + 100, value)),
+                                        });
+                                    }}
+                                />
+                            ))}
+                        </>
+                    )}
                     {editing &&
                         segments.slice(0, -1).map((segment, index) => (
                             <button
@@ -608,6 +702,86 @@ export default function DictationAudio({
                     </>
                 )}
             </div>
+            {editing && onEditAudio && (
+                <div className="dictation-audio-edit">
+                    <button
+                        type="button"
+                        className="btn btn-outline-primary"
+                        disabled={!peaks.length || duration < 100 || savingEdit}
+                        onClick={() => setSelection(selection ? undefined : { startMs: 0, endMs: duration })}
+                    >
+                        <i className="bi bi-scissors me-2" />
+                        {selection ? "Закрыть обрезку" : "Обрезать / вырезать аудио"}
+                    </button>
+                    {selection && (
+                        <>
+                            <p className="mb-0">
+                                Перетащите края выделения или задайте время в секундах. Текст оставшихся предложений
+                                сохранится — проверьте его после обрезки.
+                            </p>
+                            <div className="dictation-audio-edit-fields">
+                                {(["startMs", "endMs"] as const).map((edge) => (
+                                    <label key={edge}>
+                                        {edge === "startMs" ? "От, с" : "До, с"}
+                                        <input
+                                            type="number"
+                                            className="form-control"
+                                            min={0}
+                                            max={duration / 1000}
+                                            step={0.001}
+                                            value={selection[edge] / 1000}
+                                            onChange={(event) =>
+                                                setSelection({
+                                                    ...selection,
+                                                    [edge]: Math.round(Number(event.target.value) * 1000),
+                                                })
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-outline-secondary"
+                                            onClick={() => setSelection({ ...selection, [edge]: Math.round(position) })}
+                                        >
+                                            По курсору
+                                        </button>
+                                    </label>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary"
+                                    disabled={!validSelection || savingEdit}
+                                    onClick={() => void playFragment({ id: "selection", ...selection })}
+                                >
+                                    Прослушать выделение
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-danger"
+                                    disabled={
+                                        !validSelection ||
+                                        savingEdit ||
+                                        duration - (selection.endMs - selection.startMs) < 100
+                                    }
+                                    onClick={() => void applyEdit(false)}
+                                >
+                                    Вырезать выделенное
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-primary"
+                                    disabled={!validSelection || savingEdit}
+                                    onClick={() => void applyEdit(true)}
+                                >
+                                    Оставить только выделенное
+                                </button>
+                            </div>
+                            {!validSelection && (
+                                <div role="alert">Выберите диапазон внутри аудио длительностью от 0,1 с.</div>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
             {editing && (
                 <div className="dictation-shortcuts">
                     <span>

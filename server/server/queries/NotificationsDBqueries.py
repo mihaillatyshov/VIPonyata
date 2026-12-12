@@ -227,17 +227,23 @@ def get_quizlet_assignment_titles(assignment_ids: set[int]) -> dict[int, str]:
         return {assignment_id: title for assignment_id, title in rows}
 
 
-def _titles_sorted(subgroups_by_id: dict[int, Any], subgroup_ids: list[int]) -> list[str]:
-    subgroups = [subgroups_by_id[subgroup_id] for subgroup_id in subgroup_ids if subgroup_id in subgroups_by_id]
-    return [subgroup.title for subgroup in sorted(subgroups, key=lambda subgroup: (subgroup.sort, subgroup.id))]
-
-
 def get_quizlet_sessions_topic_titles(quizlet_sessions: Sequence[QuizletSession]) -> dict[int, list[str]]:
-    """Названия тем для сессий Quizlet: выбранные в сессии разделы, а если их нет — разделы задания."""
+    return {session_id: list(dict.fromkeys(topic["title"] for topic in topics))
+            for session_id, topics in get_quizlet_sessions_topics(quizlet_sessions).items()}
+
+
+def get_quizlet_sessions_topics(quizlet_sessions: Sequence[QuizletSession]) -> dict[int, list[dict[str, Any]]]:
+    """Темы для ссылок: выбранные в сессии разделы, а если их нет — разделы задания."""
     subgroup_ids = {subgroup_id for item in quizlet_sessions for subgroup_id in item.get_subgroup_ids()}
     user_subgroup_ids = {subgroup_id for item in quizlet_sessions for subgroup_id in item.get_user_subgroup_ids()}
 
-    result: dict[int, list[str]] = {}
+    result: dict[int, list[dict[str, Any]]] = {}
+
+    def topics_sorted(by_id, ids, student_id=None):
+        return [{"id": subgroup.id, "title": subgroup.title, "student_id": student_id}
+                for subgroup in sorted((by_id[topic_id] for topic_id in ids if topic_id in by_id),
+                                       key=lambda s: (s.sort, s.id))]
+
     with DBsession.begin() as session:
         subgroups_by_id = {
             subgroup.id: subgroup
@@ -251,9 +257,9 @@ def get_quizlet_sessions_topic_titles(quizlet_sessions: Sequence[QuizletSession]
 
         fallback_sessions: list[QuizletSession] = []
         for item in quizlet_sessions:
-            titles = _titles_sorted(subgroups_by_id, item.get_subgroup_ids())
-            titles.extend(_titles_sorted(user_subgroups_by_id, item.get_user_subgroup_ids()))
-            result[item.id] = list(dict.fromkeys(titles))
+            titles = topics_sorted(subgroups_by_id, item.get_subgroup_ids())
+            titles.extend(topics_sorted(user_subgroups_by_id, item.get_user_subgroup_ids(), item.user_id))
+            result[item.id] = titles
             if len(titles) == 0 and item.assignment_id is not None:
                 fallback_sessions.append(item)
 
@@ -261,13 +267,13 @@ def get_quizlet_sessions_topic_titles(quizlet_sessions: Sequence[QuizletSession]
             return result
 
         assignment_ids = {item.assignment_id for item in fallback_sessions}
-        assignment_titles: dict[int, list[str]] = {}
+        assignment_titles: dict[int, list[dict[str, Any]]] = {}
         for assignment_id, subgroup in session.execute(
                 select(QuizletAssignmentSubgroup.assignment_id, QuizletSubgroup)                                        #
                 .join(QuizletSubgroup, QuizletSubgroup.id == QuizletAssignmentSubgroup.subgroup_id)                     #
                 .where(QuizletAssignmentSubgroup.assignment_id.in_(assignment_ids))                                     #
                 .order_by(QuizletSubgroup.sort, QuizletSubgroup.id)).all():
-            assignment_titles.setdefault(assignment_id, []).append(subgroup.title)
+            assignment_titles.setdefault(assignment_id, []).append({"id": subgroup.id, "title": subgroup.title, "student_id": None})
 
         target_ids: dict[tuple[int, int], int] = {
             (assignment_id, student_id): target_id
@@ -278,22 +284,22 @@ def get_quizlet_sessions_topic_titles(quizlet_sessions: Sequence[QuizletSession]
                 .where(QuizletAssignmentTarget.student_id.in_({item.user_id
                                                                for item in fallback_sessions}))).all()
         }
-        target_titles: dict[int, list[str]] = {}
+        target_titles: dict[int, list[dict[str, Any]]] = {}
         if len(target_ids) > 0:
             for target_id, subgroup in session.execute(
                     select(QuizletAssignmentTargetSubgroup.target_id, UserQuizletSubgroup)                              #
                     .join(UserQuizletSubgroup, UserQuizletSubgroup.id == QuizletAssignmentTargetSubgroup.subgroup_id)   #
                     .where(QuizletAssignmentTargetSubgroup.target_id.in_(set(target_ids.values())))                     #
                     .order_by(UserQuizletSubgroup.sort, UserQuizletSubgroup.id)).all():
-                target_titles.setdefault(target_id, []).append(subgroup.title)
+                target_titles.setdefault(target_id, []).append({"id": subgroup.id, "title": subgroup.title})
 
         for item in fallback_sessions:
             fallback_assignment_id = item.assignment_id or 0
             titles = list(assignment_titles.get(fallback_assignment_id, []))
             target_id = target_ids.get((fallback_assignment_id, item.user_id))
             if target_id is not None:
-                titles.extend(target_titles.get(target_id, []))
-            result[item.id] = list(dict.fromkeys(titles))
+                titles.extend({**topic, "student_id": item.user_id} for topic in target_titles.get(target_id, []))
+            result[item.id] = titles
 
     return result
 

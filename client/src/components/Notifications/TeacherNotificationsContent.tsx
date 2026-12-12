@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { formatDuration } from "components/Quizlet/quizletUtils";
+import { teacherQuizletPaths } from "components/Quizlet/Teacher/useTeacherQuizletView";
 import TeacherQuizletResultsModal from "components/Quizlet/TeacherQuizletResultsModal";
 import { TTeacherNotification, TTeacherNotificationWithActivity } from "models/TNotification";
 
@@ -294,6 +295,18 @@ const ItemContent = ({ item, closeModal, onShowMistakes }: ItemContentProps) => 
             studentLabel={`${activityItem.user.nickname} (${activityItem.user.name})`}
             metrics={getNotificationMetrics(activityItem)}
             onOpen={isClickable ? handleClick : undefined}
+            dictionaryLinks={
+                isQuizletNotification(activityItem)
+                    ? activityItem.activity_try.dictionaries?.map((dictionary) => ({
+                          title: dictionary.title,
+                          to:
+                              dictionary.student_id !== null
+                                  ? teacherQuizletPaths.studentTopic(dictionary.student_id, dictionary.id)
+                                  : teacherQuizletPaths.topic(dictionary.id),
+                      }))
+                    : undefined
+            }
+            onDictionaryOpen={closeModal}
         />
     );
 };

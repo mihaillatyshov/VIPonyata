@@ -33,7 +33,7 @@ const TABS: Array<{ key: TabKey; label: string; path: string }> = [
 ];
 
 const parseTasksRoute = (pathname: string) => {
-    const bankLessonMatch = pathname.match(/^\/tasks\/bank\/lessons\/(\d+|unsorted)$/);
+    const bankLessonMatch = pathname.match(/^\/tasks\/bank\/lessons\/(-?\d+|unsorted)$/);
 
     return {
         activeTab: (pathname.startsWith("/tasks/bank")
@@ -160,19 +160,32 @@ const TeacherTasksManager = () => {
     };
 
     return (
-        <div className="container pb-5" style={{ maxWidth: "1120px" }}>
-            <PageTitle title="タスク" />
-            <div className="d-flex flex-wrap gap-2 mb-3">
-                {TABS.map((tab) => (
-                    <button
-                        key={tab.key}
-                        type="button"
-                        className={`btn ${activeTab === tab.key ? "btn-primary" : "btn-outline-secondary"}`}
-                        onClick={() => navigate(tab.path)}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
+        <div
+            className="container pb-5"
+            style={{
+                maxWidth:
+                    activeTab === "bank" && bankLessonId !== undefined
+                        ? "1760px"
+                        : activeTab === "assign" && !isFinalizeRoute
+                          ? "1440px"
+                          : "1120px",
+            }}
+        >
+            <div className="tasks-page-heading">
+                <PageTitle title="タスク" urlBack={isFinalizeRoute ? "/tasks" : undefined} />
+                <nav className="d-flex flex-wrap justify-content-center gap-2" aria-label="Разделы Tasks">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            className={`btn ${activeTab === tab.key ? "btn-primary" : "btn-outline-secondary"}`}
+                            aria-current={activeTab === tab.key ? "page" : undefined}
+                            onClick={() => navigate(tab.path)}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </nav>
             </div>
 
             {errorMessage ? <div className="alert alert-warning">{errorMessage}</div> : null}
@@ -201,6 +214,13 @@ const TeacherTasksManager = () => {
 
             {activeTab === "bank" ? (
                 <TaskBankSection
+                    key={location.pathname}
+                    category={
+                        location.pathname === "/tasks/bank/standalone" ||
+                        (bankLessonId !== undefined && bankLessonId !== null && bankLessonId < -1)
+                            ? "standalone"
+                            : "assessment"
+                    }
                     lessons={options.lessons}
                     bank={bank}
                     currentLessonId={bankLessonId}

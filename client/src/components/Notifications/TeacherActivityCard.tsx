@@ -1,4 +1,5 @@
 import type { KeyboardEventHandler } from "react";
+import { Link } from "react-router-dom";
 
 import { QuizletTag } from "components/Quizlet/shared/QuizletModeTags";
 
@@ -17,6 +18,8 @@ interface TeacherActivityCardProps {
     details?: { iconClass: string; text: string } | null;
     metrics: TeacherActivityMetric[];
     onOpen?: () => void;
+    dictionaryLinks?: { title: string; to: string }[];
+    onDictionaryOpen?: () => void;
 }
 
 const TeacherActivityCard = ({
@@ -28,11 +31,13 @@ const TeacherActivityCard = ({
     details,
     metrics,
     onOpen,
+    dictionaryLinks = [],
+    onDictionaryOpen,
 }: TeacherActivityCardProps) => {
     const isClickable = onOpen !== undefined;
 
     const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (event) => {
-        if (!isClickable) {
+        if (!isClickable || event.target !== event.currentTarget) {
             return;
         }
 
@@ -45,7 +50,9 @@ const TeacherActivityCard = ({
     return (
         <div
             className={`notification__item notification__item--teacher ${typeMeta.toneClass} ${isClickable ? "clickable" : ""}`}
-            onClick={onOpen}
+            onClick={(event) => {
+                if (!(event.target as HTMLElement).closest("a")) onOpen?.();
+            }}
             onKeyDown={handleKeyDown}
             role={isClickable ? "button" : undefined}
             tabIndex={isClickable ? 0 : undefined}
@@ -86,6 +93,20 @@ const TeacherActivityCard = ({
                                 <span>{details.text}</span>
                             </div>
                         ) : null}
+                        {dictionaryLinks.length > 0 && (
+                            <div className="notification__item-dictionaries">
+                                {dictionaryLinks.map((link) => (
+                                    <Link
+                                        key={link.to}
+                                        to={link.to}
+                                        className="notification__item-dictionary-link"
+                                        onClick={onDictionaryOpen}
+                                    >
+                                        {link.title}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 

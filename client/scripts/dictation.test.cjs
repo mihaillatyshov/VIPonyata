@@ -38,7 +38,12 @@ function harness({ completed = false, preview = false, reject = false, teacher =
     vm.runInNewContext(ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
     }).outputText, {
-        exports,
+        exports, FormData, Blob, structuredClone,
+        fetch: async (url, options) => {
+            requests.push({ url, options });
+            if (reject) throw new Error("offline");
+            return { ok: true, json: async () => ({ filename: "/edited.wav" }) };
+        },
         require(name) {
             if (name === "react") return hooks;
             if (name === "libs/TextareaAutosize") return { TextareaAutosize: "textarea" };
@@ -46,6 +51,13 @@ function harness({ completed = false, preview = false, reject = false, teacher =
             if (name === "react/jsx-runtime") return require(name);
             if (name === "react-router-dom") return { useParams: () => ({ assignmentId: "42" }) };
             if (name.includes("dictationUtils")) return { dictationTime: String };
+            if (name.includes("dictationAudioEdit")) {
+                const editExports = {};
+                vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Activities/Assessment/dictationAudioEdit.ts"), "utf8"), {
+                    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+                }).outputText, { exports: editExports });
+                return editExports;
+            }
             if (name.includes("dictationScript")) {
                 const scriptExports = {};
                 vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Activities/Assessment/dictationScript.ts"), "utf8"), {
@@ -200,6 +212,29 @@ test("teacher row play immediately plays its segment through the existing player
     assert.deepEqual(played, [h.data().segments[1]]);
     assert.equal(nodes(h.render(), node => node.props?.url === "/audio.mp3").length, 1);
     assert.equal(JSON.stringify(h.render()).includes("Прослушивание фрагмента"), false);
+});
+
+test("teacher saves edited audio with remapped sentences and undo restores the original file and scripts", async () => {
+    const h = harness({ teacher: true });
+    const original = JSON.stringify(h.data());
+    const player = nodes(h.render(), node => node.props?.onEditAudio)[0];
+    await player.props.onEditAudio(new Blob(["wav"], { type: "audio/wav" }), 500, 1500, true);
+    assert.equal(h.requests[0].url, "/api/upload/audio");
+    assert.equal(h.requests[0].options.body.get("file").name, "dictation.wav");
+    assert.equal(h.data().url, "/edited.wav");
+    assert.equal(h.data().segments[0].endMs, 500);
+    assert.equal(h.data().segments[1].startMs, 500);
+    assert.equal(h.data().meta_scripts.b, "script b");
+    button(h.render(), "Отменить изменение разметки").props.onClick();
+    assert.equal(JSON.stringify(h.data()), original);
+});
+
+test("failed edited-audio upload preserves the original exercise", async () => {
+    const h = harness({ teacher: true, reject: true });
+    const original = JSON.stringify(h.data());
+    await nodes(h.render(), node => node.props?.onEditAudio)[0].props.onEditAudio(new Blob(["wav"]), 0, 1000, true);
+    assert.equal(JSON.stringify(h.data()), original);
+    assert.ok(nodes(h.render(), node => node.props?.role === "alert").length);
 });
 
 test("teacher uses a single annotated editor without a separate reading preview", () => {

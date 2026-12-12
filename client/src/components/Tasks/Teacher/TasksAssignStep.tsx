@@ -1,4 +1,5 @@
-import { Dispatch, useMemo } from "react";
+import { Dispatch, useMemo, useState } from "react";
+import { Modal } from "react-bootstrap";
 
 import { TTasksOptions } from "api/tasks";
 import { AssessmentTaskPreviewContent } from "components/Activities/Assessment/AssessmentTaskPreview";
@@ -8,25 +9,26 @@ import { TTaskBankItem } from "models/TTasks";
 import { AssignmentWizardAction, AssignmentWizardState } from "./assignmentWizard";
 import { groupTaskBankItemsByBlock } from "./tasksUtils";
 
+import "./TasksAssignStep.css";
+
 interface TasksAssignStepProps {
     options: TTasksOptions;
     bankItems: TTaskBankItem[];
     wizard: AssignmentWizardState;
     dispatch: Dispatch<AssignmentWizardAction>;
-    /** Задания выбранных уроков (выбор и предпросмотр ограничены ими). */
     availableTasks: TTaskBankItem[];
     selectedTaskIds: number[];
     onConfirm: () => void;
 }
 
-const CompletionMark = ({ item }: { item: TTaskBankItem }) =>
-    item.completion_count && item.completion_count > 0 ? (
-        <span className="text-info">✓ {item.completion_count}</span>
-    ) : (
-        <span className="text-secondary">✕</span>
-    );
+const Icon = ({ name }: { name: string }) => <i className={`bi bi-${name}`} aria-hidden="true" />;
+const TaskType = ({ item }: { item: TTaskBankItem }) => (
+    <span className="assembly-task-type">
+        <Icon name={item.task.name === "audio" ? "headphones" : "check2-square"} />
+        {assessmentTaskRusNameAliases[item.task.name]}
+    </span>
+);
 
-/** Шаг 1 назначения: название, ученик, уроки, выбор заданий и предпросмотр. */
 const TasksAssignStep = ({
     options,
     bankItems,
@@ -36,204 +38,260 @@ const TasksAssignStep = ({
     selectedTaskIds,
     onConfirm,
 }: TasksAssignStepProps) => {
+    const [lessonSearch, setLessonSearch] = useState("");
+    const [expandedPreview, setExpandedPreview] = useState(false);
+    const filteredLessons = options.lessons.filter((lesson) =>
+        lesson.name.toLocaleLowerCase().includes(lessonSearch.trim().toLocaleLowerCase()),
+    );
     const previewTask = availableTasks.find((item) => item.id === wizard.previewTaskId) ?? availableTasks[0] ?? null;
-
-    // Задания выбранных уроков, сгруппированные по уроку (в порядке банка).
-    const tasksByLesson = useMemo(() => {
-        const lessonMap = new Map<number | null, TTaskBankItem[]>();
+    const selectedTasks = availableTasks.filter((item) => selectedTaskIds.includes(item.id));
+    const lessonCounts = useMemo(() => {
+        const counts = new Map<number, number>();
         bankItems.forEach((item) => {
-            if (!wizard.lessonIds.includes(item.lesson_id ?? -1)) {
-                return;
-            }
-            const list = lessonMap.get(item.lesson_id ?? null) ?? [];
-            list.push(item);
-            lessonMap.set(item.lesson_id ?? null, list);
+            const id = item.lesson_id ?? -1;
+            counts.set(id, (counts.get(id) ?? 0) + 1);
         });
-        return [...lessonMap.entries()];
-    }, [bankItems, wizard.lessonIds]);
+        return counts;
+    }, [bankItems]);
+    const tasksByLesson = useMemo(() => {
+        const lessons = new Map<number, TTaskBankItem[]>();
+        availableTasks.forEach((item) => {
+            const id = item.lesson_id ?? -1;
+            const items = lessons.get(id) ?? [];
+            items.push(item);
+            lessons.set(id, items);
+        });
+        return [...lessons.entries()];
+    }, [availableTasks]);
+    const previewButton = (item: TTaskBankItem) => (
+        <button
+            type="button"
+            className="assembly-icon-button"
+            aria-label={`Предпросмотр: ${item.title}`}
+            onClick={() => dispatch({ type: "setPreview", taskId: item.id })}
+        >
+            <Icon name="eye" />
+        </button>
+    );
 
     return (
-        <div className="row g-4">
-            <div className="col-12">
-                <div className="row g-4">
-                    <div className="col-12 col-xl-5">
-                        <div className="card tasks-card h-100">
-                            <div className="card-body d-flex flex-column gap-3">
-                                <div>
-                                    <label className="form-label">Название задания</label>
-                                    <input
-                                        className="form-control"
-                                        value={wizard.title}
-                                        onChange={(event) => dispatch({ type: "setTitle", title: event.target.value })}
-                                        placeholder="Например: Домашнее задание 7"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="form-label">Ученик</label>
-                                    <div className="tasks-scroll-list border rounded p-2">
-                                        {options.students.map((student) => (
-                                            <label key={student.id} className="d-flex align-items-center gap-2 py-1">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={wizard.studentId === student.id}
-                                                    onChange={() =>
-                                                        dispatch({ type: "toggleStudent", studentId: student.id })
-                                                    }
-                                                />
-                                                <span>
-                                                    {student.nickname} ({student.name})
-                                                </span>
-                                            </label>
+        <div className="task-assembly">
+            <header className="assembly-header">
+                <span className="assembly-logo">
+                    <Icon name="layers" />
+                </span>
+                <div>
+                    <h2>Сборка упражнения</h2>
+                    <p>Выберите задания из нескольких уроков</p>
+                </div>
+                <span className="assembly-draft">
+                    <Icon name="pencil" /> Черновик
+                </span>
+            </header>
+            <section className="assembly-settings">
+                <h3 className="assembly-settings-title">
+                    Название и ученики
+                    {wizard.studentId !== null ? (
+                        <span className="assembly-count">
+                            {options.students.find((student) => student.id === wizard.studentId)?.nickname}
+                        </span>
+                    ) : null}
+                </h3>
+                <div className="assembly-settings-content">
+                    <input
+                        className="form-control"
+                        aria-label="Название задания"
+                        value={wizard.title}
+                        placeholder="Например: Повторение слов N4"
+                        onChange={(event) => dispatch({ type: "setTitle", title: event.target.value })}
+                    />
+                    <div className="assembly-students" role="group" aria-label="Ученики">
+                        {options.students.map((student) => (
+                            <label key={student.id} className={wizard.studentId === student.id ? "is-selected" : ""}>
+                                <input
+                                    type="checkbox"
+                                    checked={wizard.studentId === student.id}
+                                    onChange={() => dispatch({ type: "toggleStudent", studentId: student.id })}
+                                />
+                                {student.nickname} ({student.name})
+                            </label>
+                        ))}
+                    </div>
+                </div>
+            </section>
+            <div className="assembly-columns">
+                <section className="assembly-panel assembly-lessons">
+                    <h3>
+                        <Icon name="book" /> 1. Уроки
+                    </h3>
+                    <div className="assembly-search">
+                        <Icon name="search" />
+                        <input
+                            type="search"
+                            placeholder="Поиск урока"
+                            aria-label="Поиск уроков"
+                            value={lessonSearch}
+                            onChange={(event) => setLessonSearch(event.target.value)}
+                        />
+                    </div>
+                    <div className="assembly-lesson-list">
+                        {filteredLessons.map((lesson) => (
+                            <label
+                                key={lesson.id}
+                                className={wizard.lessonIds.includes(lesson.id) ? "is-selected" : ""}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={wizard.lessonIds.includes(lesson.id)}
+                                    onChange={() => dispatch({ type: "toggleLesson", lessonId: lesson.id })}
+                                />
+                                <span>{lesson.name}</span>
+                                <span className="assembly-count">{lessonCounts.get(lesson.id) ?? 0}</span>
+                            </label>
+                        ))}
+                        {filteredLessons.length === 0 ? <p className="assembly-empty">Уроки не найдены.</p> : null}
+                    </div>
+                </section>
+                <section className="assembly-panel assembly-exercises">
+                    <div className="assembly-panel-heading">
+                        <h3>
+                            <Icon name="list-ul" /> 2. Задания
+                        </h3>
+                        <span className="assembly-count">Выбрано: {selectedTasks.length}</span>
+                    </div>
+                    <div className="assembly-exercise-list">
+                        {tasksByLesson.map(([lessonId, items]) => (
+                            <details className="assembly-lesson-group" key={lessonId} open>
+                                <summary>
+                                    <Icon name="folder" />
+                                    <strong>
+                                        {options.lessons.find((lesson) => lesson.id === lessonId)?.name ?? "Без урока"}
+                                    </strong>
+                                    <span>{items.length} зад.</span>
+                                    <Icon name="chevron-up" />
+                                </summary>
+                                {groupTaskBankItemsByBlock(items).map((group) => (
+                                    <div key={group.key} className="assembly-block">
+                                        {group.title !== "Без блока" ? (
+                                            <div className="assembly-block-title">{group.title}</div>
+                                        ) : null}
+                                        {group.items.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className={`assembly-task ${selectedTaskIds.includes(item.id) ? "is-selected" : ""}`}
+                                            >
+                                                <label className="assembly-task-label">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedTaskIds.includes(item.id)}
+                                                        onChange={() =>
+                                                            dispatch({ type: "toggleTask", taskId: item.id })
+                                                        }
+                                                    />
+                                                    <span className="assembly-task-copy">
+                                                        <strong>{item.title}</strong>
+                                                        <TaskType item={item} />
+                                                        {wizard.studentId !== null &&
+                                                        (item.completion_count ?? 0) > 0 ? (
+                                                            <span className="assembly-completion">
+                                                                Выполнено: {item.completion_count}
+                                                            </span>
+                                                        ) : null}
+                                                    </span>
+                                                </label>
+                                                {previewButton(item)}
+                                            </div>
                                         ))}
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="col-12 col-xl-7">
-                        <div className="card tasks-card h-100">
-                            <div className="card-body d-flex flex-column gap-3">
-                                <div className="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                                    <div>
-                                        <h5 className="mb-1">Уроки</h5>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="btn btn-primary"
-                                        onClick={onConfirm}
-                                        disabled={selectedTaskIds.length === 0 || wizard.studentId === null}
-                                    >
-                                        Подтвердить
-                                    </button>
-                                </div>
-                                <div className="tasks-scroll-list border rounded p-2">
-                                    {options.lessons.map((lesson) => (
-                                        <label key={lesson.id} className="d-flex align-items-center gap-2 py-1">
-                                            <input
-                                                type="checkbox"
-                                                checked={wizard.lessonIds.includes(lesson.id)}
-                                                onChange={() => dispatch({ type: "toggleLesson", lessonId: lesson.id })}
-                                            />
-                                            <span>{lesson.name}</span>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div className="col-12 col-xl-6">
-                <div className="card tasks-card h-100">
-                    <div className="card-body d-flex flex-column gap-3">
-                        <div className="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                            <div>
-                                <h5 className="mb-1">Задания из выбранных уроков</h5>
-                            </div>
-                        </div>
-                        {wizard.lessonIds.length === 0 ? (
-                            <div className="text-muted">Сначала выберите один или несколько уроков сверху.</div>
-                        ) : availableTasks.length === 0 ? (
-                            <div className="text-muted">В выбранных уроках пока нет заданий.</div>
-                        ) : (
-                            <div className="d-flex flex-column gap-3">
-                                {tasksByLesson.map(([lessonId, items]) => (
-                                    <div key={lessonId ?? "unsorted"}>
-                                        <div className="tasks-group-title">
-                                            {options.lessons.find((item) => item.id === lessonId)?.name ??
-                                                "Нерассортированное"}
-                                        </div>
-                                        <div className="d-flex flex-column gap-3">
-                                            {groupTaskBankItemsByBlock(items).map((group) => (
-                                                <div key={group.key}>
-                                                    <div className="small fw-semibold text-secondary mb-2">
-                                                        {group.title}
-                                                    </div>
-                                                    <div className="d-flex flex-column gap-2">
-                                                        {group.items.map((item) => (
-                                                            <button
-                                                                type="button"
-                                                                key={item.id}
-                                                                className={`tasks-bank-item tasks-assign-task-card border rounded p-3 text-start ${previewTask?.id === item.id ? "tasks-assign-task-card--active" : ""}`}
-                                                                onClick={() =>
-                                                                    dispatch({ type: "setPreview", taskId: item.id })
-                                                                }
-                                                            >
-                                                                <div className="d-flex justify-content-between align-items-start gap-3">
-                                                                    <div className="d-flex gap-2 align-items-start">
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={selectedTaskIds.includes(item.id)}
-                                                                            onChange={(event) => {
-                                                                                event.stopPropagation();
-                                                                                dispatch({
-                                                                                    type: "toggleTask",
-                                                                                    taskId: item.id,
-                                                                                });
-                                                                            }}
-                                                                        />
-                                                                        <div>
-                                                                            <div className="fw-semibold">
-                                                                                {item.title}
-                                                                            </div>
-                                                                            <div className="small text-muted">
-                                                                                {
-                                                                                    assessmentTaskRusNameAliases[
-                                                                                        item.task.name
-                                                                                    ]
-                                                                                }
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div className="small text-nowrap">
-                                                                        {wizard.studentId === null ? null : (
-                                                                            <CompletionMark item={item} />
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
                                 ))}
-                            </div>
-                        )}
+                            </details>
+                        ))}
+                        {availableTasks.length === 0 ? (
+                            <p className="assembly-empty">
+                                {wizard.lessonIds.length === 0
+                                    ? "Выберите уроки слева, чтобы увидеть задания."
+                                    : "В выбранных уроках пока нет заданий."}
+                            </p>
+                        ) : null}
                     </div>
-                </div>
-            </div>
-            <div className="col-12 col-xl-6">
-                <div className="card tasks-card">
-                    <div className="card-body">
-                        <div className="d-flex justify-content-between align-items-center mb-3">
-                            <h5 className="mb-0">Предпросмотр</h5>
+                </section>
+                <section className="assembly-panel assembly-result">
+                    <div className="assembly-panel-heading">
+                        <h3>
+                            <Icon name="layers" /> 3. Сборка
+                        </h3>
+                        <span className="assembly-total">Заданий: {selectedTasks.length}</span>
+                    </div>
+                    <div className="assembly-selected-list">
+                        {selectedTasks.map((item, index) => (
+                            <div
+                                key={item.id}
+                                className={`assembly-task assembly-selected-task ${previewTask?.id === item.id ? "is-active" : ""}`}
+                            >
+                                <span className="assembly-number">{index + 1}</span>
+                                <span className="assembly-task-copy">
+                                    <strong>{item.title}</strong>
+                                    <TaskType item={item} />
+                                </span>
+                                {previewButton(item)}
+                                <button
+                                    type="button"
+                                    className="assembly-icon-button assembly-remove"
+                                    aria-label={`Убрать: ${item.title}`}
+                                    onClick={() => dispatch({ type: "toggleTask", taskId: item.id })}
+                                >
+                                    <Icon name="trash" />
+                                </button>
+                            </div>
+                        ))}
+                        {selectedTasks.length === 0 ? (
+                            <p className="assembly-empty">Отметьте задания, которые войдут в упражнение.</p>
+                        ) : null}
+                    </div>
+                    <section className="assembly-preview">
+                        <div className="assembly-preview-heading">
+                            <h4>
+                                <Icon name="eye" /> Предпросмотр
+                            </h4>
+                            <button
+                                type="button"
+                                className="assembly-icon-button"
+                                aria-label="Развернуть предпросмотр"
+                                disabled={previewTask === null}
+                                onClick={() => setExpandedPreview(true)}
+                            >
+                                <Icon name="arrows-angle-expand" />
+                            </button>
                         </div>
-                        {previewTask === null ? (
-                            <div className="text-muted">
-                                Выберите задание слева, чтобы увидеть его содержание и ответы.
-                            </div>
-                        ) : (
-                            <div className="d-flex flex-column gap-3">
-                                <div>
-                                    <div className="small text-muted mb-1">
-                                        {options.lessons.find((lesson) => lesson.id === previewTask.lesson_id)?.name ??
-                                            "Без урока"}
-                                    </div>
-                                    <h5 className="mb-1">{previewTask.title}</h5>
-                                    <div className="small text-muted">
-                                        {assessmentTaskRusNameAliases[previewTask.task.name]}
-                                    </div>
-                                </div>
-                                <div className="tasks-preview-surface">
-                                    <AssessmentTaskPreviewContent task={previewTask.task} />
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+                        <div className="assembly-preview-content">
+                            {previewTask ? (
+                                <AssessmentTaskPreviewContent key={previewTask.id} task={previewTask.task} />
+                            ) : (
+                                <p className="assembly-empty">Нажмите на значок глаза рядом с заданием.</p>
+                            )}
+                        </div>
+                    </section>
+                    <button
+                        type="button"
+                        className="assembly-submit"
+                        onClick={onConfirm}
+                        disabled={selectedTasks.length === 0 || wizard.studentId === null}
+                    >
+                        <Icon name="layers" /> Собрать упражнение
+                    </button>
+                    {wizard.studentId === null ? (
+                        <span className="assembly-submit-hint">Выберите ученика в настройках выше</span>
+                    ) : null}
+                </section>
             </div>
+            <Modal show={expandedPreview} onHide={() => setExpandedPreview(false)} size="lg" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>{previewTask?.title ?? "Предпросмотр"}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {expandedPreview && previewTask ? <AssessmentTaskPreviewContent task={previewTask.task} /> : null}
+                </Modal.Body>
+            </Modal>
         </div>
     );
 };

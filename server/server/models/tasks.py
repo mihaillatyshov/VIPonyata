@@ -1,9 +1,23 @@
 import json
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from server.models.assessment import BaseModelTaskReq
 from server.models.utils import StrExtraSpaceRemove
+
+
+class TaskBankLessonReq(BaseModel):
+    name: StrExtraSpaceRemove = Field(min_length=1, max_length=256)
+
+    @model_validator(mode="after")
+    def validate_name(self) -> "TaskBankLessonReq":
+        if not self.name:
+            raise ValueError("Lesson name is required")
+        return self
+
+
+class TaskBankLessonImageReq(BaseModel):
+    img: str = Field(min_length=1, max_length=1024, pattern=r"^/uploads/img/[^?#]+\.webp$")
 
 
 class TaskBankItemCreateReq(BaseModel):

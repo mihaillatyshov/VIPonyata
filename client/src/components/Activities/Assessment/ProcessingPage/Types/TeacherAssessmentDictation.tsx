@@ -8,6 +8,7 @@ import { TTeacherAssessmentDictation } from "models/Activity/Items/TAssessmentIt
 import { AudioState } from "models/Audio";
 
 import DictationAudio, { DictationAudioControls } from "../../DictationAudio";
+import { editDictationTimeline } from "../../dictationAudioEdit";
 import { dictationBaseText, dictationScriptParts, sliceDictationScript } from "../../dictationScript";
 import DictationScriptEditor from "../../DictationScriptEditor";
 import { dictationTime } from "../../dictationUtils";
@@ -24,6 +25,7 @@ export default function TeacherAssessmentDictation({
     );
     const audioControls = useRef<DictationAudioControls | null>(null);
     const [error, setError] = useState("");
+    const [editingAudio, setEditingAudio] = useState(false);
     const [readingId, setReadingId] = useState<string>();
     const [activeId, setActiveId] = useState<string>();
     const latest = useRef(data);
@@ -155,7 +157,7 @@ export default function TeacherAssessmentDictation({
         fields.current[next.id]?.current?.focus();
     };
     return (
-        <div>
+        <fieldset disabled={editingAudio} className="dictation-teacher-editor">
             <div className={data.url ? "dictation-upload-loaded" : "mb-3"}>
                 <InputAudio
                     htmlId={`dictation_${taskUUID}`}
@@ -185,6 +187,31 @@ export default function TeacherAssessmentDictation({
                         fileName={data.audioName}
                         uploadInputId={`dictation_${taskUUID}_audio`}
                         editing
+                        onEditAudio={async (blob, startMs, endMs, keep) => {
+                            const original = latest.current;
+                            setEditingAudio(true);
+                            setError("");
+                            try {
+                                const body = new FormData();
+                                body.append("file", blob, "dictation.wav");
+                                const response = await fetch("/api/upload/audio", { method: "POST", body });
+                                const result = await response.json();
+                                if (!response.ok || !result.filename) throw new Error("upload");
+                                if (latest.current !== original) throw new Error("changed");
+                                const next = {
+                                    ...original,
+                                    ...editDictationTimeline(original, startMs, endMs, keep),
+                                    url: result.filename,
+                                    audioName: (original.audioName || "Аудиофайл").replace(/\.[^.]+$/, "") + ".wav",
+                                };
+                                update(next);
+                                setAudio({ loadStatus: LoadStatus.DONE, url: next.url });
+                            } catch {
+                                setError("Не удалось сохранить обработанное аудио. Попробуйте ещё раз.");
+                            } finally {
+                                setEditingAudio(false);
+                            }
+                        }}
                         segments={data.segments}
                         onDuration={(duration) => {
                             if (latest.current.segments.length === 0) {
@@ -300,11 +327,16 @@ export default function TeacherAssessmentDictation({
                     Отменить изменение разметки
                 </button>
             )}
+            {editingAudio && (
+                <div role="status" className="mt-2">
+                    Сохраняю аудио…
+                </div>
+            )}
             {error && (
                 <div className="text-danger mt-2" role="alert">
                     {error}
                 </div>
             )}
-        </div>
+        </fieldset>
     );
 }

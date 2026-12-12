@@ -14,6 +14,7 @@ type TNotificationAssessmentType = Pick<TAssessmentTry, "id" | "base_id" | "star
 type TNotificationLexisType = Pick<TLexisTry, "id" | "start_datetime" | "end_datetime">;
 
 type TNotificationQuizletType = TNotificationAssessmentType & {
+    dictionaries?: { id: number; title: string; student_id: number | null }[];
     session_id?: number;
     correct_answers: number;
     skipped_words: number;

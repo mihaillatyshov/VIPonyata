@@ -1,3 +1,12 @@
+.tasks-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
 .tasks-card {
     border: 1px solid rgba(15, 23, 42, 0.08);
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
@@ -414,6 +423,34 @@
 
 .tasks-lesson-card__thumb-wrap {
     flex: 0 0 auto;
+}
+
+.tasks-lesson-card__thumb-button {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+}
+
+.tasks-lesson-card__thumb-button:focus-visible {
+    outline: 2px solid #8b9bff;
+    outline-offset: 3px;
+}
+
+.tasks-lesson-card__thumb-button:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px rgba(139, 155, 255, 0.3);
+}
+
+.tasks-lesson-card__upload-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: rgba(255, 255, 255, 0.8);
+    color: #64748b;
 }
 
 .tasks-lesson-card__thumb {

@@ -1,8 +1,17 @@
 // A transient browser-only playback buffer. The uploaded audio and saved time ranges stay unchanged.
 export function createDictationClip(buffer: AudioBuffer, startMs: number, endMs: number): Blob {
-    const first = Math.max(0, Math.round((startMs * buffer.sampleRate) / 1000));
-    const last = Math.min(buffer.length, Math.round((endMs * buffer.sampleRate) / 1000));
-    const frames = Math.max(0, last - first);
+    return createDictationAudio(buffer, [{ startMs, endMs }]);
+}
+
+// Concatenate retained ranges into a WAV that can be saved as the exercise audio.
+export function createDictationAudio(buffer: AudioBuffer, ranges: { startMs: number; endMs: number }[]): Blob {
+    const spans = ranges
+        .map(({ startMs, endMs }) => ({
+            first: Math.max(0, Math.min(buffer.length, Math.round((startMs * buffer.sampleRate) / 1000))),
+            last: Math.max(0, Math.min(buffer.length, Math.round((endMs * buffer.sampleRate) / 1000))),
+        }))
+        .filter(({ first, last }) => last > first);
+    const frames = spans.reduce((total, { first, last }) => total + last - first, 0);
     const channels = buffer.numberOfChannels;
     const bytes = new ArrayBuffer(44 + frames * channels * 2);
     const view = new DataView(bytes);
@@ -24,12 +33,13 @@ export function createDictationClip(buffer: AudioBuffer, startMs: number, endMs:
     view.setUint32(40, frames * channels * 2, true);
     const samples = Array.from({ length: channels }, (_, channel) => buffer.getChannelData(channel));
     let offset = 44;
-    for (let frame = first; frame < last; frame++) {
-        for (const channel of samples) {
-            const value = Math.max(-1, Math.min(1, channel[frame]));
-            view.setInt16(offset, Math.round(value * (value < 0 ? 32768 : 32767)), true);
-            offset += 2;
+    for (const { first, last } of spans)
+        for (let frame = first; frame < last; frame++) {
+            for (const channel of samples) {
+                const value = Math.max(-1, Math.min(1, channel[frame]));
+                view.setInt16(offset, Math.round(value * (value < 0 ? 32768 : 32767)), true);
+                offset += 2;
+            }
         }
-    }
     return new Blob([bytes], { type: "audio/wav" });
 }

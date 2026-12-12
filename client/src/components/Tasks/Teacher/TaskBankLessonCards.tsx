@@ -1,28 +1,80 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getTaskLessonRoute, TaskLessonCardItem } from "./tasksUtils";
 
-const LessonThumb = ({ img }: { img?: string | null }) => (
-    <div className="tasks-lesson-card__thumb-wrap">
-        {img ? (
-            <img className="tasks-lesson-card__thumb" src={img} alt="" />
-        ) : (
-            <div className="tasks-lesson-card__thumb tasks-lesson-card__thumb--placeholder">
-                <i className="bi bi-image" />
-            </div>
-        )}
-    </div>
-);
+interface LessonThumbProps {
+    img?: string | null;
+    title: string;
+    isUploading?: boolean;
+    uploadDisabled?: boolean;
+    onUpload?: (file: File) => Promise<void>;
+    onOpen?: () => void;
+}
+
+const LessonThumb = ({ img, title, isUploading, uploadDisabled, onUpload, onOpen }: LessonThumbProps) => {
+    const fileInput = useRef<HTMLInputElement>(null);
+    return (
+        <div className="tasks-lesson-card__thumb-wrap">
+            <button
+                type="button"
+                className="tasks-lesson-card__thumb-button"
+                aria-label={
+                    onUpload ? `${img ? "Заменить" : "Загрузить"} картинку урока «${title}»` : `Открыть урок «${title}»`
+                }
+                title={onUpload ? "Нажмите, чтобы загрузить картинку" : title}
+                disabled={isUploading || (onUpload !== undefined && uploadDisabled)}
+                aria-busy={isUploading}
+                onClick={() => (onUpload ? fileInput.current?.click() : onOpen?.())}
+            >
+                {img ? (
+                    <img className="tasks-lesson-card__thumb" src={img} alt="" />
+                ) : (
+                    <span className="tasks-lesson-card__thumb tasks-lesson-card__thumb--placeholder">
+                        <i className="bi bi-image" aria-hidden="true" />
+                    </span>
+                )}
+                {isUploading ? (
+                    <span className="tasks-lesson-card__upload-overlay" role="status" aria-label="Загружаем картинку">
+                        <span className="spinner-border spinner-border-sm" />
+                    </span>
+                ) : null}
+            </button>
+            {onUpload ? (
+                <input
+                    ref={fileInput}
+                    type="file"
+                    className="d-none"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label={`Файл картинки урока «${title}»`}
+                    disabled={uploadDisabled}
+                    onChange={async (event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) await onUpload(file);
+                    }}
+                />
+            ) : null}
+        </div>
+    );
+};
 
 interface TaskBankLessonCardsProps {
     lessonCards: TaskLessonCardItem[];
     processingLessonId: number | null;
     onSetLessonHidden: (lessonId: number, hidden: boolean) => Promise<boolean>;
+    uploadingLessonId?: number | null;
+    onUploadLessonImage?: (lessonId: number, file: File) => Promise<void>;
 }
 
 /** Банк заданий: карточки уроков, скрытие урока (с подтверждением) и список скрытых уроков. */
-const TaskBankLessonCards = ({ lessonCards, processingLessonId, onSetLessonHidden }: TaskBankLessonCardsProps) => {
+const TaskBankLessonCards = ({
+    lessonCards,
+    processingLessonId,
+    onSetLessonHidden,
+    uploadingLessonId,
+    onUploadLessonImage,
+}: TaskBankLessonCardsProps) => {
     const navigate = useNavigate();
     const [showHiddenLessons, setShowHiddenLessons] = useState(false);
     const [confirmHideLessonId, setConfirmHideLessonId] = useState<number | null>(null);
@@ -90,14 +142,14 @@ const TaskBankLessonCards = ({ lessonCards, processingLessonId, onSetLessonHidde
                                     )}
                                 </div>
                             ) : null}
-                            <button
-                                type="button"
-                                className="tasks-lesson-card__content w-100 text-start"
-                                onClick={() => navigate(getTaskLessonRoute(lessonCard.lesson_id))}
-                            >
+                            <div>
                                 <div className="card-body d-flex flex-column gap-3 tasks-lesson-card__body">
                                     <div className="d-flex justify-content-between gap-3 align-items-start">
-                                        <div>
+                                        <button
+                                            type="button"
+                                            className="tasks-lesson-card__content text-start flex-grow-1"
+                                            onClick={() => navigate(getTaskLessonRoute(lessonCard.lesson_id))}
+                                        >
                                             <div className="quizlet-topic-card__title fw-semibold">
                                                 {lessonCard.title}
                                             </div>
@@ -108,14 +160,30 @@ const TaskBankLessonCards = ({ lessonCards, processingLessonId, onSetLessonHidde
                                                 <i className="bi bi-distribute-horizontal me-1" />
                                                 {lessonCard.blocksCount} блоков
                                             </div>
-                                        </div>
-                                        <LessonThumb img={lessonCard.img} />
+                                        </button>
+                                        <LessonThumb
+                                            img={lessonCard.img}
+                                            title={lessonCard.title}
+                                            isUploading={uploadingLessonId === lessonCard.lesson_id}
+                                            uploadDisabled={
+                                                uploadingLessonId !== null && uploadingLessonId !== undefined
+                                            }
+                                            onOpen={() => navigate(getTaskLessonRoute(lessonCard.lesson_id))}
+                                            onUpload={
+                                                onUploadLessonImage &&
+                                                lessonCard.lesson_id !== null &&
+                                                lessonCard.lesson_id < -1
+                                                    ? (file) =>
+                                                          onUploadLessonImage(lessonCard.lesson_id as number, file)
+                                                    : undefined
+                                            }
+                                        />
                                     </div>
                                     {lessonCard.lesson_id === null ? (
                                         <div className="small text-muted">задания без урока</div>
                                     ) : null}
                                 </div>
-                            </button>
+                            </div>
                         </div>
                     </div>
                 ))}
@@ -138,7 +206,23 @@ const TaskBankLessonCards = ({ lessonCards, processingLessonId, onSetLessonHidde
                                                     {lessonCard.items.length} заданий
                                                 </div>
                                             </div>
-                                            <LessonThumb img={lessonCard.img} />
+                                            <LessonThumb
+                                                img={lessonCard.img}
+                                                title={lessonCard.title}
+                                                isUploading={uploadingLessonId === lessonCard.lesson_id}
+                                                uploadDisabled={
+                                                    uploadingLessonId !== null && uploadingLessonId !== undefined
+                                                }
+                                                onOpen={() => navigate(getTaskLessonRoute(lessonCard.lesson_id))}
+                                                onUpload={
+                                                    onUploadLessonImage &&
+                                                    lessonCard.lesson_id !== null &&
+                                                    lessonCard.lesson_id < -1
+                                                        ? (file) =>
+                                                              onUploadLessonImage(lessonCard.lesson_id as number, file)
+                                                        : undefined
+                                                }
+                                            />
                                         </div>
                                         <div className="d-flex justify-content-end">
                                             <button

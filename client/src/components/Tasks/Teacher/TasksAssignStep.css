@@ -1,0 +1,572 @@
+.task-assembly {
+    --assembly-accent: #7554e8;
+    --assembly-ink: #242238;
+    --assembly-muted: #77758b;
+    color: var(--assembly-ink);
+    padding: 1.25rem 0.75rem 0.75rem;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #f8f8ff, #f5f4fc 65%, #fafaff);
+}
+
+.assembly-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 0.75rem 1.5rem;
+}
+
+.assembly-header h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 750;
+}
+
+.assembly-header p {
+    margin: 0;
+    color: #5e5b72;
+}
+
+.assembly-logo {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    color: var(--assembly-accent);
+    background: #ece7fc;
+    font-size: 1.65rem;
+}
+
+.assembly-draft {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding: 0.35rem 0.85rem;
+    border-radius: 30px;
+    background: #e7e5f4;
+    color: #65608b;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.assembly-settings {
+    width: min(100%, 560px);
+    margin: 0 auto 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #e8e5f5;
+    border-radius: 12px;
+    background: #ffffffb3;
+    font-size: 0.8rem;
+}
+
+.assembly-settings-title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 500;
+    color: #60577e;
+}
+
+.assembly-settings-title .assembly-count {
+    margin-left: 0.75rem;
+}
+
+.assembly-settings-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.assembly-settings .form-control {
+    border-color: #e2def1;
+    border-radius: 10px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+}
+
+.assembly-students {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem;
+    max-height: 150px;
+    overflow: auto;
+}
+
+.assembly-students label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #e8e5f5;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.assembly-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.05fr) minmax(0, 1.15fr);
+    align-items: stretch;
+    gap: 0.85rem;
+}
+
+.assembly-panel {
+    min-width: 0;
+    min-height: 660px;
+    padding: 1rem;
+    border: 1px solid #e9e6f5;
+    border-radius: 15px;
+    background: linear-gradient(160deg, #ffffffed, #fcfbffe6);
+    box-shadow: 0 6px 20px #45406a04;
+}
+
+.assembly-panel h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.assembly-panel h3 > .bi {
+    color: var(--assembly-accent);
+    font-size: 1.5rem;
+}
+
+.assembly-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.assembly-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0.15rem 0.65rem;
+    border-radius: 30px;
+    background: #efebff;
+    color: #7050d8;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.assembly-total {
+    color: #676478;
+    font-size: 0.85rem;
+}
+
+.assembly-search {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 1.25rem 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #e2def0;
+    border-radius: 11px;
+    color: #9994ae;
+    background: #ffffffb3;
+}
+
+.assembly-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    color: var(--assembly-ink);
+    background: transparent;
+    font-size: 0.875rem;
+}
+
+.assembly-search:focus-within {
+    border-color: var(--assembly-accent);
+    box-shadow: 0 0 0 3px #7554e814;
+}
+
+.assembly-lesson-list {
+    max-height: 520px;
+    overflow: auto;
+    padding-right: 0.35rem;
+    scrollbar-width: thin;
+    scrollbar-color: #ccc8da transparent;
+}
+
+.assembly-lesson-list label {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 42px;
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid #efedf6;
+    cursor: pointer;
+    font-size: 0.875rem;
+}
+
+.assembly-lesson-list label > span:first-of-type {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-assembly input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--assembly-accent);
+    cursor: pointer;
+}
+
+.assembly-lesson-list .is-selected,
+.assembly-students .is-selected {
+    border-color: transparent;
+    border-radius: 9px;
+    background: linear-gradient(100deg, #eee8ff, #f0ecfc);
+    font-weight: 600;
+}
+
+.assembly-lesson-list .assembly-count {
+    min-width: 34px;
+    color: #79738e;
+    background: #f3f1fa;
+}
+
+.assembly-exercise-list,
+.assembly-selected-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.assembly-lesson-group {
+    padding: 0.5rem;
+    border: 1px solid #e4e0f0;
+    border-radius: 11px;
+}
+
+.assembly-lesson-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.3rem 0.4rem 0.65rem;
+    list-style: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.assembly-lesson-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.assembly-lesson-group > summary > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.assembly-lesson-group > summary > span {
+    color: var(--assembly-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.assembly-lesson-group > summary > .bi {
+    color: #77709e;
+}
+
+.assembly-lesson-group > summary > .bi:last-child {
+    margin-left: auto;
+    font-size: 0.75rem;
+}
+
+.assembly-lesson-group:not([open]) > summary {
+    padding-bottom: 0.3rem;
+}
+
+.assembly-lesson-group:not([open]) > summary > .bi:last-child {
+    transform: rotate(180deg);
+}
+
+.assembly-block-title {
+    padding: 0.3rem 0.4rem;
+    font-size: 0.75rem;
+    color: var(--assembly-muted);
+}
+
+.assembly-task {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+    padding: 0.65rem;
+    border: 1px solid #e6e2f1;
+    border-radius: 10px;
+    background: linear-gradient(120deg, #fff, #faf9fd);
+}
+
+.assembly-task:last-child {
+    margin-bottom: 0;
+}
+
+.assembly-task.is-selected {
+    border-color: #eae4ff;
+    background: linear-gradient(100deg, #f2edff, #f0ecfd);
+}
+
+.assembly-task.is-active {
+    border-color: #9878ff;
+    background: linear-gradient(110deg, #faf8ff, #f0ecfc);
+}
+
+.assembly-task-label {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 0.9rem;
+    cursor: pointer;
+}
+
+.assembly-task-copy {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.assembly-task-copy strong {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    font-weight: 650;
+}
+
+.assembly-task-type {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #827c96;
+    font-size: 0.8rem;
+}
+
+.assembly-completion {
+    font-size: 0.7rem;
+    color: #67845b;
+}
+
+.assembly-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #eeebf7;
+    border-radius: 50%;
+    background: #ffffffb3;
+    color: #68617e;
+    cursor: pointer;
+}
+
+.assembly-icon-button:hover:not(:disabled) {
+    color: var(--assembly-accent);
+    background: #eee8ff;
+}
+
+.assembly-icon-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.assembly-remove {
+    width: 25px;
+    background: transparent;
+    border-color: transparent;
+}
+
+.assembly-remove:hover:not(:disabled) {
+    color: #ba4d75;
+    background: #fcebf0;
+}
+
+.assembly-number {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+    background: #eee8ff;
+    color: #7856da;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.assembly-result {
+    display: flex;
+    flex-direction: column;
+}
+
+.assembly-selected-list {
+    gap: 0.5rem;
+}
+
+.assembly-selected-task {
+    margin: 0;
+}
+
+.assembly-preview {
+    margin-top: 2rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid #e4e0f0;
+    border-radius: 13px;
+    overflow: hidden;
+}
+
+.assembly-preview-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    background: linear-gradient(100deg, #f4f0ff, #edecf9);
+}
+
+.assembly-preview-heading h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.assembly-preview-heading h4 > .bi {
+    color: var(--assembly-accent);
+    font-size: 1.1rem;
+}
+
+.assembly-preview-heading .assembly-icon-button {
+    border: 0;
+    background: transparent;
+}
+
+.assembly-preview-content {
+    padding: 1rem 0.85rem;
+    max-height: 440px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.assembly-preview-content img,
+.assembly-preview-content audio,
+.assembly-preview-content video {
+    max-width: 100%;
+}
+
+.assembly-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: auto;
+    padding: 0.8rem;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #8870e1, #6947df);
+    box-shadow: 0 5px 15px #7554e81a;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.assembly-submit:hover:not(:disabled) {
+    background: linear-gradient(110deg, #7d62db, #5c3ad2);
+}
+
+.assembly-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.assembly-submit .bi {
+    font-size: 1.3rem;
+}
+
+.assembly-submit-hint {
+    margin-top: 0.5rem;
+    text-align: center;
+    color: var(--assembly-muted);
+    font-size: 0.75rem;
+}
+
+.assembly-empty {
+    margin: 0;
+    padding: 0.75rem 0;
+    color: var(--assembly-muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.task-assembly button:focus-visible,
+.task-assembly summary:focus-visible {
+    outline: 2px solid var(--assembly-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 1199.98px) {
+    .assembly-columns {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+
+    .assembly-result {
+        grid-column: 1 / -1;
+        min-height: 0;
+    }
+
+    .assembly-submit {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .assembly-columns,
+    .assembly-settings-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .assembly-panel {
+        min-height: 0;
+    }
+
+    .assembly-header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding-inline: 0;
+    }
+
+    .assembly-header h2 {
+        font-size: 1.2rem;
+    }
+
+    .assembly-header p {
+        font-size: 0.8rem;
+    }
+
+    .assembly-draft {
+        margin-left: 0;
+    }
+
+    .assembly-lesson-list {
+        max-height: 360px;
+    }
+}

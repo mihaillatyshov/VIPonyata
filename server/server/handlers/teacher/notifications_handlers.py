@@ -78,14 +78,20 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
     activity_tries = DBQN.get_activity_tries_details(activity_try_ids)
     homework_tries = DBQN.get_homework_tries_details(homework_try_ids)
     quizlet_results = DBQN.get_quizlet_assignment_results_details(quizlet_result_ids)
-    quizlet_sessions = DBQN.get_quizlet_sessions_details(quizlet_session_ids)
+    quizlet_sessions = DBQN.get_quizlet_sessions_details(quizlet_session_ids | {
+        result.session_id for result, _, _ in quizlet_results.values()
+    })
     quizlet_session_assignment_titles = DBQN.get_quizlet_assignment_titles({
         quizlet_session.assignment_id
         for quizlet_session, _ in quizlet_sessions.values()
         if quizlet_session.assignment_id is not None
     })
-    quizlet_session_topic_titles = DBQN.get_quizlet_sessions_topic_titles(
+    quizlet_session_topics = DBQN.get_quizlet_sessions_topics(
         [quizlet_session for quizlet_session, _ in quizlet_sessions.values()])
+    quizlet_session_topic_titles = {
+        session_id: list(dict.fromkeys(topic["title"] for topic in topics))
+        for session_id, topics in quizlet_session_topics.items()
+    }
 
     result: list[dict[str, Any]] = []
     for item_data in items:
@@ -110,6 +116,7 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
                 "drawing_mode": quizlet_session.drawing_mode,
                 "translation_direction": quizlet_session.translation_direction,
                 "is_assignment_retry": quizlet_session.assignment_id is not None,
+                "dictionaries": quizlet_session_topics.get(quizlet_session.id, []),
             }
             item_data["activity_try_id"] = quizlet_session.id
             title = _get_quizlet_session_title(quizlet_session, quizlet_session_assignment_titles,
@@ -128,6 +135,7 @@ def _build_notifications(notifications: Sequence[NotificationStudentToTeacher]) 
             item_data["activity_try"] = {
                 "id": assignment_result.id,
                 "session_id": assignment_result.session_id,
+                "dictionaries": quizlet_session_topics.get(assignment_result.session_id, []),
                 # Время сессии = конец − начало, так что начало восстанавливается точно.
                 "start_datetime": assignment_result.completed_at - timedelta(seconds=assignment_result.elapsed_seconds),
                 "end_datetime": assignment_result.completed_at,

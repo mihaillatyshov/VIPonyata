@@ -18,7 +18,7 @@ from server.models.db_models import (
     HomeworkAssignmentTask, HomeworkTry, Hieroglyph, HieroglyphCard, HieroglyphTry, Lesson, LexisCardType, LexisTryType,
     LexisType, NotificationStudentToTeacher, NotificationTeacherToStudent, QuizletAssignment, QuizletAssignmentResult,
     QuizletAssignmentSubgroup, QuizletAssignmentTarget, QuizletAssignmentTargetSubgroup, QuizletDictionary,
-    QuizletHiddenStudent, QuizletGroup, QuizletSubgroup, QuizletSubgroupWord, TaskBankHiddenLesson, TaskBankItem, User,
+    QuizletHiddenStudent, QuizletGroup, QuizletSubgroup, QuizletSubgroupWord, TaskBankHiddenLesson, TaskBankItem, TaskBankLesson, User,
     UserDictionary, UserQuizletLesson, UserQuizletSubgroup, UserQuizletWord, QuizletSession, a_users_courses,
     a_users_lessons)
 from server.models.dictionary import (DictionaryCreateReq, DictionaryCreateReqItem)
@@ -787,10 +787,55 @@ def get_all_lessons_for_assignment() -> list[Lesson]:
 
 def get_hidden_task_bank_lesson_ids() -> list[int]:
     with DBsession.begin() as session:
-        return session.scalars(select(TaskBankHiddenLesson.lesson_id).order_by(TaskBankHiddenLesson.lesson_id)).all()
+        return list(session.scalars(select(TaskBankHiddenLesson.lesson_id).order_by(TaskBankHiddenLesson.lesson_id)).all()) + [
+            -(lesson_id + 1) for lesson_id in session.scalars(select(TaskBankLesson.id).where(TaskBankLesson.is_hidden == True)).all()]
 
 
-def hide_task_bank_lesson(lesson_id: int) -> TaskBankHiddenLesson:
+def get_standalone_task_bank_lessons() -> list[TaskBankLesson]:
+    with DBsession.begin() as session:
+        return session.scalars(select(TaskBankLesson).order_by(TaskBankLesson.id)).all()
+
+
+def save_standalone_task_bank_lesson(name: str, lesson_id: int | None = None) -> TaskBankLesson:
+    with DBsession.begin() as session:
+        if lesson_id is None:
+            lesson = TaskBankLesson(name=name)
+            session.add(lesson)
+        else:
+            if lesson_id >= -1:
+                raise InvalidAPIUsage("Standalone lesson not found", 404)
+            lesson = session.get(TaskBankLesson, -lesson_id - 1)
+            if lesson is None:
+                raise InvalidAPIUsage("Standalone lesson not found", 404)
+            lesson.name = name
+        session.flush()
+        return lesson
+
+
+def set_standalone_task_bank_lesson_image(lesson_id: int, img: str) -> TaskBankLesson:
+    if lesson_id >= -1:
+        raise InvalidAPIUsage("Standalone lesson not found", 404)
+    with DBsession.begin() as session:
+        lesson = session.get(TaskBankLesson, -lesson_id - 1)
+        if lesson is None:
+            raise InvalidAPIUsage("Standalone lesson not found", 404)
+        lesson.img = img
+        session.flush()
+        return lesson
+
+
+def _set_standalone_lesson_hidden(lesson_id: int, hidden: bool) -> None:
+    with DBsession.begin() as session:
+        lesson = session.get(TaskBankLesson, -lesson_id - 1)
+        if lesson is None:
+            raise InvalidAPIUsage("Standalone lesson not found", 404)
+        lesson.is_hidden = hidden
+
+
+def hide_task_bank_lesson(lesson_id: int) -> TaskBankHiddenLesson | None:
+    if lesson_id < -1:
+        _set_standalone_lesson_hidden(lesson_id, True)
+        return None
     with DBsession.begin() as session:
         _ensure_task_bank_lesson_exists(session, lesson_id)
 
@@ -806,6 +851,9 @@ def hide_task_bank_lesson(lesson_id: int) -> TaskBankHiddenLesson:
 
 
 def show_task_bank_lesson(lesson_id: int) -> None:
+    if lesson_id < -1:
+        _set_standalone_lesson_hidden(lesson_id, False)
+        return
     with DBsession.begin() as session:
         hidden_lesson = session.scalars(
             select(TaskBankHiddenLesson).where(TaskBankHiddenLesson.lesson_id == lesson_id)).one_or_none()
@@ -830,9 +878,18 @@ def _ensure_task_bank_lesson_exists(session, lesson_id: int | None) -> None:
     if lesson_id is None:
         return
 
-    lesson_exists = session.scalars(select(Lesson.id).where(Lesson.id == lesson_id)).one_or_none()
+    if lesson_id < -1:
+        lesson_exists = session.get(TaskBankLesson, -lesson_id - 1)
+    else:
+        lesson_exists = session.scalars(select(Lesson.id).where(Lesson.id == lesson_id)).one_or_none()
     if lesson_exists is None:
         raise InvalidAPIUsage("Lesson not found", 404)
+
+
+def _task_lesson_fields(lesson_id: int | None) -> dict:
+    if lesson_id is not None and lesson_id < -1:
+        return {"lesson_id": None, "bank_lesson_id": -lesson_id - 1}
+    return {"lesson_id": lesson_id, "bank_lesson_id": None}
 
 
 def sync_task_bank_items_from_assessments() -> None:
@@ -893,11 +950,14 @@ def sync_task_bank_items_from_assessments() -> None:
                 existing_item.updated_at = datetime.now()
 
 
-def get_task_bank_items() -> list[TaskBankItem]:
+def get_task_bank_items(include_hidden: bool = False) -> list[TaskBankItem]:
     sync_task_bank_items_from_assessments()
     with DBsession.begin() as session:
+        query = select(TaskBankItem)
+        if not include_hidden:
+            query = query.where(TaskBankItem.is_hidden == False)
         return session.scalars(
-            select(TaskBankItem).where(TaskBankItem.is_hidden == False).outerjoin(TaskBankItem.lesson).order_by(
+            query.outerjoin(TaskBankItem.lesson).order_by(
                 TaskBankItem.lesson_id.is_(None)).order_by(Lesson.course_id).order_by(Lesson.number).order_by(
                     Lesson.id).order_by(TaskBankItem.source_block_index.is_(None)).order_by(
                         TaskBankItem.source_block_index).order_by(TaskBankItem.sort).order_by(
@@ -917,7 +977,7 @@ def create_task_bank_item(data: TaskBankItemCreateReq) -> TaskBankItem:
                             sort=data.sort,
                             task_name=data.task.name,
                             task_json=task_json,
-                            lesson_id=data.lesson_id,
+                            **_task_lesson_fields(data.lesson_id),
                             updated_at=datetime.now())
         session.add(item)
         session.flush()
@@ -931,12 +991,13 @@ def update_task_bank_item(item_id: int, data: TaskBankItemUpdateReq) -> TaskBank
             raise InvalidAPIUsage("Task bank item not found", 404)
 
         _ensure_task_bank_lesson_exists(session, data.lesson_id)
-        lesson_changed = item.lesson_id != data.lesson_id
+        lesson_changed = any(getattr(item, field) != value for field, value in _task_lesson_fields(data.lesson_id).items())
         item.title = data.title
         item.sort = data.sort
         item.task_name = data.task.name
         item.task_json = json.dumps(data.task.task_dict(), ensure_ascii=False)
-        item.lesson_id = data.lesson_id
+        for field, value in _task_lesson_fields(data.lesson_id).items():
+            setattr(item, field, value)
         if lesson_changed:
             item.source_block_index = None
         item.is_customized = True
@@ -963,6 +1024,15 @@ def delete_task_bank_item(item_id: int) -> None:
             return
 
         session.delete(item)
+
+
+def restore_task_bank_item(item_id: int) -> None:
+    with DBsession.begin() as session:
+        item = session.get(TaskBankItem, item_id)
+        if item is None:
+            raise InvalidAPIUsage("Task bank item not found", 404)
+        item.is_hidden = False
+        item.updated_at = datetime.now()
 
 
 def get_task_bank_completion_counts(student_id: int, task_bank_item_ids: list[int]) -> dict[int, int]:
@@ -1027,7 +1097,7 @@ def create_homework_assignment(teacher_id: int, data: HomeworkAssignmentCreateRe
             session.add(
                 HomeworkAssignmentTask(assignment_id=assignment.id,
                                        task_bank_item_id=task.task_bank_item_id,
-                                       lesson_id=task.lesson_id,
+                                       **_task_lesson_fields(task.lesson_id),
                                        title=task.title,
                                        task_name=task.task.name,
                                        task_json=json.dumps(task.task.task_dict(), ensure_ascii=False),

@@ -1,5 +1,4 @@
 import React, { Dispatch } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { TTasksStudentOption } from "api/tasks";
 import { AddBlockButton } from "components/Activities/Assessment/ProcessingPage/AddBlockButton";
@@ -8,6 +7,7 @@ import { TAssessmentTaskName } from "models/Activity/Items/TAssessmentItems";
 
 import { AssignmentWizardAction, AssignmentWizardState, isDraftInsertionInsideBlock } from "./assignmentWizard";
 import TeacherTaskEditor from "./TeacherTaskEditor";
+
 
 interface DraftTasksEditorProps {
     wizard: AssignmentWizardState;
@@ -20,8 +20,6 @@ const DraftTasksEditor = ({ wizard, dispatch }: DraftTasksEditorProps) => {
 
     const renderDraftTask = (index: number) => {
         const item = draftTasks[index];
-        const isBlockBoundary =
-            item.task.name === TAssessmentTaskName.BLOCK_BEGIN || item.task.name === TAssessmentTaskName.BLOCK_END;
 
         return (
             <React.Fragment key={item.client_id}>
@@ -31,18 +29,6 @@ const DraftTasksEditor = ({ wizard, dispatch }: DraftTasksEditorProps) => {
                     ) : null}
                 </div>
                 <div className="d-flex flex-column gap-3">
-                    {!isBlockBoundary ? (
-                        <div>
-                            <label className="form-label">Название задания</label>
-                            <input
-                                className="form-control"
-                                value={item.title}
-                                onChange={(event) =>
-                                    dispatch({ type: "changeDraftTitle", index, title: event.target.value })
-                                }
-                            />
-                        </div>
-                    ) : null}
                     <TeacherAssessmentTypeBase
                         taskName={item.task.name}
                         moveUp={() => dispatch({ type: "moveDraftTask", index, direction: "up" })}
@@ -103,24 +89,12 @@ interface TasksFinalizeStepProps {
 
 /** Шаг 2 назначения: итоговое название, ученик и редактирование черновика перед отправкой. */
 const TasksFinalizeStep = ({ students, wizard, dispatch, isCreating, onCreate }: TasksFinalizeStepProps) => {
-    const navigate = useNavigate();
-    const selectedStudent = students.find((student) => student.id === wizard.studentId) ?? null;
 
     return (
         <div className="row g-4">
-            <div className="col-12 col-lg-4">
+            <div className="col-12">
                 <div className="card tasks-card h-100">
                     <div className="card-body d-flex flex-column gap-3">
-                        <div className="d-flex justify-content-between align-items-center gap-2">
-                            <h5 className="mb-0">Итоговое задание</h5>
-                            <button
-                                type="button"
-                                className="btn btn-sm btn-outline-secondary"
-                                onClick={() => navigate("/tasks")}
-                            >
-                                Назад
-                            </button>
-                        </div>
                         <div>
                             <label className="form-label">Название задания</label>
                             <input
@@ -150,30 +124,14 @@ const TasksFinalizeStep = ({ students, wizard, dispatch, isCreating, onCreate }:
                                 ))}
                             </select>
                         </div>
-                        <div className="small text-muted">
-                            {selectedStudent
-                                ? `Задание будет отправлено ученику ${selectedStudent.nickname}.`
-                                : "Выберите ученика для отправки задания."}
-                        </div>
-                        <button
-                            type="button"
-                            className="btn btn-success"
-                            onClick={onCreate}
-                            disabled={isCreating || wizard.draftTasks.length === 0 || wizard.studentId === null}
-                        >
-                            {isCreating ? "Отправляем..." : "Отправить задание"}
-                        </button>
                     </div>
                 </div>
             </div>
-            <div className="col-12 col-lg-8">
+            <div className="col-12">
                 <div className="card tasks-card">
                     <div className="card-body d-flex flex-column gap-3">
                         <div>
                             <h5 className="mb-1">Проверка и редактирование</h5>
-                            <div className="small text-muted">
-                                Можно изменить названия, содержание, порядок задач и объединить их в блоки.
-                            </div>
                         </div>
                         {wizard.draftTasks.length === 0 ? (
                             <div className="text-muted">Нет выбранных задач. Вернитесь на предыдущий шаг.</div>
@@ -182,6 +140,16 @@ const TasksFinalizeStep = ({ students, wizard, dispatch, isCreating, onCreate }:
                         )}
                     </div>
                 </div>
+            </div>
+            <div className="col-12">
+                <button
+                    type="button"
+                    className="btn btn-success w-100"
+                    onClick={onCreate}
+                    disabled={isCreating || wizard.draftTasks.length === 0 || wizard.studentId === null}
+                >
+                    {isCreating ? "Отправляем..." : "Отправить задание"}
+                </button>
             </div>
         </div>
     );

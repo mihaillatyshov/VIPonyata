@@ -8,7 +8,7 @@ from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.handlers.common.assessment_task_flow import parse_student_tasks
 from server.handlers.teacher.assessment_handlers import parse_task
 from server.models.assessment import AssessmentTaskName
-from server.models.tasks import HomeworkAssignmentCreateReq, TaskBankItemCreateReq, TaskBankItemUpdateReq
+from server.models.tasks import HomeworkAssignmentCreateReq, TaskBankItemCreateReq, TaskBankItemUpdateReq, TaskBankLessonReq, TaskBankLessonImageReq
 from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
 
@@ -42,14 +42,34 @@ def _build_homework_try_summary(homework_try):
     }
 
 
+def _task_lesson_options() -> list[dict]:
+    return [{**lesson.__json__(), "source": "assessment"} for lesson in DBQT.get_all_lessons_for_assignment()] + [
+        lesson.__json__() for lesson in DBQT.get_standalone_task_bank_lessons()]
+
+
+def set_standalone_task_bank_lesson_image(lesson_id: int) -> dict:
+    data = validate_req(TaskBankLessonImageReq, request.json)
+    return {"lesson": DBQT.set_standalone_task_bank_lesson_image(lesson_id, data.img).__json__()}
+
+
+def create_standalone_task_bank_lesson() -> dict:
+    data = validate_req(TaskBankLessonReq, request.json)
+    return {"lesson": DBQT.save_standalone_task_bank_lesson(data.name).__json__()}
+
+
+def rename_standalone_task_bank_lesson(lesson_id: int) -> dict:
+    data = validate_req(TaskBankLessonReq, request.json)
+    return {"lesson": DBQT.save_standalone_task_bank_lesson(data.name, lesson_id).__json__()}
+
+
 def get_tasks_options() -> dict:
     students = DBQT.get_all_students()
     hidden_student_ids = set(DBQT.get_hidden_quizlet_student_ids())
-    lessons = DBQT.get_all_lessons_for_assignment()
+    lessons = _task_lesson_options()
     hidden_lesson_ids = DBQT.get_hidden_task_bank_lesson_ids()
     return {
         "students": [student.__json__() for student in students if student.id not in hidden_student_ids],
-        "lessons": [lesson.__json__() for lesson in lessons],
+        "lessons": lessons,
         "hidden_lesson_ids": hidden_lesson_ids,
     }
 
@@ -60,19 +80,20 @@ def get_task_bank() -> dict:
     if isinstance(student_id_raw, str) and student_id_raw != "":
         student_id = int(cast(str, student_id_raw))
 
-    items = DBQT.get_task_bank_items()
-    lessons = DBQT.get_all_lessons_for_assignment()
+    items = DBQT.get_task_bank_items(include_hidden=True)
+    lessons = _task_lesson_options()
     hidden_lesson_ids = DBQT.get_hidden_task_bank_lesson_ids()
     completion_counts = DBQT.get_task_bank_completion_counts(
         student_id, [item.id for item in items]) if student_id is not None else {}
 
     return {
-        "lessons": [lesson.__json__() for lesson in lessons],
+        "lessons": lessons,
         "hidden_lesson_ids": hidden_lesson_ids,
         "items": [{
             **item.__json__(),
             "completion_count": completion_counts.get(item.id, 0),
-        } for item in items],
+        } for item in items if not item.is_hidden],
+        "hidden_items": [item.__json__() for item in items if item.is_hidden],
     }
 
 
@@ -102,6 +123,11 @@ def update_task_bank_item(item_id: int) -> dict:
 
 def delete_task_bank_item(item_id: int) -> dict:
     DBQT.delete_task_bank_item(item_id)
+    return {"message": "ok"}
+
+
+def restore_task_bank_item(item_id: int) -> dict:
+    DBQT.restore_task_bank_item(item_id)
     return {"message": "ok"}
 
 

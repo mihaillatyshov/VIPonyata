@@ -1,0 +1,478 @@
+.tasks-bank-page {
+    --bank-accent: #7554e8;
+    --bank-ink: #242238;
+    --bank-muted: #77758b;
+    padding: 1.25rem 0.75rem 0.75rem;
+    border-radius: 20px;
+    color: var(--bank-ink);
+    background: linear-gradient(135deg, #f8f8ff, #f5f4fc 65%, #fafaff);
+}
+
+.tasks-bank-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 0.75rem 1.5rem;
+}
+
+.tasks-bank-header h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 750;
+}
+
+.tasks-bank-header p {
+    margin: 0;
+    color: #5e5b72;
+    font-size: 0.95rem;
+}
+
+.tasks-bank-logo {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: #ece7fc;
+    color: var(--bank-accent);
+    font-size: 1.65rem;
+}
+
+.tasks-bank-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding: 0.35rem 0.85rem;
+    border-radius: 30px;
+    background: #e7e5f4;
+    color: #65608b;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.tasks-bank-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.35rem;
+    border: 1px solid #e8e4f4;
+    border-radius: 13px;
+    background: #eeebf7;
+}
+
+.tasks-bank-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #77708c;
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.tasks-bank-tab:hover {
+    background: #f7f5ff;
+    color: var(--bank-accent);
+}
+
+.tasks-bank-tab.is-active {
+    border-color: #e7e1fb;
+    background: #fff;
+    box-shadow: 0 2px 6px #594b8a0a;
+    color: #7050d8;
+    font-weight: 600;
+}
+
+.tasks-bank-page .tasks-card {
+    border: 1px solid #e9e6f5;
+    border-radius: 15px;
+    background: linear-gradient(160deg, #ffffffed, #fcfbffe6);
+    box-shadow: 0 6px 20px #45406a04;
+}
+
+.tasks-bank-page .tasks-card > .card-body {
+    padding: 1.25rem;
+}
+
+.tasks-bank-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--bank-ink);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.tasks-bank-panel-title > .bi {
+    color: var(--bank-accent);
+    font-size: 1.3rem;
+}
+
+.tasks-bank-page .form-control,
+.tasks-bank-page .form-select {
+    border-color: #e2def0;
+    border-radius: 10px;
+    background-color: #ffffffb3;
+    color: var(--bank-ink);
+    font-size: 0.875rem;
+}
+
+.tasks-bank-page .form-control:focus,
+.tasks-bank-page .form-select:focus {
+    border-color: #a38be8;
+    box-shadow: 0 0 0 3px #7554e814;
+}
+
+.tasks-bank-page .form-label {
+    color: #6b637f;
+    font-size: 0.85rem;
+}
+
+.tasks-bank-page .btn {
+    border-radius: 10px;
+    font-size: 0.875rem;
+}
+
+.tasks-bank-page .btn-primary,
+.tasks-bank-page .btn-success {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #7554e8;
+    --bs-btn-border-color: #7554e8;
+    --bs-btn-hover-bg: #6947df;
+    --bs-btn-hover-border-color: #6947df;
+    --bs-btn-active-bg: #5c3ad2;
+    --bs-btn-active-border-color: #5c3ad2;
+    --bs-btn-disabled-bg: #a28ce7;
+    --bs-btn-disabled-border-color: #a28ce7;
+    background-image: linear-gradient(110deg, #8870e1, #6947df);
+    box-shadow: 0 4px 12px #7554e81a;
+}
+
+.tasks-bank-page .btn-outline-secondary,
+.tasks-bank-page .btn-outline-primary {
+    --bs-btn-color: #766591;
+    --bs-btn-border-color: #e2dcf1;
+    --bs-btn-hover-color: #7050d8;
+    --bs-btn-hover-bg: #efebff;
+    --bs-btn-hover-border-color: #cfc2f3;
+    --bs-btn-active-color: #7050d8;
+    --bs-btn-active-bg: #e7dffa;
+    --bs-btn-active-border-color: #cfc2f3;
+    --bs-btn-disabled-color: #a79eb8;
+    --bs-btn-disabled-border-color: #e2dcf1;
+}
+
+.tasks-bank-create-form {
+    padding: 0.75rem;
+    border: 1px solid #e9e4f6;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #f8f5ff, #f3f0fc);
+}
+
+.tasks-bank-page .tasks-lesson-card {
+    border: 1px solid #e6e1f2;
+    border-radius: 13px;
+    background: linear-gradient(120deg, #fff, #faf8ff);
+    box-shadow: 0 3px 12px #66538a05;
+}
+
+.tasks-bank-page .tasks-lesson-card:hover {
+    border-color: #bda8f1;
+    box-shadow: 0 8px 20px #7554e810;
+    transform: translateY(-2px);
+}
+
+.tasks-bank-page .tasks-lesson-card__body {
+    padding: 1.1rem 1rem;
+}
+
+.tasks-bank-page .tasks-lesson-card__content {
+    min-width: 0;
+    align-self: stretch;
+    color: var(--bank-ink);
+}
+
+.tasks-bank-page .quizlet-topic-card__title {
+    padding-right: 0.25rem;
+    color: var(--bank-ink);
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.tasks-bank-page .quizlet-topic-card__count {
+    color: var(--bank-muted) !important;
+    font-size: 0.75rem;
+    line-height: 1.6;
+}
+
+.tasks-bank-page .quizlet-topic-card__count > .bi {
+    color: #9c88c7;
+}
+
+.tasks-bank-page .tasks-lesson-card__thumb-wrap {
+    margin-top: 0.5rem;
+}
+
+.tasks-bank-page .tasks-lesson-card__thumb {
+    width: 76px;
+    height: 76px;
+    border-color: #e8e1f7;
+    background: #f1edfc;
+    color: #ad9bd1;
+}
+
+.tasks-bank-page .tasks-lesson-card__thumb-button:focus-visible {
+    outline-color: var(--bank-accent);
+}
+
+.tasks-bank-page .tasks-lesson-card__hide-btn {
+    background: #fbfaff;
+    color: #b0a4c5;
+}
+
+.tasks-bank-page .tasks-lesson-card__hide-btn:hover {
+    color: #ba4d75;
+    background: #fcebf0;
+}
+
+.tasks-bank-page .tasks-lesson-card--hidden {
+    background: #f5f2fa;
+}
+
+.tasks-bank-page .tasks-group-title {
+    color: #6a5a85;
+}
+
+.tasks-bank-page .tasks-bank-breadcrumb,
+.tasks-bank-page .tasks-bank-breadcrumb-link {
+    color: #8c78b4;
+}
+
+.tasks-bank-page .tasks-bank-breadcrumb-link:hover {
+    color: var(--bank-accent);
+}
+
+.tasks-bank-lesson-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tasks-bank-rename-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #8c78b4;
+    font-size: 0.85rem;
+}
+
+.tasks-bank-rename-button:hover {
+    background: #efebff;
+    color: var(--bank-accent);
+}
+
+.tasks-bank-page .tasks-bank-lesson-item {
+    width: 100%;
+    border-color: #e6e1f2 !important;
+    border-radius: 11px !important;
+    background: linear-gradient(110deg, #fff, #faf8ff);
+    box-shadow: none;
+}
+
+.tasks-bank-page .tasks-bank-lesson-item:hover {
+    border-color: #bda8f1 !important;
+    box-shadow: 0 4px 12px #7554e80d;
+}
+
+.tasks-bank-page .tasks-editor-surface {
+    border-color: #e6e1f2;
+    border-radius: 12px;
+    background: #fdfcff;
+}
+
+.tasks-bank-page .tasks-editor-title {
+    color: #766591;
+}
+
+.tasks-bank-hidden-tasks {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e6e1f2;
+}
+
+.tasks-bank-hidden-tasks > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    color: #8c78b4;
+    font-size: 0.85rem;
+    list-style: none;
+}
+
+.tasks-bank-hidden-tasks > summary::-webkit-details-marker {
+    display: none;
+}
+
+.tasks-bank-hidden-tasks > summary::after {
+    content: "⌄";
+    margin-left: auto;
+}
+
+.tasks-bank-hidden-tasks[open] > summary::after {
+    transform: rotate(180deg);
+}
+
+.tasks-bank-hidden-count {
+    padding: 0.1rem 0.5rem;
+    border-radius: 20px;
+    background: #efebff;
+    color: #7050d8;
+    font-size: 0.75rem;
+}
+
+.tasks-bank-restore-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: #efebff;
+    color: #8c78b4;
+}
+
+.tasks-bank-restore-button:hover:not(:disabled) {
+    background: #e7dffa;
+    color: var(--bank-accent);
+}
+
+.tasks-bank-restore-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.tasks-bank-hidden-tasks .tasks-bank-lesson-item {
+    background: #f7f5fc;
+    color: #77708c;
+}
+
+.tasks-bank-hidden-tasks > summary:focus-visible {
+    outline: 2px solid var(--bank-accent);
+    outline-offset: 3px;
+}
+
+.tasks-bank-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    min-height: 180px;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--bank-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.tasks-bank-empty > .bi {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: #f0ebfc;
+    color: #ad9bd1;
+    font-size: 1.5rem;
+}
+
+.tasks-bank-empty p {
+    max-width: 340px;
+    margin: 0;
+}
+
+.tasks-bank-page button:focus-visible,
+.tasks-bank-tab:focus-visible {
+    outline: 2px solid var(--bank-accent);
+    outline-offset: 3px;
+}
+
+@media (min-width: 992px) {
+    .tasks-bank-lesson-sidebar {
+        flex: 0 0 300px;
+        width: 300px;
+    }
+
+    .tasks-bank-lesson-editor {
+        flex: 1;
+        width: calc(100% - 300px);
+        min-width: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .tasks-bank-header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding-inline: 0;
+    }
+
+    .tasks-bank-header h2 {
+        font-size: 1.2rem;
+    }
+
+    .tasks-bank-header p {
+        font-size: 0.8rem;
+    }
+
+    .tasks-bank-badge {
+        margin-left: 0;
+    }
+
+    .tasks-bank-tabs {
+        display: flex;
+    }
+
+    .tasks-bank-tab {
+        flex: 1;
+        padding: 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .tasks-bank-page .tasks-card > .card-body {
+        padding: 0.9rem;
+    }
+
+    .tasks-bank-create-form {
+        flex-wrap: wrap;
+    }
+
+    .tasks-bank-create-form > .form-control {
+        flex-basis: 100%;
+    }
+
+    .tasks-bank-create-form > .btn {
+        width: 100%;
+    }
+}

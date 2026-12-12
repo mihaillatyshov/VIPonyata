@@ -17,7 +17,7 @@ def get_uploads_folder_from_config():
 
 UPLOAD_FOLDER = get_uploads_folder_from_config()
 ALLOWED_IMG_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
-ALLOWED_AUDIO_EXTENSIONS = {"mp3"}
+ALLOWED_AUDIO_EXTENSIONS = {"mp3", "wav"}
 
 UPLOAD_IMG_FOLDER = "img"
 UPLOAD_AUDIO_FOLDER = "mp3"
@@ -72,6 +72,8 @@ def upload_file(upload_folder: str, ext: str, allowed_exts: list[str], save_func
     in_file = request.files["file"]
 
     if in_file and in_file.filename and is_allowed_ext(in_file.filename, allowed_exts):
+        if upload_folder == UPLOAD_AUDIO_FOLDER:
+            ext = "." + get_file_extention(in_file.filename)
         filename = ""
         while True:
             hash_filename, folder = get_file_hash()
