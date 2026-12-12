@@ -12,6 +12,7 @@ from server.models.assessment import (Aliases, AssessmentCreateReq, AssessmentCr
 from server.models.db_models import (Assessment, AssessmentTry, AssessmentTryType, AssessmentType, FinalBoss,
                                      FinalBossTry)
 from server.models.utils import validate_req
+from server.task_identity import TASK_ID_KEY
 
 
 def get_assessment_data(assessment_type: type[AssessmentType]) -> DBQT.IAssessmentQueries:
@@ -109,7 +110,11 @@ class IAssessmentHandlers(Generic[AssessmentType, AssessmentTryType]):
 
         for i, task in enumerate(assessment_req_data.tasks):
             try:
-                tasks.append(json.dumps(parse_task(task.task_dict()).model_dump(), ensure_ascii=False))
+                raw_task = task.task_dict()
+                parsed_task = parse_task(raw_task).model_dump()
+                if TASK_ID_KEY in raw_task:
+                    parsed_task[TASK_ID_KEY] = raw_task[TASK_ID_KEY]
+                tasks.append(json.dumps(parsed_task, ensure_ascii=False))
             except ValidationError as ex:
                 errors[i] = format_model_error(ex.errors())
             except Exception as ex:

@@ -4,16 +4,20 @@ Run: .venv/Scripts/python.exe -m unittest tests.TestStandaloneTaskBank
 """
 import unittest
 import json
+import io
+import tempfile
 from datetime import date
 from unittest.mock import patch
 
 from flask import Flask
+from PIL import Image
 from pydantic import ValidationError
 from sqlalchemy import MetaData, create_engine, event, select, text, DefaultClause
 from sqlalchemy.orm import sessionmaker
 
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.handlers.teacher import tasks_handlers as handlers
+import server.handlers.common.upload_files as uploads
 from server.models.db_models import Base, User, Course, Lesson, Assessment, TaskBankItem, HomeworkAssignmentTask
 from server.models.tasks import TaskBankItemCreateReq, TaskBankItemUpdateReq, TaskBankLessonReq, TaskBankLessonImageReq, HomeworkAssignmentCreateReq
 from server.queries import TeacherDBqueries as queries
@@ -144,6 +148,20 @@ class TestStandaloneTaskBank(unittest.TestCase):
         with self.app.test_request_context(json={"name": "Renamed"}):
             renamed = handlers.rename_standalone_task_bank_lesson(lesson["id"])["lesson"]
         self.assertEqual(renamed["img"], "/uploads/img/cc/dd/replaced.webp")
+
+    def test_uploaded_image_path_can_be_saved_as_lesson_cover(self):
+        lesson = self.create_lesson()
+        file = io.BytesIO()
+        Image.new("RGB", (4, 4), "red").save(file, format="PNG")
+        file.seek(0)
+        with tempfile.TemporaryDirectory() as folder, patch.object(uploads, "UPLOAD_FOLDER", folder):
+            with self.app.test_request_context(data={"file": (file, "cover.png")}, content_type="multipart/form-data"):
+                result = uploads.upload_file(uploads.UPLOAD_IMG_FOLDER, ".webp", uploads.ALLOWED_IMG_EXTENSIONS, uploads.save_img)
+            self.assertTrue(result["filename"].startswith("/uploads/img/"), result["filename"])
+            self.assertNotIn(chr(92), result["filename"])
+            with self.app.test_request_context(json={"img": result["filename"]}):
+                saved = handlers.set_standalone_task_bank_lesson_image(lesson["id"])["lesson"]
+            self.assertEqual(saved["img"], result["filename"])
 
     def test_image_rejects_missing_or_course_lesson_and_invalid_upload_path(self):
         for lesson_id in (1, -1, -999):

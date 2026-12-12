@@ -83,6 +83,18 @@ export default function DictationAudio({
     callbacks.current = { onDuration };
 
     useEffect(() => {
+        if (!editing || !selection || savingEdit || typeof window === "undefined") return;
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setSelection(undefined);
+        };
+        window.addEventListener("keydown", closeOnEscape, true);
+        return () => window.removeEventListener("keydown", closeOnEscape, true);
+    }, [editing, selection, savingEdit]);
+
+    useEffect(() => {
         if (typeof window === "undefined") return;
         const stopOtherPlayer = (event: Event) => {
             if ((event as CustomEvent).detail === audio.current) return;
@@ -668,117 +680,96 @@ export default function DictationAudio({
                                 <i className="bi bi-trash3" />
                             </button>
                         </div>
-                        <div className="dictation-zoom-controls">
-                            <span>Масштаб</span>
-                            <button
-                                type="button"
-                                className="btn"
-                                aria-label="Уменьшить масштаб"
-                                disabled={zoom <= 1}
-                                onClick={() => setZoom((value) => Math.max(1, value - 0.5))}
-                            >
-                                −
-                            </button>
-                            <input
-                                className="form-range mb-0"
-                                aria-label="Масштаб звуковой дорожки"
-                                type="range"
-                                min="1"
-                                max="8"
-                                step="0.5"
-                                value={zoom}
-                                onChange={(e) => setZoom(Number(e.target.value))}
-                            />
-                            <button
-                                type="button"
-                                className="btn"
-                                aria-label="Увеличить масштаб"
-                                disabled={zoom >= 8}
-                                onClick={() => setZoom((value) => Math.min(8, value + 0.5))}
-                            >
-                                +
-                            </button>
+                        <div className="dictation-zoom-and-crop-controls">
+                            <div className="dictation-zoom-controls">
+                                <span>Масштаб</span>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    aria-label="Уменьшить масштаб"
+                                    disabled={zoom <= 1}
+                                    onClick={() => setZoom((value) => Math.max(1, value - 0.5))}
+                                >
+                                    −
+                                </button>
+                                <input
+                                    className="form-range mb-0"
+                                    aria-label="Масштаб звуковой дорожки"
+                                    type="range"
+                                    min="1"
+                                    max="8"
+                                    step="0.5"
+                                    value={zoom}
+                                    onChange={(e) => setZoom(Number(e.target.value))}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    aria-label="Увеличить масштаб"
+                                    disabled={zoom >= 8}
+                                    onClick={() => setZoom((value) => Math.min(8, value + 0.5))}
+                                >
+                                    +
+                                </button>
+                            </div>
+                            {onEditAudio && (
+                                <button
+                                    type="button"
+                                    className={`btn btn-sm dictation-audio-edit-toggle${selection ? " dictation-audio-edit-toggle--compact" : ""}`}
+                                    aria-label={selection ? "Закрыть обрезку" : "Обрезать"}
+                                    title={selection ? "Закрыть обрезку (Esc)" : "Обрезать"}
+                                    aria-keyshortcuts={selection ? "Escape" : undefined}
+                                    disabled={!peaks.length || duration < 100 || savingEdit}
+                                    onClick={() =>
+                                        setSelection(selection ? undefined : { startMs: 0, endMs: duration })
+                                    }
+                                >
+                                    <i className={`bi ${selection ? "bi-x-lg" : "bi-scissors"}`} aria-hidden="true" />
+                                    {!selection && "Обрезать"}
+                                </button>
+                            )}
                         </div>
                     </>
                 )}
             </div>
-            {editing && onEditAudio && (
+            {editing && onEditAudio && selection && (
                 <div className="dictation-audio-edit">
-                    <button
-                        type="button"
-                        className="btn btn-outline-primary"
-                        disabled={!peaks.length || duration < 100 || savingEdit}
-                        onClick={() => setSelection(selection ? undefined : { startMs: 0, endMs: duration })}
-                    >
-                        <i className="bi bi-scissors me-2" />
-                        {selection ? "Закрыть обрезку" : "Обрезать / вырезать аудио"}
-                    </button>
                     {selection && (
                         <>
-                            <p className="mb-0">
-                                Перетащите края выделения или задайте время в секундах. Текст оставшихся предложений
-                                сохранится — проверьте его после обрезки.
-                            </p>
-                            <div className="dictation-audio-edit-fields">
-                                {(["startMs", "endMs"] as const).map((edge) => (
-                                    <label key={edge}>
-                                        {edge === "startMs" ? "От, с" : "До, с"}
-                                        <input
-                                            type="number"
-                                            className="form-control"
-                                            min={0}
-                                            max={duration / 1000}
-                                            step={0.001}
-                                            value={selection[edge] / 1000}
-                                            onChange={(event) =>
-                                                setSelection({
-                                                    ...selection,
-                                                    [edge]: Math.round(Number(event.target.value) * 1000),
-                                                })
-                                            }
-                                        />
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-outline-secondary"
-                                            onClick={() => setSelection({ ...selection, [edge]: Math.round(position) })}
-                                        >
-                                            По курсору
-                                        </button>
-                                    </label>
-                                ))}
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-secondary"
-                                    disabled={!validSelection || savingEdit}
-                                    onClick={() => void playFragment({ id: "selection", ...selection })}
-                                >
-                                    Прослушать выделение
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-danger"
-                                    disabled={
-                                        !validSelection ||
-                                        savingEdit ||
-                                        duration - (selection.endMs - selection.startMs) < 100
-                                    }
-                                    onClick={() => void applyEdit(false)}
-                                >
-                                    Вырезать выделенное
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-primary"
-                                    disabled={!validSelection || savingEdit}
-                                    onClick={() => void applyEdit(true)}
-                                >
-                                    Оставить только выделенное
-                                </button>
-                            </div>
-                            {!validSelection && (
-                                <div role="alert">Выберите диапазон внутри аудио длительностью от 0,1 с.</div>
-                            )}
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary"
+                                disabled={!validSelection || savingEdit}
+                                onClick={() => void playFragment({ id: "selection", ...selection })}
+                            >
+                                <i className="bi bi-play-fill me-1" aria-hidden="true" />
+                                Прослушать выделение
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-danger"
+                                disabled={
+                                    !validSelection ||
+                                    savingEdit ||
+                                    duration - (selection.endMs - selection.startMs) < 100
+                                }
+                                onClick={() => void applyEdit(false)}
+                            >
+                                <i className="bi bi-scissors me-1" aria-hidden="true" />
+                                Вырезать выделенное
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-primary"
+                                disabled={!validSelection || savingEdit}
+                                onClick={() => void applyEdit(true)}
+                            >
+                                Оставить только выделенное
+                            </button>
                         </>
+                    )}
+                    {selection && !validSelection && (
+                        <div role="alert">Выберите диапазон внутри аудио длительностью от 0,1 с.</div>
                     )}
                 </div>
             )}

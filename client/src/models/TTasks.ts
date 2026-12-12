@@ -14,6 +14,7 @@ export interface TTaskBankItem {
     lesson_id: number | null;
     source_assessment_id: number | null;
     source_task_index: number | null;
+    source_task_id?: string | null;
     source_block_index?: number | null;
     completion_count?: number;
     created_at: string;

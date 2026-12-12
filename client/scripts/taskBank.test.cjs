@@ -33,7 +33,7 @@ function nodes(tree, predicate) {
     if (Array.isArray(tree)) return tree.flatMap(child => nodes(child, predicate));
     return [...(predicate(tree) ? [tree] : []), ...nodes(tree.props?.children, predicate)];
 }
-function harness(category, currentLessonId, bankData = bank) {
+function harness(category, currentLessonId, bankData = bank, apiOverrides = {}) {
     const slots = [], calls = [];
     let cursor = 0;
     const hooks = {
@@ -56,6 +56,8 @@ function harness(category, currentLessonId, bankData = bank) {
             createTaskBankLesson: async name => { calls.push(["create", name]); return { lesson: lessons[1] }; },
             saveTaskBankItem: async item => { calls.push(["save", JSON.parse(JSON.stringify(item))]); },
             restoreTaskBankItem: async id => { calls.push(["restore", id]); },
+            deleteTaskBankItem: async id => { calls.push(["delete", id]); },
+            ...apiOverrides,
         };
         return { default: name };
     }).default;
@@ -123,4 +125,42 @@ test("new exercises belong to the open standalone lesson and are saved with that
     assert.equal(h.calls[0][0], "save");
     assert.equal(h.calls[0][1].lesson_id, -2);
     assert.equal(h.calls[0][1].task.text, "Task content");
+});
+
+test("standalone deletion asks for confirmation, cancellation keeps the task, confirmation deletes it", async () => {
+    const item = { id: 33, lesson_id: -2, title: "Exercise", task: { name: "text", text: "Content" } };
+    const h = harness("standalone", -2, { items: [item], hidden_lesson_ids: [] });
+    const list = () => nodes(h.render(), node => !!node.props?.onDelete)[0];
+    list().props.onDelete(33);
+    assert.deepEqual(h.calls, []);
+    assert.equal(list().props.confirmDeleteItemId, 33);
+    const confirmingList = list();
+    const buttons = nodes(confirmingList.type(confirmingList.props), node => node.type === "button");
+    assert.ok(buttons.some(button => button.props.children === "Точно?"));
+    assert.ok(buttons.some(button => button.props.children === "Отмена"));
+    list().props.onCancelDelete();
+    assert.equal(list().props.confirmDeleteItemId, undefined);
+    assert.deepEqual(h.calls, []);
+    list().props.onOpen(item);
+    list().props.onDelete(33);
+    const confirmation = list().props.onConfirmDelete();
+    assert.equal(list().props.isDeleting, true);
+    await list().props.onConfirmDelete();
+    await confirmation;
+    assert.deepEqual(h.calls, [["delete", 33]]);
+    assert.equal(list().props.confirmDeleteItemId, undefined);
+    assert.equal(nodes(h.render(), node => !!node.props?.editor).length, 0);
+});
+
+test("failed standalone deletion keeps confirmation open and allows retry", async () => {
+    const item = { id: 33, lesson_id: -2, title: "Exercise", task: { name: "text" } };
+    const h = harness("standalone", -2, { items: [item], hidden_lesson_ids: [] }, {
+        deleteTaskBankItem: async () => { throw new Error("failed"); },
+    });
+    nodes(h.render(), node => !!node.props?.onDelete)[0].props.onDelete(33);
+    const list = () => nodes(h.render(), node => !!node.props?.onDelete)[0];
+    await list().props.onConfirmDelete();
+    assert.equal(list().props.confirmDeleteItemId, 33);
+    assert.equal(list().props.isDeleting, false);
+    assert.ok(h.calls.some(call => call[0] === "error"));
 });

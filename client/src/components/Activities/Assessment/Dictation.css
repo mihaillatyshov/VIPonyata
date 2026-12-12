@@ -25,20 +25,27 @@
     touch-action: none;
 }
 .dictation-audio-edit {
-    display: grid;
-    gap: 12px;
-    margin-top: 16px;
-}
-.dictation-audio-edit-fields {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 6px;
+    border: 1px solid var(--dictation-border, #e7e2fb);
+    border-radius: 12px;
 }
-.dictation-audio-edit-fields label {
-    display: grid;
-    gap: 5px;
-    max-width: 150px;
+.dictation-audio-edit-toggle {
+    color: var(--dictation-ink, #29215e);
+}
+.dictation-audio-edit-toggle--compact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 8px;
 }
 .dictation-wave-scroll {
     overflow-x: auto;
@@ -277,7 +284,7 @@
 }
 .dictation-audio--editor .dictation-transport {
     display: grid !important;
-    grid-template-columns: 48px 42px 158px minmax(110px, 0.85fr) 224px minmax(210px, 1fr);
+    grid-template-columns: 48px 42px 158px minmax(110px, 0.85fr) 224px minmax(290px, 1fr);
     gap: 8px !important;
     font-size: 14px;
 }
@@ -373,6 +380,25 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 42px;
 }
+.dictation-zoom-and-crop-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.dictation-zoom-and-crop-controls .dictation-zoom-controls {
+    flex: 1;
+    min-width: 0;
+}
+.dictation-audio--editor .dictation-transport .dictation-audio-edit-toggle {
+    flex-shrink: 0;
+    min-height: 32px;
+    height: 32px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    gap: 5px;
+}
 .dictation-audio--editor .dictation-zoom-controls .btn {
     min-width: 32px;
     width: 32px;
@@ -441,7 +467,7 @@
     .dictation-transport > .dictation-marker-controls {
         grid-column: span 6;
     }
-    .dictation-transport > .dictation-zoom-controls {
+    .dictation-transport > .dictation-zoom-and-crop-controls {
         grid-column: span 6;
     }
 }
@@ -473,7 +499,7 @@
     }
     .dictation-transport > .dictation-speed,
     .dictation-transport > .dictation-marker-controls,
-    .dictation-transport > .dictation-zoom-controls {
+    .dictation-transport > .dictation-zoom-and-crop-controls {
         grid-column: 1 / -1;
     }
     .dictation-audio--editor .dictation-speed {

@@ -253,6 +253,7 @@ test("teacher uses a single annotated editor without a separate reading preview"
 
 test("fragment playback preserves pitch, uses only its range, and stops when changing sentences", async () => {
     const slots = [], effects = [], calls = [];
+    const playerWindow = new EventTarget();
     let cursor = 0;
     const hooks = {
         useRef(value) { const i = cursor++; if (!(i in slots)) slots[i] = { current: value }; return slots[i]; },
@@ -284,7 +285,7 @@ test("fragment playback preserves pitch, uses only its range, and stops when cha
     vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, "../src/components/Activities/Assessment/DictationAudio.tsx"), "utf8"), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
     }).outputText, {
-        exports, AudioContext, AbortController, Blob, URL,
+        exports, AudioContext, AbortController, Blob, URL, CustomEvent, window: playerWindow,
         fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }),
         requestAnimationFrame: () => 1, cancelAnimationFrame() {},
         require(name) {
@@ -310,6 +311,7 @@ test("fragment playback preserves pitch, uses only its range, and stops when cha
         const tree = exports.default({ url: "/audio.mp3", range, controlsRef, editing: !range,
             segments: [{ id: "first", startMs: 0, endMs: 4000 }, { id: "second", startMs: 4000, endMs: 10000 }],
             onRemove: index => calls.push(["remove", index]),
+            onEditAudio: async () => {},
         });
         nodes(tree, node => node.type === "audio")[0].props.ref.current = media;
         while (effects.length) effects.shift()();
@@ -357,4 +359,13 @@ test("fragment playback preserves pitch, uses only its range, and stops when cha
     nodes(render(undefined), node => node.type === "button" && node.props["aria-label"] === "Граница предложений 1 и 2")[0].props.onFocus();
     nodes(render(undefined), node => node.type === "button" && node.props["aria-label"] === "Удалить выбранный маркер")[0].props.onClick();
     assert.deepEqual(calls.at(-1), ["remove", 0]);
+    nodes(render(undefined), node => node.type === "button" && node.props["aria-label"] === "Обрезать")[0].props.onClick();
+    const cropping = render(undefined);
+    const close = nodes(cropping, node => node.type === "button" && node.props["aria-label"] === "Закрыть обрезку")[0];
+    assert.equal(close.props["aria-keyshortcuts"], "Escape");
+    const escape = new Event("keydown", { cancelable: true });
+    Object.defineProperty(escape, "key", { value: "Escape" });
+    playerWindow.dispatchEvent(escape);
+    assert.equal(escape.defaultPrevented, true);
+    assert.equal(nodes(render(undefined), node => node.props?.["aria-label"] === "Закрыть обрезку").length, 0);
 });

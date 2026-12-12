@@ -523,6 +523,36 @@
     outline-offset: 3px;
 }
 
+@media (min-width: 1200px) {
+    .assembly-lessons,
+    .assembly-result {
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+        min-height: min(660px, calc(100dvh - 2rem));
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #ccc8da transparent;
+    }
+
+    .assembly-lessons {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .assembly-lessons > h3,
+    .assembly-lessons > .assembly-search,
+    .assembly-result > * {
+        flex-shrink: 0;
+    }
+
+    .assembly-lesson-list {
+        min-height: 0;
+        max-height: none;
+    }
+}
+
 @media (max-width: 1199.98px) {
     .assembly-columns {
         grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);

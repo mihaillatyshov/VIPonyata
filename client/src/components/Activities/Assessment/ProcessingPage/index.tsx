@@ -23,6 +23,7 @@ import {
 import { TProcessingType } from "models/Processing";
 import { ProcessingDeleteButton } from "ui/Processing/ProcessingDeleteButton";
 
+import { copyTaskWithNewIdentity, updateTaskWithIdentity, withTaskIdentity } from "../taskIdentity";
 import { TeacherAssessmentPreview } from "../TeacherAssessmentPreview";
 import AddTaskButton from "./AddTaskButton";
 import { getProcessingData, processingAliases, TAliasProp } from "./AssessmentProcessingUtils";
@@ -92,7 +93,7 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
             }
 
             setLoadStatus(LoadStatus.DONE);
-            setTasks(data.tasks);
+            setTasks(data.tasks.map(withTaskIdentity));
             setTimelimit(data.timelimit);
             setDescription(data.description);
             setLessonId(data.lessonId);
@@ -241,9 +242,9 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
         }
 
         if (taskData !== undefined) {
-            tasks.splice(taskIdToAdd, 0, ...taskData);
+            tasks.splice(taskIdToAdd, 0, ...taskData.map(copyTaskWithNewIdentity));
         } else {
-            tasks.splice(taskIdToAdd, 0, getTeacherAssessmentTaskDefaultData(name));
+            tasks.splice(taskIdToAdd, 0, withTaskIdentity(getTeacherAssessmentTaskDefaultData(name)));
         }
         setTasks([...tasks]);
     };
@@ -283,8 +284,8 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
         tasks.splice(
             taskId,
             0,
-            getTeacherAssessmentTaskDefaultData(TAssessmentTaskName.BLOCK_BEGIN),
-            getTeacherAssessmentTaskDefaultData(TAssessmentTaskName.BLOCK_END),
+            withTaskIdentity(getTeacherAssessmentTaskDefaultData(TAssessmentTaskName.BLOCK_BEGIN)),
+            withTaskIdentity(getTeacherAssessmentTaskDefaultData(TAssessmentTaskName.BLOCK_END)),
         );
         setTasks([...tasks]);
     };
@@ -337,7 +338,7 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
 
     const changeTaskHandler = <T extends TTeacherAssessmentAnyItem>(taskId: number, data: T) => {
         setTasks((prev) => {
-            prev[taskId] = data;
+            prev[taskId] = updateTaskWithIdentity(prev[taskId], data);
             return [...prev];
         });
 
@@ -474,11 +475,7 @@ export const IAssessmentProcessingPage = ({ title, name, processingType }: IAsse
                 addTasks={addTasks}
             />
             {isPreviewOpen && (
-                <TeacherAssessmentPreview
-                    tasks={tasks}
-                    timelimit={timelimit}
-                    onClose={() => setIsPreviewOpen(false)}
-                />
+                <TeacherAssessmentPreview tasks={tasks} timelimit={timelimit} onClose={() => setIsPreviewOpen(false)} />
             )}
             <div
                 className="d-flex gap-2 flex-wrap"

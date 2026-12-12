@@ -128,9 +128,23 @@ interface LessonTaskListProps {
     onDelete?: (itemId: number) => void;
     onRestore?: (itemId: number) => void;
     restoringItemId?: number | null;
+    confirmDeleteItemId?: number | null;
+    isDeleting?: boolean;
+    onConfirmDelete?: () => void;
+    onCancelDelete?: () => void;
 }
 
-const LessonTaskList = ({ items, onOpen, onDelete, onRestore, restoringItemId }: LessonTaskListProps) => (
+const LessonTaskList = ({
+    items,
+    onOpen,
+    onDelete,
+    onRestore,
+    restoringItemId,
+    confirmDeleteItemId,
+    isDeleting,
+    onConfirmDelete,
+    onCancelDelete,
+}: LessonTaskListProps) => (
     <div className="d-flex flex-column gap-3 mt-3">
         {groupTaskBankItemsByBlock(items).map((group) => (
             <div key={group.key}>
@@ -152,19 +166,41 @@ const LessonTaskList = ({ items, onOpen, onDelete, onRestore, restoringItemId }:
                                 </div>
                             </button>
                             {onDelete ? (
-                                <div className="d-flex gap-2">
-                                    <button
-                                        type="button"
-                                        className="tasks-delete-icon-btn"
-                                        aria-label="Удалить"
-                                        title="Удалить"
-                                        onClick={(event) => {
-                                            event.stopPropagation();
-                                            onDelete(item.id);
-                                        }}
-                                    >
-                                        <i className="bi bi-x-lg" />
-                                    </button>
+                                <div className="d-flex gap-1 flex-wrap align-items-center">
+                                    {confirmDeleteItemId === item.id ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-danger"
+                                                disabled={isDeleting}
+                                                onClick={onConfirmDelete}
+                                            >
+                                                {isDeleting ? "Удаляем…" : "Точно?"}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-secondary"
+                                                disabled={isDeleting}
+                                                onClick={onCancelDelete}
+                                            >
+                                                Отмена
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="tasks-delete-icon-btn"
+                                            aria-label="Удалить"
+                                            title="Удалить"
+                                            disabled={isDeleting}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                onDelete(item.id);
+                                            }}
+                                        >
+                                            <i className="bi bi-x-lg" />
+                                        </button>
+                                    )}
                                 </div>
                             ) : null}
                             {onRestore ? (
@@ -218,6 +254,8 @@ const TaskBankSection = ({ lessons, bank, currentLessonId, onError, category }: 
     const [renaming, setRenaming] = useState(false);
     const [savingLesson, setSavingLesson] = useState(false);
     const [restoringItemId, setRestoringItemId] = useState<number | null>(null);
+    const [pendingDeleteItem, setPendingDeleteItem] = useState<TTaskBankItem | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const isLessonView = currentLessonId !== undefined;
     const refreshBank = () => queryClient.invalidateQueries({ queryKey: tasksKeys.bankAll() });
@@ -308,9 +346,32 @@ const TaskBankSection = ({ lessons, bank, currentLessonId, onError, category }: 
         onError(null);
         try {
             await deleteTaskBankItem(itemId);
+            setEditor((previous) => (previous?.id === itemId ? null : previous));
             await refreshBank();
+            return true;
         } catch {
             onError("Не удалось удалить задание из банка");
+            return false;
+        }
+    };
+
+    const requestDeleteItem = (itemId: number) => {
+        if (category === "standalone") {
+            setPendingDeleteItem(lessonItems.find((item) => item.id === itemId) ?? null);
+        } else {
+            void deleteItem(itemId);
+        }
+    };
+
+    const confirmDeleteItem = async () => {
+        if (pendingDeleteItem === null || isDeleting) return;
+        setIsDeleting(true);
+        try {
+            if (await deleteItem(pendingDeleteItem.id)) {
+                setPendingDeleteItem(null);
+            }
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -513,7 +574,13 @@ const TaskBankSection = ({ lessons, bank, currentLessonId, onError, category }: 
                                                 task: item.task,
                                             })
                                         }
-                                        onDelete={deleteItem}
+                                        onDelete={requestDeleteItem}
+                                        confirmDeleteItemId={pendingDeleteItem?.id}
+                                        isDeleting={isDeleting}
+                                        onConfirmDelete={confirmDeleteItem}
+                                        onCancelDelete={() => {
+                                            if (!isDeleting) setPendingDeleteItem(null);
+                                        }}
                                     />
                                     {hiddenLessonItems.length > 0 ? (
                                         <details className="tasks-bank-hidden-tasks">

@@ -1125,6 +1125,7 @@ class TaskBankItem(Base):
     source_assessment: Mapped[Optional["Assessment"]] = relationship("Assessment", uselist=False)
 
     source_task_index: Mapped[Optional[int]] = mapped_column(Integer)
+    source_task_id: Mapped[Optional[str]] = mapped_column(String(36))
     source_block_index: Mapped[Optional[int]] = mapped_column(Integer)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, server_default=text("now()"), nullable=False)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, server_default=text("now()"), nullable=False)
@@ -1132,7 +1133,7 @@ class TaskBankItem(Base):
     assignment_tasks: Mapped[list["HomeworkAssignmentTask"]] = relationship("HomeworkAssignmentTask",
                                                                             back_populates="task_bank_item")
 
-    __table_args__ = (UniqueConstraint('source_assessment_id', 'source_task_index', name='idx_task_bank_source_task'), )
+    __table_args__ = (UniqueConstraint('source_assessment_id', 'source_task_id', name='idx_task_bank_source_identity'), )
     __mapper_args__ = {'eager_defaults': True}
 
     def __json__(self):
@@ -1147,6 +1148,7 @@ class TaskBankItem(Base):
             "lesson_id": -(self.bank_lesson_id + 1) if self.bank_lesson_id is not None else self.lesson_id,
             "source_assessment_id": self.source_assessment_id,
             "source_task_index": self.source_task_index,
+            "source_task_id": self.source_task_id,
             "source_block_index": self.source_block_index,
             "created_at": self.created_at,
             "updated_at": self.updated_at,

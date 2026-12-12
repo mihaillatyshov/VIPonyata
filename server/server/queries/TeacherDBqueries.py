@@ -27,6 +27,7 @@ from server.models.lexis import LexisCardCreateReq, LexisCreateReq
 from server.models.quizlet import (QuizletGroupCreateReq, QuizletSubgroupCreateReq, QuizletWordCreateReq,
                                    QuizletAssignmentCreateReq, QuizletWordsBatchCreateReq, QuizletWordUpdateReq)
 from server.models.tasks import HomeworkAssignmentCreateReq, TaskBankItemCreateReq, TaskBankItemUpdateReq
+from server.task_identity import TASK_ID_KEY, ensure_task_ids
 
 
 #########################################################################################################################
@@ -182,7 +183,7 @@ def delete_lesson_by_id(lesson_id: int):
             session.execute(delete(TaskBankItem).where(TaskBankItem.id.in_(bank_item_ids)))
         session.execute(
             update(TaskBankItem).where(TaskBankItem.source_assessment_id.in_(assessment_ids)).values(
-                source_assessment_id=None, source_task_index=None, source_block_index=None))
+                source_assessment_id=None, source_task_index=None, source_task_id=None, source_block_index=None))
         session.execute(update(TaskBankItem).where(TaskBankItem.lesson_id == lesson_id).values(lesson_id=None))
         session.execute(
             update(HomeworkAssignmentTask).where(HomeworkAssignmentTask.lesson_id == lesson_id).values(lesson_id=None))
@@ -396,6 +397,15 @@ def get_assessment_assignment_rows():
         return rows, tries
 
 
+def _tasks_with_identity(tasks_json: str, previous_json: str | None = None) -> str:
+    try:
+        tasks = ensure_task_ids(json.loads(tasks_json or "[]"),
+                                json.loads(previous_json) if previous_json else None)
+    except ValueError as error:
+        raise InvalidAPIUsage(str(error), 422) from error
+    return json.dumps(tasks, ensure_ascii=False)
+
+
 class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
     assessment_type: type[AssessmentType]
     assessment_try_type: type[AssessmentTryType]
@@ -406,8 +416,14 @@ class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
 
     def get_by_id(self, assessment_id: int) -> AssessmentType | None:
         with DBsession.begin() as session:
-            return session.scalars(select(
-                self.assessment_type).where(self.assessment_type.id == assessment_id)).one_or_none()
+            assessment = session.scalars(select(
+                self.assessment_type).where(self.assessment_type.id == assessment_id).with_for_update()).one_or_none()
+            if assessment is not None:
+                # Persist once before the editor can insert or reorder a legacy task.
+                tasks_json = _tasks_with_identity(assessment.tasks)
+                if json.loads(tasks_json) != json.loads(assessment.tasks or "[]"):
+                    assessment.tasks = tasks_json
+            return assessment
 
     def get_for_notifications_by_id(self, assessment_id: int) -> ActivityForNotificationType | None:
         with DBsession.begin() as session:
@@ -428,7 +444,9 @@ class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
 
     def create(self, lesson_id: int, assessment_data: AssessmentCreateReqStr):
         with DBsession.begin() as session:
-            assessment = self.assessment_type(lesson_id=lesson_id, **assessment_data.model_dump())
+            values = assessment_data.model_dump()
+            values["tasks"] = _tasks_with_identity(values["tasks"])
+            assessment = self.assessment_type(lesson_id=lesson_id, **values)
 
             session.add(assessment)
 
@@ -436,9 +454,14 @@ class IAssessmentQueries(Generic[AssessmentType, AssessmentTryType]):
 
     def update(self, assessment_id: int, assessment_data: AssessmentCreateReqStr):
         with DBsession.begin() as session:
-            session.execute(
-                update(self.assessment_type).where(self.assessment_type.id == assessment_id).values(
-                    **assessment_data.model_dump()))
+            assessment = session.scalars(select(self.assessment_type).where(
+                self.assessment_type.id == assessment_id).with_for_update()).one_or_none()
+            if assessment is None:
+                raise InvalidAPIUsage("Assessment not found", 404)
+            values = assessment_data.model_dump()
+            values["tasks"] = _tasks_with_identity(values["tasks"], assessment.tasks)
+            for key, value in values.items():
+                setattr(assessment, key, value)
 
     def get_user_by_try_id(self, assessment_try_id: int) -> int | None:
         with DBsession.begin() as session:
@@ -894,15 +917,19 @@ def _task_lesson_fields(lesson_id: int | None) -> dict:
 
 def sync_task_bank_items_from_assessments() -> None:
     with DBsession.begin() as session:
-        existing_items = {(item.source_assessment_id, item.source_task_index): item
+        # Serialize simultaneous bank refreshes before reading the bank identity map.
+        assessments = session.scalars(select(Assessment).order_by(Assessment.lesson_id).order_by(Assessment.id).with_for_update()).all()
+        existing_items = {(item.source_assessment_id, item.source_task_id): item
                           for item in session.scalars(
                               select(TaskBankItem).where(TaskBankItem.source_assessment_id != None).where(
-                                  TaskBankItem.source_task_index != None)).all()}
+                                  TaskBankItem.source_task_id != None)).all()}
         lesson_names_by_id = {lesson.id: lesson.name for lesson in session.scalars(select(Lesson)).all()}
 
-        assessments = session.scalars(select(Assessment).order_by(Assessment.lesson_id).order_by(Assessment.id)).all()
         for assessment in assessments:
-            tasks = json.loads(assessment.tasks or "[]")
+            tasks = ensure_task_ids(json.loads(assessment.tasks or "[]"))
+            if tasks != json.loads(assessment.tasks or "[]"):
+                assessment.tasks = json.dumps(tasks, ensure_ascii=False)
+            active_ids = set()
             lesson_name = lesson_names_by_id.get(assessment.lesson_id, f"lesson_{assessment.lesson_id}")
             lesson_task_index = 0
             current_block_index: int | None = None
@@ -923,7 +950,9 @@ def sync_task_bank_items_from_assessments() -> None:
                     continue
 
                 lesson_task_index += 1
-                source_key = (assessment.id, task_index)
+                task_id = task[TASK_ID_KEY]
+                active_ids.add(task_id)
+                source_key = (assessment.id, task_id)
                 title = _task_title_from_source(lesson_name, task_name, lesson_task_index, current_block_index)
                 task_json = json.dumps(task, ensure_ascii=False)
                 existing_item = existing_items.get(source_key)
@@ -936,9 +965,11 @@ def sync_task_bank_items_from_assessments() -> None:
                                      lesson_id=assessment.lesson_id,
                                      source_assessment_id=assessment.id,
                                      source_task_index=task_index,
+                                     source_task_id=task_id,
                                      source_block_index=current_block_index))
                     continue
 
+                existing_item.source_task_index = task_index
                 if existing_item.is_customized:
                     continue
 
@@ -948,6 +979,15 @@ def sync_task_bank_items_from_assessments() -> None:
                 existing_item.lesson_id = assessment.lesson_id
                 existing_item.source_block_index = current_block_index
                 existing_item.updated_at = datetime.now()
+
+            # Keep bank records and homework/history links when the source task is removed.
+            # They become independent bank copies and never attach to a new task at that position.
+            for (source_assessment_id, source_task_id), item in existing_items.items():
+                if source_assessment_id == assessment.id and source_task_id not in active_ids:
+                    item.source_assessment_id = None
+                    item.source_task_id = None
+                    item.source_task_index = None
+                    item.source_block_index = None
 
 
 def get_task_bank_items(include_hidden: bool = False) -> list[TaskBankItem]:

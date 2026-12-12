@@ -1,6 +1,7 @@
 import datetime
 import hashlib
 import os
+import posixpath
 from typing import Callable
 
 from flask import request
@@ -42,7 +43,8 @@ def validate_folder(folder: str):
 
 
 def add_path_to_folders(target: str, relative: str, add: str):
-    return validate_folder(os.path.join(target, add)), os.path.join(relative, add)
+    # Filesystem paths follow the OS; public URLs always use forward slashes.
+    return validate_folder(os.path.join(target, add)), posixpath.join(relative, add)
 
 
 def get_file_hash() -> tuple[str, str]:

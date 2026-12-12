@@ -18,6 +18,7 @@ export enum TAssessmentTaskName {
 
 export interface TAssessmentItemBase {
     name: TAssessmentTaskName;
+    meta_task_id?: string;
 }
 
 export interface TAssessmentCheckedItemBase {
