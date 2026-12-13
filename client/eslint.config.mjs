@@ -26,6 +26,7 @@ export default tseslint.config(
             ...reactHooks.configs.recommended.rules,
             "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
             "@typescript-eslint/no-explicit-any": "off",
+            "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
             "@typescript-eslint/no-namespace": "off",
             "@typescript-eslint/no-wrapper-object-types": "off",
             "react-hooks/set-state-in-effect": "off",
