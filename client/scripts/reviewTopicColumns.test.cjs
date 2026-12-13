@@ -62,6 +62,12 @@ test("paste follows visible columns when optional fields are hidden", () => {
     assert.equal(withNotes.note, "первая строка\nвторая строка");
 });
 
+test("hiding categories is restored without changing the editable text columns", () => {
+    const hidden = readReviewHiddenColumns('["categories","source"]');
+    assert.deepEqual(Array.from(hidden), ["categories", "source"]);
+    assert.deepEqual(Array.from(getVisibleReviewTopicFields(hidden)), ["word_jp", "ru", "note", "examples"]);
+});
+
 test("positional paste leaves hidden fields untouched and does not infer hidden columns from block width", () => {
     const original = { id: 10, source: "Урок 1", word_jp: "старое слово", ru: "старый перевод", note: "вежливо", examples: "пример" };
     const [row] = clipboard.pasteClipboardCells([original], ["word_jp", "ru"], [["안녕하세요", "здравствуйте", "не менять скрытые поля", "лишняя колонка", "ещё колонка"]], { rowIndex: 0, colIndex: 0 }, emptyRow);

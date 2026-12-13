@@ -107,6 +107,9 @@ test("listening restoration excludes Japanese and preserves syllable positions a
     assert.equal(same.keyboardDraft.active, 1);
     assert.equal(same.keyboardDraft.slots[0], "");
     assert.equal(writing.getReviewWritingHistoryEntry(same, catalog.topics).mode, "listening");
+    const translated = storage.sanitizeWritingProgress({ ...progress, listeningPrompt: "translation" }, catalog);
+    assert.equal(translated.listeningPrompt, "translation");
+    assert.throws(() => storage.sanitizeWritingProgress({ ...progress, listeningPrompt: "unknown" }, catalog));
 });
 
 test("virtual typing advances syllables, persists drafts and never discards extra syllables", async () => {
@@ -142,6 +145,14 @@ test("virtual typing advances syllables, persists drafts and never discards extr
         "./ListeningExercise.css": {},
     });
     const shell = Exercise({ targets: { 2: "한국" } });
+    assert.equal(shell.props.children.props.renderPrompt(2).props.text, "한국");
+    const translationShell = Exercise({
+        targets: { 2: "한국" },
+        listeningPrompt: "translation",
+        words: [{ id: 2, ru: "Корея", is_correct: false }],
+    });
+    assert.equal(translationShell.props.children.props.renderPrompt, undefined);
+    assert.equal(translationShell.props.children.props.words[0].ru, "Корея");
     let draft,
         ready,
         answer = "";
@@ -176,6 +187,7 @@ test("virtual typing advances syllables, persists drafts and never discards extr
             : Array.isArray(tree)
               ? tree.flatMap(nodes)
               : [tree, ...nodes(tree.props?.children)];
+    assert.equal(nodes(render()).find((node) => node.type === "input").props.inputMode, "none");
     for (const letter of "ㅎㅏㄴㄱㅜㄱ") {
         const button = nodes(render()).find((node) => node.type === "button" && node.props.children === letter);
         button.props.onClick();
@@ -205,17 +217,28 @@ test("virtual typing advances syllables, persists drafts and never discards extr
     state.length = 0;
     answer = "";
     for (const key of "gksrnr") {
-        nodes(render()).find((node) => node.type === "input").props.onKeyDown({
-            key: "р", code: `Key${key.toUpperCase()}`, shiftKey: false,
-            nativeEvent: { isComposing: false }, preventDefault() {},
-        });
+        nodes(render())
+            .find((node) => node.type === "input")
+            .props.onKeyDown({
+                key: "р",
+                code: `Key${key.toUpperCase()}`,
+                shiftKey: false,
+                nativeEvent: { isComposing: false },
+                preventDefault() {},
+            });
     }
     render();
     assert.equal(answer, "한국");
     let prevented = false;
-    nodes(render()).find((node) => node.type === "input").props.onKeyDown({
-        key: "Enter", code: "Enter", nativeEvent: { isComposing: true },
-        preventDefault() { prevented = true; },
-    });
+    nodes(render())
+        .find((node) => node.type === "input")
+        .props.onKeyDown({
+            key: "Enter",
+            code: "Enter",
+            nativeEvent: { isComposing: true },
+            preventDefault() {
+                prevented = true;
+            },
+        });
     assert.equal(prevented, true);
 });

@@ -460,6 +460,12 @@ def delete_review_topic(topic_id):
     return user_selector_function(teacher_funcs.delete_review_topic, None, topic_id=topic_id)
 
 
+@routes_bp.route("/review/topics/<int:topic_id>/columns", methods=["PATCH"])
+@login_required
+def update_review_topic_columns(topic_id):
+    return user_selector_function(teacher_funcs.update_review_topic_columns, None, topic_id=topic_id)
+
+
 @routes_bp.route("/review/words", methods=["POST"])
 @login_required
 def create_review_word():

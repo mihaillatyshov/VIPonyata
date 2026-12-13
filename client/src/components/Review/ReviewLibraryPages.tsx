@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Dropdown from "react-bootstrap/Dropdown";
 import { useNavigate } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import {
     deleteReviewWord,
     reviewKeys,
     reviewQueries,
+    saveReviewTopicColumns,
     TReviewCatalog,
     updateReviewDictionary,
     updateReviewTopic,
@@ -21,7 +22,7 @@ import QuizletBreadcrumb, { QuizletBreadcrumbItem } from "components/Quizlet/sha
 import { TopicsAndWordsCountMeta, WordsCountMeta } from "components/Quizlet/shared/QuizletCards";
 import TopicDeleteHeaderAction from "components/Quizlet/shared/TopicDeleteHeaderAction";
 import EditableCardGrid from "components/Quizlet/Teacher/EditableCardGrid";
-import { TReviewDictionary, TReviewLanguage, TReviewTopic } from "models/TReview";
+import { TReviewDictionary, TReviewHiddenColumn, TReviewLanguage, TReviewTopic } from "models/TReview";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -318,6 +319,22 @@ export const ReviewTopicPage = ({ catalog, topic }: { catalog: TReviewCatalog; t
     const { refresh } = useReviewCatalogActions();
     const dictionary = catalog.dictionaries.find((item) => item.id === topic.dictionary_id);
 
+    const saveHiddenColumns = useCallback(
+        async (hidden: TReviewHiddenColumn[], onlyIfUnset = false) => {
+            const { topic: saved } = await saveReviewTopicColumns(topic.id, hidden, onlyIfUnset);
+            queryClient.setQueryData<TReviewCatalog>(reviewKeys.catalog(), (previous) =>
+                previous
+                    ? {
+                          ...previous,
+                          topics: previous.topics.map((item) => (item.id === saved.id ? saved : item)),
+                      }
+                    : previous,
+            );
+            return saved.hidden_columns ?? [];
+        },
+        [queryClient, topic.id],
+    );
+
     const removeTopic = async () => {
         await deleteReviewTopic(topic.id);
         navigate(REVIEW_ROUTE_PATHS.dictionary(topic.dictionary_id));
@@ -341,6 +358,8 @@ export const ReviewTopicPage = ({ catalog, topic }: { catalog: TReviewCatalog; t
                     onCategoriesChange={assignCategories}
                     key={topic.id}
                     topicId={topic.id}
+                    serverHiddenColumns={topic.hidden_columns}
+                    onSaveHiddenColumns={saveHiddenColumns}
                     initialWords={catalog.words.filter((word) => word.topic_id === topic.id)}
                     onSave={saveWords}
                     headerAction={<TopicDeleteHeaderAction onDelete={removeTopic} />}

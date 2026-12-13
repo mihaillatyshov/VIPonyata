@@ -1361,6 +1361,7 @@ class ReviewTopic(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     title: Mapped[str] = mapped_column(String(128), nullable=False)
+    hidden_columns: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     sort: Mapped[int] = mapped_column(Integer, default=500, nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, server_default=text("now()"), nullable=False)
 
@@ -1377,6 +1378,7 @@ class ReviewTopic(Base):
             "title": self.title,
             "sort": self.sort,
             "dictionary_id": self.dictionary_id,
+            "hidden_columns": json.loads(self.hidden_columns) if self.hidden_columns is not None else None,
             "created_at": self.created_at,
         }
 

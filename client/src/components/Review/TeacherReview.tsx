@@ -107,9 +107,11 @@ const ReviewResumeBanner = ({
                         <div className="small">
                             Тип:{" "}
                             {writing
-                                ? writing.savedSession?.mode === "listening"
-                                    ? "Послушать"
-                                    : "Нарисуй"
+                                ? writing.savedSession?.mode === "typing"
+                                    ? "Вспомни и напечатай"
+                                    : writing.savedSession?.mode === "listening"
+                                      ? "Послушать"
+                                      : "Нарисуй"
                                 : getReviewTrainingModeLabel(saved.mode)}{" "}
                             • Прогресс: {saved.openedWordIds.length}/{saved.initialWordIds.length}
                         </div>
@@ -150,22 +152,40 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
     const training = useReviewTraining(catalog, setup);
     const writing = useReviewWritingTraining(catalog, training.persistTrainingHistory);
     const listening = useReviewWritingTraining(catalog, training.persistTrainingHistory, "listening");
-    const activeWriting = route.kind === "listening" ? listening : writing;
+    const typing = useReviewWritingTraining(catalog, training.persistTrainingHistory, "typing");
+    const activeWriting = route.kind === "typing" ? typing : route.kind === "listening" ? listening : writing;
     const { trainingSession, currentWord } = training;
+
+    const cardsFinished = trainingSession?.isFinished ?? false;
+    const drawingFinished = writing.session?.finished ?? false;
+    const listeningFinished = listening.session?.finished ?? false;
+    const typingFinished = typing.session?.finished ?? false;
+
+    useEffect(() => {
+        if (cardsFinished || drawingFinished || listeningFinished || typingFinished) {
+            dispatchSetup({ type: "clearTrainingSelection" });
+        }
+    }, [cardsFinished, drawingFinished, listeningFinished, typingFinished]);
 
     const isSessionRoute = route.kind === "flashcards" || route.kind === "results";
 
     useEffect(() => {
-        if ((route.kind === "writing" || route.kind === "listening") && !activeWriting.session) {
-            dispatchSetup({ type: route.kind === "listening" ? "setListening" : "setWriting" });
+        if (
+            (route.kind === "writing" || route.kind === "listening" || route.kind === "typing") &&
+            !activeWriting.session
+        ) {
+            dispatchSetup({
+                type:
+                    route.kind === "typing" ? "setTyping" : route.kind === "listening" ? "setListening" : "setWriting",
+            });
             navigate(REVIEW_ROUTE_PATHS.training, { replace: true });
         }
     }, [route.kind, activeWriting.session, navigate]);
 
-    const resumeWriting = (finish: boolean, listen = false) => {
-        (listen ? listening : writing).resume(finish);
-        dispatchSetup({ type: listen ? "setListening" : "setWriting" });
-        navigate(listen ? REVIEW_ROUTE_PATHS.listening : REVIEW_ROUTE_PATHS.writing);
+    const resumeWriting = (finish: boolean, listen = false, type = false) => {
+        (type ? typing : listen ? listening : writing).resume(finish);
+        dispatchSetup({ type: type ? "setTyping" : listen ? "setListening" : "setWriting" });
+        navigate(type ? REVIEW_ROUTE_PATHS.typing : listen ? REVIEW_ROUTE_PATHS.listening : REVIEW_ROUTE_PATHS.writing);
     };
 
     const startTraining = () => {
@@ -181,8 +201,14 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
         const topicIds = [
             ...new Set(catalog.words.filter((word) => wordIds.has(word.id)).map((word) => word.topic_id)),
         ];
-        (setup.listening ? listening : writing).start(words, topicIds);
-        navigate(setup.listening ? REVIEW_ROUTE_PATHS.listening : REVIEW_ROUTE_PATHS.writing);
+        (setup.typing ? typing : setup.listening ? listening : writing).start(words, topicIds, setup.listeningPrompt);
+        navigate(
+            setup.typing
+                ? REVIEW_ROUTE_PATHS.typing
+                : setup.listening
+                  ? REVIEW_ROUTE_PATHS.listening
+                  : REVIEW_ROUTE_PATHS.writing,
+        );
     };
 
     // Страница соответствует тренировке: идёт — карточки, завершена — результаты, нет — выбор топиков.
@@ -202,7 +228,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
 
     const resetTraining = () => {
         training.resetTraining();
-        dispatchSetup({ type: "clearExcludedDictionaries" });
+        dispatchSetup({ type: "clearTrainingSelection" });
         navigate(REVIEW_ROUTE_PATHS.training);
     };
 
@@ -235,7 +261,7 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                   0,
               );
 
-    if (route.kind === "writing" || route.kind === "listening") {
+    if (route.kind === "writing" || route.kind === "listening" || route.kind === "typing") {
         return (
             <div className="container quizlet-page quizlet-drawing-page">
                 <div className="quizlet-teacher-page review-page">
@@ -290,6 +316,15 @@ const TeacherReviewContent = ({ catalog }: { catalog: TReviewCatalog }) => {
                         catalog={catalog}
                         writing={listening}
                         onResumeWriting={(finish) => resumeWriting(finish, true)}
+                    />
+                )}
+
+                {!isSessionRoute && (
+                    <ReviewResumeBanner
+                        training={training}
+                        catalog={catalog}
+                        writing={typing}
+                        onResumeWriting={(finish) => resumeWriting(finish, false, true)}
                     />
                 )}
 

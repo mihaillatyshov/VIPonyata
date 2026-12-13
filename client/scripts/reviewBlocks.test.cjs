@@ -189,12 +189,13 @@ for (const mode of ["topics", "random", "smart_random"]) {
     });
 }
 
-for (const mode of ["drawing", "listening"])
+for (const mode of ["drawing", "listening", "typing"])
     test(`${mode} pauses after correction, retries an error in the next block, preserves first-attempt results`, async () => {
         const runtime = hooks();
         const Handwriting = () => {};
         const Listening = () => {};
-        const Exercise = mode === "listening" ? Listening : Handwriting;
+        const Typing = () => {};
+        const Exercise = mode === "typing" ? Typing : mode === "listening" ? Listening : Handwriting;
         const Results = () => {};
         const BlockResults = () => {};
         const { default: Session } = load("Writing/ReviewWritingSession.tsx", {
@@ -206,6 +207,7 @@ for (const mode of ["drawing", "listening"])
             "components/Quizlet/writingComparison": comparison,
             "../ReviewBlockResults": BlockResults,
             "../reviewBlocks": blocks,
+            "./ReviewTypingExercise": Typing,
             "./ReviewWritingResults": Results,
             "./ReviewWritingMistakes": () => {},
         });

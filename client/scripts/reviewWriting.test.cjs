@@ -406,12 +406,40 @@ test("Writing selects a mode without starting; the existing Start button launche
     assert.equal(button(render(), "Начать тренировку").props.disabled, true);
     button(render(), "Послушать").props.onClick();
     assert.equal(setup.listening, true);
+    assert.equal(setup.listeningPrompt, "audio");
+    const listeningOptions = nodes(render()).filter(
+        (node) => node.type === "input" && node.props.name === "review-listening-prompt",
+    );
+    assert.equal(listeningOptions.length, 2);
+    listeningOptions[1].props.onChange();
+    assert.equal(setup.listeningPrompt, "translation");
     setup = reviewSetupReducer(setup, { type: "toggleTopic", topicId: 10 });
     assert.equal(button(render(), "Начать тренировку").props.disabled, true);
     const picker = nodes(render()).find((node) => node.props?.catalog);
     assert.equal(picker.props.catalog.dictionaries.length, 0);
     button(render(), "Нарисуй").props.onClick();
     assert.equal(setup.listening, false);
+    assert.equal(setup.listeningPrompt, "translation");
+    button(render(), "Вспомни и напечатай").props.onClick();
+    assert.equal(setup.typing, true);
+    assert.equal(setup.listening, false);
+    assert.equal(button(render(), "Нарисуй").props["aria-pressed"], false);
+    assert.equal(button(render(), "Вспомни и напечатай").props["aria-pressed"], true);
+    const options = nodes(render()).filter((node) => node.type === "input" && node.props.type === "radio");
+    assert.equal(options.length, 0);
+    assert.equal(button(render(), "Начать тренировку").props.disabled, false);
+    button(render(), "Начать тренировку").props.onClick();
+    assert.equal(starts, 2);
+    button(render(), "По топикам").props.onClick();
+    assert.equal(setup.typing, false);
+    setup = reviewSetupReducer(setup, { type: "toggleExcludedDictionary", dictionaryId: 1 });
+    setup = reviewSetupReducer(setup, { type: "clearTrainingSelection" });
+    assert.equal(button(render(), "Начать тренировку").props.disabled, true);
+    assert.equal(setup.selectedTopicIds.length, 0);
+    assert.equal(setup.excludedDictionaryIds.length, 0);
+    assert.equal(setup.listeningPrompt, "translation");
+    const emptyPicker = nodes(render()).find((node) => node.props?.selectedTopicIds);
+    assert.equal(emptyPicker.props.selectedTopicIds.length, 0);
 });
 
 test("Japanese units retain kanji, small kana, dakuten and long vowels", () => {

@@ -48,7 +48,7 @@ function editorHarness(count = 1000, options = {}) {
     class Textarea {
         constructor(rowIndex, colIndex) {
             this.cell = {
-                cellIndex: colIndex + 1,
+                cellIndex: colIndex < 0 ? 0 : colIndex + (options.hideCategories ? 1 : 2),
                 parentElement: { sectionRowIndex: rowIndex, parentElement: { tagName: "TBODY" } },
                 closest: () => this.table,
             };
@@ -73,7 +73,10 @@ function editorHarness(count = 1000, options = {}) {
                 Element: Textarea,
                 document: { activeElement: null },
                 window: {
-                    localStorage: { getItem: () => null, setItem() {} },
+                    localStorage: {
+                        getItem: () => options.localColumns ?? (options.hideCategories ? '["categories"]' : null),
+                        setItem: (key, value) => options.onLocalWrite?.(key, value),
+                    },
                     addEventListener() {},
                     removeEventListener() {},
                     getSelection: () => ({ toString: () => options.selectedText ?? "" }),
@@ -87,6 +90,7 @@ function editorHarness(count = 1000, options = {}) {
                         };
                     if (name === "libs/TextareaAutosize") return { TextareaAutosize: "textarea" };
                     if (name === "./ReviewWordFreezeButton") return { __esModule: true, default: () => null };
+                    if (name === "./ReviewStatusPlant") return { __esModule: true, default: () => null };
                     if (name === "./ReviewCategoryPicker")
                         return { __esModule: true, default: () => null, EMPTY_REVIEW_CATEGORIES: [] };
                     if (name === "./reviewTraining") return { normalizeText: (value) => value.trim() };
@@ -127,6 +131,7 @@ function editorHarness(count = 1000, options = {}) {
         cursor = 0;
         effects = [];
         const tree = Editor({
+            ...options.columnsProps,
             topicId: 21,
             initialWords: words,
             categories,
@@ -166,6 +171,126 @@ function editorHarness(count = 1000, options = {}) {
 
 const sameProps = (a, b) =>
     Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((name) => Object.is(a[name], b[name]));
+
+const allElements = (element) =>
+    !element || typeof element !== "object"
+        ? []
+        : Array.isArray(element)
+          ? element.flatMap(allElements)
+          : [element, ...allElements(element.props?.children)];
+const elementText = (element) =>
+    typeof element === "string"
+        ? element
+        : Array.isArray(element)
+          ? element.map(elementText).join("")
+          : elementTextOrEmpty(element?.props?.children);
+const elementTextOrEmpty = (element) => (element == null ? "" : elementText(element));
+const columnInput = (tree, label) =>
+    allElements(tree).find((element) => element.type === "label" && elementText(element) === label).props.children[0];
+
+test("server column choices take precedence over local settings, including an explicit empty choice", () => {
+    const calls = [];
+    const editor = editorHarness(1, {
+        localColumns: '["categories","source"]',
+        columnsProps: {
+            serverHiddenColumns: [],
+            onSaveHiddenColumns: async (...args) => {
+                calls.push(args);
+                return [];
+            },
+        },
+    });
+    const view = editor.render();
+    assert.equal(view.rows[0].props.showCategories, true);
+    assert.equal(view.rows[0].props.visibleFields.includes("source"), true);
+    assert.equal(calls.length, 0);
+});
+
+test("legacy columns import once and adopt the server response if another device already saved a choice", async () => {
+    const calls = [];
+    const options = {
+        localColumns: '["categories","source"]',
+        columnsProps: {
+            serverHiddenColumns: null,
+            onSaveHiddenColumns: async (hidden, onlyIfUnset) => {
+                calls.push([Array.from(hidden), onlyIfUnset]);
+                return ["note"];
+            },
+        },
+    };
+    const editor = editorHarness(1, options);
+    editor.render();
+    await new Promise(setImmediate);
+    let view = editor.render();
+    assert.deepEqual(calls, [[["categories", "source"], true]]);
+    assert.equal(view.rows[0].props.showCategories, true);
+    assert.equal(view.rows[0].props.visibleFields.includes("source"), true);
+    assert.equal(view.rows[0].props.visibleFields.includes("note"), false);
+    editor.render();
+    assert.equal(calls.length, 1);
+    options.columnsProps.serverHiddenColumns = ["examples"];
+    editor.render();
+    view = editor.render();
+    assert.equal(view.rows[0].props.visibleFields.includes("note"), true);
+    assert.equal(view.rows[0].props.visibleFields.includes("examples"), false);
+});
+
+test("a fresh device does not import an empty preference or create a misleading local legacy value", () => {
+    const calls = [],
+        writes = [];
+    const editor = editorHarness(1, {
+        onLocalWrite: (...args) => writes.push(args),
+        columnsProps: {
+            serverHiddenColumns: null,
+            onSaveHiddenColumns: async (...args) => {
+                calls.push(args);
+                return [];
+            },
+        },
+    });
+    editor.render();
+    assert.equal(calls.length, 0);
+    assert.equal(writes.length, 0);
+});
+
+test("column saves block conflicting toggles, report errors, retain text edits and restore on another device", async () => {
+    let resolveSave, rejectSave;
+    const calls = [];
+    const editor = editorHarness(1, {
+        columnsProps: {
+            serverHiddenColumns: [],
+            onSaveHiddenColumns: (hidden) => {
+                calls.push(Array.from(hidden));
+                return new Promise((resolve, reject) => {
+                    resolveSave = resolve;
+                    rejectSave = reject;
+                });
+            },
+        },
+    });
+    let view = editor.render();
+    view.rows[0].props.updateCell(view.rows[0].props.row.key, "ru", "unsaved text");
+    view = editor.render();
+    columnInput(view.tree, "Источник").props.onChange();
+    view = editor.render();
+    assert.equal(columnInput(view.tree, "Категории").props.disabled, true);
+    columnInput(view.tree, "Категории").props.onChange();
+    assert.equal(calls.length, 1);
+    rejectSave(new Error("offline"));
+    await new Promise(setImmediate);
+    view = editor.render();
+    assert.equal(view.rows[0].props.visibleFields.includes("source"), true);
+    assert(allElements(view.tree).some((element) => element.props?.role === "alert"));
+    assert.equal(view.rows[0].props.row.ru, "unsaved text");
+    columnInput(view.tree, "Источник").props.onChange();
+    resolveSave(["source"]);
+    await new Promise(setImmediate);
+    view = editor.render();
+    assert.equal(view.rows[0].props.visibleFields.includes("source"), false);
+    assert.equal(editor.saves.length, 0);
+    const phone = editorHarness(1, { columnsProps: { serverHiddenColumns: calls.at(-1) } });
+    assert.equal(phone.render().rows[0].props.visibleFields.includes("source"), false);
+});
 
 test("typing in a 1000-row topic invalidates only the edited memoized row", () => {
     const editor = editorHarness();
@@ -312,6 +437,27 @@ const clipboardEvent = (editor, view, row, column, data = new Map()) => {
     };
 };
 
+test("hidden categories preserve text navigation, selection and paste after the status column", async () => {
+    const editor = editorHarness(2, { hideCategories: true, categoryIds: [[8], [9]] });
+    let view = editor.render();
+    assert.equal(view.rows[0].props.showCategories, false);
+    view.table.props.onFocus({ target: new editor.Textarea(0, 0) });
+    view = editor.render();
+    assert.equal(view.rows[0].props.selectedColumns, 1);
+    await view.table.props.onPaste(
+        clipboardEvent(editor, view, 0, 0, new Map([["text/plain", "source\tword\ttranslation"]])),
+    );
+    view = editor.render();
+    assert.equal(view.rows[0].props.row.source, "source");
+    assert.equal(view.rows[0].props.row.word_jp, "word");
+    assert.equal(view.rows[0].props.row.ru, "translation");
+    assert.deepEqual(Array.from(view.rows[0].props.word.category_ids), [8]);
+    editor.key(view, 0, 0, "Tab");
+    editor.render();
+    assert.equal(editor.focused.at(-1).field, "word_jp");
+    assert.equal(editor.categorySaves.length, 0);
+});
+
 test("copying a category cell replaces folders and subfolders without changing word text", async () => {
     const editor = editorHarness(2, { categoryIds: [[7, 8], [9]] });
     let view = editor.render();
@@ -408,7 +554,10 @@ test("category paste blocks saving while pending and reports a failed save", asy
     let rejectSave;
     const editor = editorHarness(2, {
         categoryIds: [[8], [9]],
-        onCategoriesChange: () => new Promise((resolve, reject) => { rejectSave = reject; }),
+        onCategoriesChange: () =>
+            new Promise((resolve, reject) => {
+                rejectSave = reject;
+            }),
     });
     let view = editor.render();
     view.rows[1].props.updateCell(view.rows[1].props.row.key, "ru", "edited translation");

@@ -15,6 +15,7 @@ import {
     nextReviewBlock,
     REVIEW_DRAWING_BLOCK_SIZE,
 } from "../reviewBlocks";
+import ReviewTypingExercise from "./ReviewTypingExercise";
 import ReviewWritingMistakes from "./ReviewWritingMistakes";
 import { type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 import ReviewWritingResults from "./ReviewWritingResults";
@@ -152,7 +153,12 @@ export default function ReviewWritingSession({
     }
 
     const language = getHandwritingLanguage(currentWord.language)!;
-    const Exercise = initialProgress.mode === "listening" ? ListeningExercise : HandwritingExercise;
+    const Exercise =
+        initialProgress.mode === "typing"
+            ? ReviewTypingExercise
+            : initialProgress.mode === "listening"
+              ? ListeningExercise
+              : HandwritingExercise;
     const isInitialWord = block.number === (initialProgress.block?.number ?? 1) && index === initialProgress.index;
     return (
         <Exercise
@@ -164,6 +170,8 @@ export default function ReviewWritingSession({
             initialKeyboardDraft={isInitialWord ? initialProgress.keyboardDraft : undefined}
             onKeyboardDraft={saveKeyboardDraft}
             instruction={null}
+            listeningPrompt={initialProgress.listeningPrompt}
+            promptLanguage="ru"
             words={blockWords.map((word) => ({ id: word.id, ru: word.ru, is_correct: false }))}
             queue={blockWords.slice(index).map((word) => word.id)}
             totalWords={blockWords.length}
@@ -179,7 +187,8 @@ export default function ReviewWritingSession({
             onAnswer={async (id, answer) => {
                 const word = currentWord;
                 if (!word || word.id !== id) return null;
-                const correct = isWritingCorrectionCorrect(answer, word.word_jp, null);
+                const target = word.word_jp;
+                const correct = isWritingCorrectionCorrect(answer, target, null);
                 let destinationStatus: TReviewWordStatus | undefined;
                 if (!answers.some((item) => item.wordId === id)) {
                     destinationStatus = await onFirstAnswer({ wordId: id, answer, isCorrect: correct });
@@ -192,7 +201,7 @@ export default function ReviewWritingSession({
                 );
                 return {
                     is_correct: correct,
-                    word_jp: word.word_jp,
+                    word_jp: target,
                     char_jp: null,
                     isLastWord: index === blockWords.length - 1,
                 };

@@ -69,6 +69,8 @@ const getInputWarning = (answer: string): string | null => {
 };
 
 interface Props {
+    inputPlaceholder?: string;
+    inputLabel?: string;
     initialSnapshot?: WritingExerciseSnapshot;
     onSnapshot?: (snapshot: WritingExerciseSnapshot) => void;
     instruction?: string | null;
@@ -112,6 +114,8 @@ const HighlightedAnswer = ({ symbols, language }: { symbols: WritingSymbol[]; la
 );
 
 const WritingExercise = ({
+    inputPlaceholder = "ひらがな・カタカナで…",
+    inputLabel = "Ответ хираганой или катаканой",
     initialSnapshot,
     onSnapshot,
     instruction = "переведи",
@@ -348,14 +352,14 @@ const WritingExercise = ({
                     }}
                     onKeyDown={handleKeyDown}
                     readOnly={isSending || (feedback !== null && !needsCorrection)}
-                    placeholder="ひらがな・カタカナで…"
-                    lang="ja"
+                    placeholder={inputPlaceholder}
+                    lang={language}
                     autoComplete="off"
                     autoCorrect="off"
                     autoCapitalize="off"
                     spellCheck={false}
                     enterKeyHint={feedback === null || needsCorrection ? "done" : "next"}
-                    aria-label="Ответ хираганой или катаканой"
+                    aria-label={inputLabel}
                     aria-invalid={retryFailed}
                     aria-describedby={needsCorrection ? "writing-correction-prompt" : undefined}
                 />

@@ -336,7 +336,8 @@ export const isReviewTrainingHistoryEntry = (value: unknown): value is ReviewTra
         (entry.mode === undefined ||
             entry.mode === "cards" ||
             entry.mode === "drawing" ||
-            entry.mode === "listening") &&
+            entry.mode === "listening" ||
+            entry.mode === "typing") &&
         typeof entry.startedAt === "number" &&
         typeof entry.endedAt === "number" &&
         typeof entry.elapsedSeconds === "number" &&

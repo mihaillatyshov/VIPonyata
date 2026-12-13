@@ -84,3 +84,9 @@ class TestReviewDrawing(unittest.TestCase):
         self.assertEqual((correct.status, correct.stage), ("passive", 1))
         incorrect = self.apply(self.create_word("passive", 1), result="forgot", mode="listening")
         self.assertEqual((incorrect.status, incorrect.stage), ("shaky", 3))
+
+    def test_typing_uses_first_answer_progression_and_error_penalty(self):
+        correct = self.apply(self.create_word("shaky", 1), mode="typing")
+        self.assertEqual((correct.status, correct.stage), ("passive", 1))
+        incorrect = self.apply(self.create_word("passive", 1), result="forgot", mode="typing")
+        self.assertEqual((incorrect.status, incorrect.stage), ("shaky", 3))

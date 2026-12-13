@@ -146,8 +146,8 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                     ))}
                     <button
                         type="button"
-                        className={`quizlet-exercise-mode${setup.writing && !setup.listening ? " is-selected" : ""}`}
-                        aria-pressed={setup.writing && !setup.listening}
+                        className={`quizlet-exercise-mode${setup.writing && !setup.listening && !setup.typing ? " is-selected" : ""}`}
+                        aria-pressed={setup.writing && !setup.listening && !setup.typing}
                         onClick={() => dispatch({ type: "setWriting" })}
                     >
                         <span className="quizlet-exercise-mode-title">
@@ -155,6 +155,20 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                             <span>Нарисуй</span>
                         </span>
                         <span className="quizlet-exercise-mode-description">рисуешь и запоминаешь, как пишется</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={`quizlet-exercise-mode${setup.typing ? " is-selected" : ""}`}
+                        aria-pressed={setup.typing}
+                        onClick={() => dispatch({ type: "setTyping" })}
+                    >
+                        <span className="quizlet-exercise-mode-title">
+                            <i className="bi bi-keyboard text-primary" aria-hidden="true" />
+                            <span>Вспомни и напечатай</span>
+                        </span>
+                        <span className="quizlet-exercise-mode-description">
+                            вспоминаешь слово и вводишь ответ с клавиатуры
+                        </span>
                     </button>
                     <button
                         type="button"
@@ -172,12 +186,47 @@ const ReviewTrainingSetup = ({ catalog, setup, dispatch, memoryStateError, onSta
                     </button>
                 </div>
                 {setup.listening && (
+                    <div
+                        className="quizlet-drawing-mode quizlet-writing-mode"
+                        role="group"
+                        aria-label="Что дано в упражнении?"
+                    >
+                        <div className="quizlet-drawing-mode-label">
+                            <i className="bi bi-volume-up text-primary" aria-hidden="true" />
+                            Что дано в упражнении?
+                        </div>
+                        {(
+                            [
+                                { value: "audio", label: "Озвучка того, что нужно написать", icon: "bi-volume-up" },
+                                { value: "translation", label: "Перевод написан", icon: "bi-card-text" },
+                            ] as const
+                        ).map(({ value, label, icon }) => (
+                            <label
+                                key={value}
+                                className={`quizlet-drawing-mode-option${setup.listeningPrompt === value ? " is-selected" : ""}`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="review-listening-prompt"
+                                    className="form-check-input"
+                                    checked={setup.listeningPrompt === value}
+                                    onChange={() => dispatch({ type: "setListeningPrompt", prompt: value })}
+                                />
+                                <span className="quizlet-drawing-mode-example" aria-hidden="true">
+                                    <i className={`bi ${icon}`} />
+                                </span>
+                                <span className="quizlet-drawing-mode-description">{label}</span>
+                            </label>
+                        ))}
+                    </div>
+                )}
+                {setup.listening && (
                     <p className="small text-muted mt-3 mb-0">
                         Доступны только корейские словари. Собирай слоги на экране или вводи с клавиатуры ноутбука.
                     </p>
                 )}
                 {!setup.writing && !isRandom && <ReviewFlashcardSettings setup={setup} dispatch={dispatch} />}
-                {setup.writing && !setup.listening && (
+                {setup.writing && !setup.listening && !setup.typing && (
                     <p className="small text-muted mt-3 mb-0">
                         Напишите ответ по одному символу. Язык распознавания определяется по словарю каждого слова. Для
                         корейского один символ — целый слоговой блок.

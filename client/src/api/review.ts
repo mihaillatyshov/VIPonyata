@@ -1,5 +1,12 @@
 import { AjaxDelete, AjaxGet, AjaxPatch, AjaxPost } from "libs/ServerAPI";
-import { TReviewCategory, TReviewDictionary, TReviewLanguage, TReviewTopic, TReviewWord } from "models/TReview";
+import {
+    TReviewCategory,
+    TReviewDictionary,
+    TReviewHiddenColumn,
+    TReviewLanguage,
+    TReviewTopic,
+    TReviewWord,
+} from "models/TReview";
 
 import { queryOptions } from "@tanstack/react-query";
 
@@ -51,6 +58,12 @@ export const updateReviewTopic = (topicId: number, title: string, sort: number) 
 
 export const deleteReviewTopic = (topicId: number) => AjaxDelete({ url: `/api/review/topics/${topicId}` });
 
+export const saveReviewTopicColumns = (topicId: number, hiddenColumns: TReviewHiddenColumn[], onlyIfUnset = false) =>
+    AjaxPatch<{ topic: TReviewTopic }>({
+        url: `/api/review/topics/${topicId}/columns`,
+        body: { hidden_columns: hiddenColumns, only_if_unset: onlyIfUnset },
+    });
+
 export const createReviewWord = (topicId: number, word: TReviewWordFields) =>
     AjaxPost({ url: "/api/review/words", body: { topic_id: topicId, ...word } });
 
@@ -78,7 +91,7 @@ export const setReviewWordCategories = (wordId: number, categoryIds: number[]) =
 
 export const saveReviewTrainingResults = (
     results: Array<{ word_id: number; result: TReviewTrainingResult }>,
-    mode: "cards" | "drawing" | "listening" = "cards",
+    mode: "cards" | "drawing" | "listening" | "typing" = "cards",
 ) => AjaxPost<{ words: TReviewWord[] }>({ url: "/api/review/training/session-results", body: { results, mode } });
 
 export const setReviewWordFrozen = (wordId: number, isFrozen: boolean) =>

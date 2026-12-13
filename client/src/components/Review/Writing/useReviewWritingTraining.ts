@@ -17,9 +17,9 @@ import {
 export function useReviewWritingTraining(
     catalog: TReviewCatalog,
     persistHistory: (entry: ReviewTrainingHistoryEntry) => void,
-    mode: "drawing" | "listening" = "drawing",
+    mode: "drawing" | "listening" | "typing" = "drawing",
 ) {
-    const storageKey = mode === "listening" ? "review_active_listening_v1" : REVIEW_WRITING_STORAGE_KEY;
+    const storageKey = mode === "drawing" ? REVIEW_WRITING_STORAGE_KEY : `review_active_${mode}_v1`;
     const queryClient = useQueryClient();
     const recordedSessions = useRef(new Set<number>());
     const [memoryStateError, setMemoryStateError] = useState<string | null>(null);
@@ -76,12 +76,17 @@ export function useReviewWritingTraining(
         },
         [queryClient, mode],
     );
-    const start = (words: ReviewWritingWord[], topicIds: number[]) => {
+    const start = (
+        words: ReviewWritingWord[],
+        topicIds: number[],
+        listeningPrompt: ReviewWritingProgress["listeningPrompt"] = "audio",
+    ) => {
         if (!words.length) return;
         setMemoryStateError(null);
         const shuffledWords = shuffleArray(words);
         const progress: ReviewWritingProgress = {
             mode,
+            listeningPrompt: mode === "listening" ? listeningPrompt : undefined,
             words: shuffledWords,
             block: createReviewBlock(
                 shuffledWords.map((word) => word.id),

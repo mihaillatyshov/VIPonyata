@@ -145,10 +145,6 @@
     grid-column: span 2;
 }
 
-.review-training-mode-toggle > .quizlet-exercise-mode:nth-child(n + 4) {
-    grid-column: span 3;
-}
-
 @media (max-width: 575.98px) {
     .review-training-mode-toggle > .quizlet-exercise-mode:nth-child(n) {
         grid-column: 1 / -1;
@@ -424,7 +420,8 @@
     color: var(--review-status-color);
 }
 
-.review-status-card.shaky {
+.review-status-card.shaky,
+.review-word-status.shaky {
     --review-status-background: #f9edef;
     --review-status-color: #b98089;
 }
@@ -601,12 +598,14 @@
     text-decoration: underline;
 }
 
-.review-status-card.passive {
+.review-status-card.passive,
+.review-word-status.passive {
     --review-status-background: #fbf8e8;
     --review-status-color: #b9ad58;
 }
 
-.review-status-card.active {
+.review-status-card.active,
+.review-word-status.active {
     --review-status-background: #edf8f1;
     --review-status-color: #87a98b;
 }
@@ -642,6 +641,27 @@
     flex-shrink: 0;
     width: 58px;
     height: 58px;
+}
+
+.review-word-status-cell {
+    width: 88px;
+    min-width: 88px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.review-word-status {
+    display: inline-flex;
+    padding: 4px;
+    color: var(--review-status-color);
+    background: var(--review-status-background);
+    border-radius: 6px;
+    vertical-align: middle;
+}
+
+.review-word-status .review-status-plant {
+    width: 32px;
+    height: 32px;
 }
 
 .review-status-card-label {

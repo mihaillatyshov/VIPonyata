@@ -121,6 +121,7 @@ const ReviewFlashcardSession = ({
     const visibleLanguage = isFlipped ? backLanguage : frontLanguage;
     const speechText = visibleLanguage === "jp" ? word.word_jp : word.ru;
     const speechLang = visibleLanguage === "jp" ? (language === "ko" ? "ko-KR" : "ja-JP") : "ru-RU";
+    const foreignSpeechLang = language === "ko" ? "ko-KR" : "ja-JP";
     // В режиме ru → jp русскую сторону не озвучиваем.
     const showSpeechButton = !(session.direction === "ru_to_jp" && visibleLanguage === "ru");
 
@@ -143,10 +144,10 @@ const ReviewFlashcardSession = ({
             return;
         }
 
-        if (speakJpAfterFlip && isFlipped && visibleLanguage === "jp") {
-            speak(speechText, speechLang);
+        if (speakJpAfterFlip && isFlipped) {
+            speak(word.word_jp, foreignSpeechLang);
         }
-    }, [autoSpeakCards, speakJpAfterFlip, isFlipped, visibleLanguage, speechText, speechLang]);
+    }, [autoSpeakCards, speakJpAfterFlip, isFlipped, speechText, speechLang, word.word_jp, foreignSpeechLang]);
 
     // Пробел переворачивает карточку (если фокус не в поле ввода/на кнопке).
     const handleSpaceKey = useEffectEvent((event: KeyboardEvent) => {
@@ -176,10 +177,21 @@ const ReviewFlashcardSession = ({
     const renderFace = (language: "jp" | "ru", isFront: boolean) => (
         <div className={`flashcard-face ${isFront ? "flashcard-face-front" : "flashcard-face-back"}`}>
             <div className="flashcard-content review-flashcard-back-content">
-                <div className="review-flashcard-answer">
-                    <div className={`flashcard-main-word ${language === "ru" ? "flashcard-main-word-ru" : ""}`}>
-                        {language === "jp" ? word.word_jp : word.ru}
-                    </div>
+                <div className="review-flashcard-answer" style={{ flexDirection: "column" }}>
+                    {!isFront && session.mode === "topics" ? (
+                        <>
+                            <div className="flashcard-main-word" lang={foreignSpeechLang}>
+                                {word.word_jp}
+                            </div>
+                            <div className="flashcard-translation is-visible" lang="ru">
+                                {word.ru}
+                            </div>
+                        </>
+                    ) : (
+                        <div className={`flashcard-main-word ${language === "ru" ? "flashcard-main-word-ru" : ""}`}>
+                            {language === "jp" ? word.word_jp : word.ru}
+                        </div>
+                    )}
                 </div>
                 <FlashcardExtraZone
                     word={word}

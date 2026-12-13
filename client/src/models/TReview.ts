@@ -1,5 +1,6 @@
 export type TReviewWordStatus = "shaky" | "passive" | "active";
 export type TReviewLanguage = "ja" | "ko";
+export type TReviewHiddenColumn = "categories" | "source" | "note" | "examples";
 
 export interface TReviewCategory {
     id: number;
@@ -18,6 +19,7 @@ export interface TReviewDictionary {
 }
 
 export interface TReviewTopic {
+    hidden_columns?: TReviewHiddenColumn[] | null;
     id: number;
     title: string;
     sort: number;

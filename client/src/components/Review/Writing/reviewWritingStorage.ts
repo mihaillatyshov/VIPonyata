@@ -10,12 +10,14 @@ import {
     sanitizeReviewBlock,
     type ReviewBlock,
 } from "../reviewBlocks";
+import type { ReviewListeningPrompt } from "../reviewSetupReducer";
 import { getSelectedReviewWritingWords, type ReviewWritingAnswer, type ReviewWritingWord } from "./reviewWritingModel";
 
 export const REVIEW_WRITING_STORAGE_KEY = "review_active_writing_v1";
 
 export interface ReviewWritingProgress {
-    mode?: "drawing" | "listening";
+    mode?: "drawing" | "listening" | "typing";
+    listeningPrompt?: ReviewListeningPrompt;
     words: ReviewWritingWord[];
     topicIds: number[];
     index: number;
@@ -34,7 +36,13 @@ export function sanitizeWritingProgress(value: unknown, catalog: TReviewCatalog)
     if (!value || typeof value !== "object") throw new Error("Invalid writing session");
     const saved = value as ReviewWritingProgress;
     if (
-        (saved.mode !== undefined && saved.mode !== "drawing" && saved.mode !== "listening") ||
+        (saved.mode !== undefined &&
+            saved.mode !== "drawing" &&
+            saved.mode !== "listening" &&
+            saved.mode !== "typing") ||
+        (saved.listeningPrompt !== undefined &&
+            saved.listeningPrompt !== "audio" &&
+            saved.listeningPrompt !== "translation") ||
         !Array.isArray(saved.words) ||
         !saved.words.every((word) => word && Number.isInteger(word.id)) ||
         !Number.isInteger(saved.index) ||

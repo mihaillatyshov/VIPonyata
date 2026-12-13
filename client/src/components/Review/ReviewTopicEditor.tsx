@@ -13,6 +13,7 @@ import { TReviewCategory, TReviewWord } from "models/TReview";
 
 import { EMPTY_REVIEW_CATEGORIES, reviewCategoryLabel } from "./reviewCategories";
 import ReviewCategoryPicker from "./ReviewCategoryPicker";
+import ReviewStatusPlant from "./ReviewStatusPlant";
 import {
     getReviewTopicColumnsStorageKey,
     getVisibleReviewTopicFields,
@@ -117,6 +118,7 @@ interface EditorTableRowProps {
     changeCategories: (row: EditorRow, ids: number[]) => Promise<void>;
     row: EditorRow;
     rowIndex: number;
+    showCategories: boolean;
     visibleFields: RowField[];
     selectedColumns: number;
     word: TReviewWord | undefined;
@@ -131,6 +133,7 @@ const EditorTableRow = memo(function EditorTableRow({
     row,
     rowIndex,
     visibleFields,
+    showCategories,
     selectedColumns,
     word,
     isSaving,
@@ -143,19 +146,31 @@ const EditorTableRow = memo(function EditorTableRow({
 }: EditorTableRowProps) {
     return (
         <tr>
-            <td
-                className="review-category-cell"
-                tabIndex={isSaving ? -1 : 0}
-                aria-label={`Категория, строка ${rowIndex + 1}`}
-                title="Ctrl+C — копировать папки и подпапки, Ctrl+V — вставить"
-            >
-                <ReviewCategoryPicker
-                    categories={categories}
-                    selected={word?.category_ids ?? row.categoryIds ?? []}
-                    disabled={isSaving}
-                    onPendingChange={onCategoryPendingChange}
-                    onChange={(ids) => changeCategories(row, ids)}
-                />
+            {showCategories && (
+                <td
+                    className="review-category-cell"
+                    tabIndex={isSaving ? -1 : 0}
+                    aria-label={`Категория, строка ${rowIndex + 1}`}
+                    title="Ctrl+C — копировать папки и подпапки, Ctrl+V — вставить"
+                >
+                    <ReviewCategoryPicker
+                        categories={categories}
+                        selected={word?.category_ids ?? row.categoryIds ?? []}
+                        disabled={isSaving}
+                        onPendingChange={onCategoryPendingChange}
+                        onChange={(ids) => changeCategories(row, ids)}
+                    />
+                </td>
+            )}
+            <td className="review-word-status-cell">
+                <span
+                    className={`review-word-status ${word?.status ?? "shaky"}`}
+                    role="img"
+                    aria-label={word?.status ?? "shaky"}
+                    title={word?.status ?? "shaky"}
+                >
+                    <ReviewStatusPlant status={word?.status ?? "shaky"} />
+                </span>
             </td>
             {visibleFields.map((field, colIndex) => (
                 <td
@@ -201,6 +216,11 @@ export interface ReviewWordsChanges {
 }
 
 interface ReviewTopicEditorProps {
+    serverHiddenColumns?: OptionalReviewTopicField[] | null;
+    onSaveHiddenColumns?: (
+        hidden: OptionalReviewTopicField[],
+        onlyIfUnset?: boolean,
+    ) => Promise<OptionalReviewTopicField[]>;
     categories?: TReviewCategory[];
     onCategoriesChange?: (wordId: number, ids: number[]) => Promise<void>;
     topicId: number;
@@ -218,15 +238,59 @@ const ReviewTopicEditor = ({
     headerAction,
     categories = EMPTY_REVIEW_CATEGORIES,
     onCategoriesChange,
+    serverHiddenColumns,
+    onSaveHiddenColumns,
 }: ReviewTopicEditorProps) => {
     const columnsStorageKey = getReviewTopicColumnsStorageKey(topicId);
-    const [hiddenFields, setHiddenFields] = useState<OptionalReviewTopicField[]>(() => {
+    const [legacyHiddenColumns] = useState<OptionalReviewTopicField[] | null>(() => {
         try {
-            return readReviewHiddenColumns(window.localStorage.getItem(columnsStorageKey));
+            const raw = window.localStorage.getItem(columnsStorageKey);
+            return raw === null ? null : readReviewHiddenColumns(raw);
         } catch {
-            return [];
+            return null;
         }
     });
+    const [hiddenFields, setHiddenFields] = useState<OptionalReviewTopicField[]>(
+        () => serverHiddenColumns ?? legacyHiddenColumns ?? [],
+    );
+    const [areColumnsSaving, setAreColumnsSaving] = useState(false);
+    const [columnsError, setColumnsError] = useState<string | null>(null);
+    const columnSaveInFlight = useRef(false);
+    const columnsMigrated = useRef(false);
+    const persistColumns = useCallback(
+        async (hidden: OptionalReviewTopicField[], previous: OptionalReviewTopicField[], onlyIfUnset = false) => {
+            if (!onSaveHiddenColumns || columnSaveInFlight.current) return;
+            columnSaveInFlight.current = true;
+            setAreColumnsSaving(true);
+            setColumnsError(null);
+            try {
+                setHiddenFields(await onSaveHiddenColumns(hidden, onlyIfUnset));
+            } catch {
+                setHiddenFields(previous);
+                setColumnsError("Не удалось сохранить видимость колонок. Повторите изменение.");
+            } finally {
+                columnSaveInFlight.current = false;
+                setAreColumnsSaving(false);
+            }
+        },
+        [onSaveHiddenColumns],
+    );
+    useEffect(() => {
+        if (serverHiddenColumns != null && !columnSaveInFlight.current) setHiddenFields(serverHiddenColumns);
+    }, [serverHiddenColumns]);
+    useEffect(() => {
+        if (
+            serverHiddenColumns == null &&
+            legacyHiddenColumns !== null &&
+            onSaveHiddenColumns &&
+            !columnsMigrated.current
+        ) {
+            columnsMigrated.current = true;
+            void persistColumns(legacyHiddenColumns, legacyHiddenColumns, true);
+        }
+    }, [serverHiddenColumns, legacyHiddenColumns, onSaveHiddenColumns, persistColumns]);
+    const showCategories = !hiddenFields.includes("categories");
+    const textColumnOffset = (showCategories ? 1 : 0) + 1;
     const visibleFields = useMemo(() => getVisibleReviewTopicFields(hiddenFields), [hiddenFields]);
     const [rows, setRows] = useState<EditorRow[]>(() =>
         initialWords.length > 0 ? wordsToRows(initialWords) : [makeEmptyRow()],
@@ -258,19 +322,24 @@ const ReviewTopicEditor = ({
         useQuizletTableSelection(rows.length, visibleFields.length);
 
     useEffect(() => {
+        // A fresh device must not claim an empty server preference before the old device imports its choice.
+        if (onSaveHiddenColumns && serverHiddenColumns == null && legacyHiddenColumns === null) return;
         try {
             window.localStorage.setItem(columnsStorageKey, JSON.stringify(hiddenFields));
         } catch {
             // Column toggles remain usable when browser storage is unavailable.
         }
-    }, [columnsStorageKey, hiddenFields]);
+    }, [columnsStorageKey, hiddenFields, onSaveHiddenColumns, serverHiddenColumns, legacyHiddenColumns]);
 
     const toggleColumn = (field: OptionalReviewTopicField) => {
+        if (columnSaveInFlight.current) return;
         clearSelection();
         pendingFocusRef.current = null;
-        setHiddenFields((fields) =>
-            fields.includes(field) ? fields.filter((item) => item !== field) : [...fields, field],
-        );
+        const next = hiddenFields.includes(field)
+            ? hiddenFields.filter((item) => item !== field)
+            : [...hiddenFields, field];
+        setHiddenFields(next);
+        void persistColumns(next, hiddenFields);
     };
 
     const committedRows = useMemo(() => new Map(savedWords.map((word) => [word.id, wordToFields(word)])), [savedWords]);
@@ -316,8 +385,8 @@ const ReviewTopicEditor = ({
         if (!(target instanceof HTMLTextAreaElement)) return null;
         const cell = target.closest("td");
         const tableRow = cell?.parentElement as HTMLTableRowElement | null;
-        // Category is the first DOM column; text selection and clipboard indices exclude it.
-        const colIndex = (cell?.cellIndex ?? 0) - 1;
+        // Text selection excludes category and status columns.
+        const colIndex = (cell?.cellIndex ?? 0) - textColumnOffset;
         if (!cell || !tableRow || colIndex < 0 || colIndex >= visibleFields.length) return null;
         return { rowIndex: tableRow.sectionRowIndex, colIndex };
     };
@@ -371,7 +440,7 @@ const ReviewTopicEditor = ({
         const position = getTablePastePosition(event, null);
         let copiedRows: EditorRow[];
         let kind: CategoryClipboard["kind"];
-        if (position?.colIndex === 0) {
+        if (showCategories && position?.colIndex === 0) {
             const row = rows[position.rowIndex];
             if (!row) return;
             copiedRows = [row];
@@ -447,7 +516,7 @@ const ReviewTopicEditor = ({
             await pasteCategories(rows, copied.categoryIds, start.rowIndex);
             return;
         }
-        if (domStart?.colIndex === 0) return;
+        if (domStart && domStart.colIndex < textColumnOffset) return;
         const text = event.clipboardData.getData("text");
 
         if (!text.includes("\t") && !text.includes("\n") && !text.includes("\r")) {
@@ -459,7 +528,7 @@ const ReviewTopicEditor = ({
         const cells = parseClipboardTable(text, true);
         if (cells.length === 0) return;
         const start = domStart
-            ? { ...domStart, colIndex: domStart.colIndex - 1 }
+            ? { ...domStart, colIndex: domStart.colIndex - textColumnOffset }
             : (getTablePastePosition(event, selection) ?? { rowIndex: rows.length, colIndex: 0 });
         if (start.colIndex < 0 || start.colIndex >= visibleFields.length) return;
         if (copied?.kind === "rows" && start.colIndex === 0 && copied.categoryIds.length === cells.length) {
@@ -509,6 +578,16 @@ const ReviewTopicEditor = ({
                         Колонки
                     </Dropdown.Toggle>
                     <Dropdown.Menu align="end" className="review-topic-columns-menu">
+                        <label className="review-topic-column-option">
+                            <input
+                                type="checkbox"
+                                className="form-check-input mt-0"
+                                checked={showCategories}
+                                disabled={areColumnsSaving}
+                                onChange={() => toggleColumn("categories")}
+                            />
+                            <span>Категории</span>
+                        </label>
                         {ROW_FIELDS.map((field) => {
                             const optional = OPTIONAL_REVIEW_TOPIC_FIELDS.find((item) => item === field);
                             return (
@@ -517,7 +596,7 @@ const ReviewTopicEditor = ({
                                         type="checkbox"
                                         className="form-check-input mt-0"
                                         checked={!optional || !hiddenFields.includes(optional)}
-                                        disabled={!optional}
+                                        disabled={!optional || areColumnsSaving}
                                         onChange={() => {
                                             if (optional) toggleColumn(optional);
                                         }}
@@ -536,10 +615,15 @@ const ReviewTopicEditor = ({
                     </Dropdown.Menu>
                 </Dropdown>
             </div>
+            {columnsError && (
+                <div className="alert alert-warning" role="alert">
+                    {columnsError}
+                </div>
+            )}
             <div className="table-responsive quizlet-personal-topic-editor-table-wrap">
                 <table
                     className="table table-sm align-middle mb-0 quizlet-personal-topic-editor-table review-topic-table"
-                    style={{ minWidth: 160 + visibleFields.length * 140 + 100 + 56 }}
+                    style={{ minWidth: (showCategories ? 160 : 0) + 88 + visibleFields.length * 140 + 100 + 56 }}
                     onKeyDown={handleCellKeyDown}
                     onMouseDown={(event) => {
                         const position = getCellPosition(event.target);
@@ -559,8 +643,13 @@ const ReviewTopicEditor = ({
                 >
                     <thead>
                         <tr className="table-light">
-                            <th scope="col" className="quizlet-dictionary-table-head review-category-cell">
-                                Категория
+                            {showCategories && (
+                                <th scope="col" className="quizlet-dictionary-table-head review-category-cell">
+                                    Категория
+                                </th>
+                            )}
+                            <th scope="col" className="quizlet-dictionary-table-head review-word-status-cell">
+                                Статус
                             </th>
                             {visibleFields.map((field) => (
                                 <th key={field} className="quizlet-dictionary-table-head">
@@ -582,6 +671,7 @@ const ReviewTopicEditor = ({
                                 changeCategories={changeCategories}
                                 onCategoryPendingChange={onCategoryPendingChange}
                                 rowIndex={rowIndex}
+                                showCategories={showCategories}
                                 visibleFields={visibleFields}
                                 selectedColumns={visibleFields.reduce(
                                     (mask, _, colIndex) =>

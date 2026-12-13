@@ -6,6 +6,7 @@ from server.models.review import (ReviewDictionaryCreateReq, ReviewTopicCreateRe
 from server.models.utils import validate_req
 from server.routes.routes_utils import get_current_user_id
 from server.models.review import ReviewCategoryCreateReq, ReviewCategoryUpdateReq, ReviewWordCategoriesReq
+from server.models.review import ReviewTopicColumnsReq
 
 
 def create_review_category() -> dict:
@@ -72,6 +73,12 @@ def delete_review_topic(topic_id: int) -> dict:
     user_id = get_current_user_id()
     DBQR.delete_review_topic(user_id, topic_id)
     return {"message": "ok"}
+
+
+def update_review_topic_columns(topic_id: int) -> dict:
+    topic = DBQR.update_review_topic_columns(get_current_user_id(), topic_id,
+                                           validate_req(ReviewTopicColumnsReq, request.json))
+    return {"topic": topic.__json__()}
 
 
 def create_review_word() -> dict:

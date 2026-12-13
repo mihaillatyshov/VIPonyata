@@ -4,6 +4,7 @@ import { readKoreanUnit } from "components/Handwriting/handwritingUnits";
 import { getWritingVariants } from "components/Quizlet/writingComparison";
 import WritingExercise, { type WritingInputProps } from "components/Quizlet/WritingExercise";
 
+import type { ReviewListeningPrompt } from "../reviewSetupReducer";
 import { speak, stopSpeaking } from "../reviewTraining";
 import ReviewWritingFeedback from "../Writing/ReviewWritingFeedback";
 import { getReviewWritingSlotCount } from "../Writing/reviewWritingModel";
@@ -17,7 +18,7 @@ type KeyboardPersistence = {
     onKeyboardDraft?: (draft: NonNullable<ReviewWritingProgress["keyboardDraft"]>) => void;
 };
 type Props = Omit<ComponentProps<typeof WritingExercise>, "language" | "renderInput"> &
-    KeyboardPersistence & { targets: Record<number, string> };
+    KeyboardPersistence & { targets: Record<number, string>; listeningPrompt?: ReviewListeningPrompt };
 
 function AudioPrompt({ text }: { text: string }) {
     const [unavailable, setUnavailable] = useState(false);
@@ -47,7 +48,13 @@ function AudioPrompt({ text }: { text: string }) {
     );
 }
 
-export default function ListeningExercise({ targets, initialKeyboardDraft, onKeyboardDraft, ...props }: Props) {
+export default function ListeningExercise({
+    targets,
+    initialKeyboardDraft,
+    onKeyboardDraft,
+    listeningPrompt = "audio",
+    ...props
+}: Props) {
     return (
         <div className="quizlet-session-shell review-handwriting review-listening">
             <WritingExercise
@@ -57,9 +64,13 @@ export default function ListeningExercise({ targets, initialKeyboardDraft, onKey
                 validateInput={() => null}
                 allowReveal
                 correctionPrompt="Собери правильно"
-                renderPrompt={(id) => (
-                    <AudioPrompt key={id} text={getWritingVariants(targets[id], null)[0] ?? targets[id]} />
-                )}
+                renderPrompt={
+                    listeningPrompt === "translation"
+                        ? undefined
+                        : (id) => (
+                              <AudioPrompt key={id} text={getWritingVariants(targets[id], null)[0] ?? targets[id]} />
+                          )
+                }
                 renderFeedback={(comparison) => <ReviewWritingFeedback {...comparison} language="ko" />}
                 renderInput={(input) => (
                     <KoreanAnswer
@@ -177,6 +188,7 @@ function KoreanAnswer({
                 ref={input}
                 className="listening-syllable"
                 lang="ko"
+                inputMode="none"
                 aria-label={`Ввод слога ${active + 1}`}
                 autoComplete="off"
                 spellCheck={false}

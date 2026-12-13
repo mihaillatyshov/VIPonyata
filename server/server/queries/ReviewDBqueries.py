@@ -1,9 +1,12 @@
+import json
+
 from sqlalchemy import delete, select, update
 
 from server.common import DBsession
 from server.exceptions.ApiExceptions import InvalidAPIUsage
 from server.models.db_models import ReviewCategory, ReviewDictionary, ReviewTopic, ReviewWord, a_review_word_categories
 from server.models.review import ReviewCategoryCreateReq, ReviewCategoryUpdateReq, ReviewWordCategoriesReq
+from server.models.review import ReviewTopicColumnsReq
 from server.models.review import (ReviewDictionaryCreateReq, ReviewTopicCreateReq, ReviewTrainingSessionResultsReq,
                                   ReviewWordCreateReq, ReviewWordMemoryStateUpdateReq, ReviewWordUpdateReq)
 
@@ -50,7 +53,7 @@ def _normalize_review_word_memory_state(word: ReviewWord):
 
 def _apply_review_training_result(word: ReviewWord, result: str, mode: str = "cards"):
     current_index = _get_review_word_state_index(word.status, word.stage)
-    step = 3 if mode in ("drawing", "listening") and result == "remember" else REVIEW_WORD_SESSION_RESULT_STEP[result]
+    step = 3 if mode in ("drawing", "listening", "typing") and result == "remember" else REVIEW_WORD_SESSION_RESULT_STEP[result]
     if result == "remember" and current_index + step >= len(REVIEW_WORD_STAGE_FLOW):
         word.is_frozen = True
     next_index = max(0, min(len(REVIEW_WORD_STAGE_FLOW) - 1, current_index + step))
@@ -163,6 +166,22 @@ def update_review_topic(user_id: int, topic_id: int, data: ReviewTopicCreateReq)
 
         session.execute(
             update(ReviewTopic).where(ReviewTopic.id == topic_id).values(title=data.title, sort=data.sort), )
+
+
+def update_review_topic_columns(user_id: int, topic_id: int, data: ReviewTopicColumnsReq) -> ReviewTopic:
+    with DBsession.begin() as session:
+        topic = session.scalars(
+            select(ReviewTopic).join(ReviewTopic.dictionary).where(ReviewTopic.id == topic_id).where(
+                ReviewDictionary.owner_id == user_id)).one_or_none()
+        if topic is None:
+            raise InvalidAPIUsage("Review topic not found", 404)
+        query = update(ReviewTopic).where(ReviewTopic.id == topic_id)
+        if data.only_if_unset:
+            query = query.where(ReviewTopic.hidden_columns.is_(None))
+        hidden = list(dict.fromkeys(data.hidden_columns))
+        session.execute(query.values(hidden_columns=json.dumps(hidden)))
+        session.refresh(topic)
+        return topic
 
 
 def delete_review_topic(user_id: int, topic_id: int):

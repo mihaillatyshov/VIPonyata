@@ -17,6 +17,11 @@ class ReviewTopicCreateReq(BaseModel):
     sort: int = 500
 
 
+class ReviewTopicColumnsReq(BaseModel):
+    hidden_columns: list[Literal["categories", "source", "note", "examples"]] = Field(max_length=4)
+    only_if_unset: bool = False
+
+
 class ReviewWordCreateReq(BaseModel):
     topic_id: int
     source: StrExtraSpaceRemove | None = None
@@ -65,4 +70,4 @@ class ReviewTrainingSessionResultReq(BaseModel):
 
 class ReviewTrainingSessionResultsReq(BaseModel):
     results: list[ReviewTrainingSessionResultReq]
-    mode: Literal["cards", "drawing", "listening"] = "cards"
+    mode: Literal["cards", "drawing", "listening", "typing"] = "cards"

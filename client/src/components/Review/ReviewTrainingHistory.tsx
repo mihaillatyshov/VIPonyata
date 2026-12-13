@@ -14,7 +14,7 @@ import "components/Quizlet/QuizletShared.css";
 
 export interface ReviewTrainingHistoryEntry {
     id: string;
-    mode?: "cards" | "drawing" | "listening";
+    mode?: "cards" | "drawing" | "listening" | "typing";
     startedAt: number;
     endedAt: number;
     elapsedSeconds: number;
@@ -107,7 +107,13 @@ const ReviewTrainingHistory = ({ entries, topics, hasStorageError }: Props) => {
                             return { id: matches.length === 1 ? matches[0].id : null, title };
                         });
                     const modeLabel =
-                        entry.mode === "listening" ? "Послушать" : entry.mode === "drawing" ? "Нарисуй" : "Карточки";
+                        entry.mode === "typing"
+                            ? "Вспомни и напечатай"
+                            : entry.mode === "listening"
+                              ? "Послушать"
+                              : entry.mode === "drawing"
+                                ? "Нарисуй"
+                                : "Карточки";
                     const destinations = [
                         { label: "Shaky", count: entry.destinationCounts?.shaky ?? 0, tone: "pink" },
                         { label: "Passive", count: entry.destinationCounts?.passive ?? 0, tone: "yellow" },
@@ -116,7 +122,7 @@ const ReviewTrainingHistory = ({ entries, topics, hasStorageError }: Props) => {
                     const outcomes = [
                         {
                             label:
-                                entry.mode === "drawing" || entry.mode === "listening"
+                                entry.mode === "drawing" || entry.mode === "listening" || entry.mode === "typing"
                                     ? "Верно с первого раза"
                                     : "Помню сразу",
                             count: entry.easyCount,
@@ -134,9 +140,11 @@ const ReviewTrainingHistory = ({ entries, topics, hasStorageError }: Props) => {
                                     <div className="quizlet-assignment-card__main">
                                         <div className={`quizlet-assignment-card__heading ${styles.heading}`}>
                                             <QuizletTag label={modeLabel} />
-                                            {entry.mode !== "drawing" && entry.mode !== "listening" && (
-                                                <QuizletTag label={getDirectionLabel(entry.direction)} />
-                                            )}
+                                            {entry.mode !== "drawing" &&
+                                                entry.mode !== "listening" &&
+                                                entry.mode !== "typing" && (
+                                                    <QuizletTag label={getDirectionLabel(entry.direction)} />
+                                                )}
                                             <span className="quizlet-assignment-pill">Слов: {entry.totalWords}</span>
                                         </div>
                                         <ul className={styles.topics} aria-label="Повторенные темы">
